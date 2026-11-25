@@ -20,8 +20,10 @@ from .core import (
 )
 from .rng import (
     ALGORITHM_DOMAIN,
+    ALGORITHM_DOMAIN_V1,
     DEFAULT_SUBSTREAMS,
     INSTANCE_DOMAIN,
+    INSTANCE_DOMAIN_V1,
     PRNG_ALGORITHM,
     SHA256CounterRNG,
     build_substreams,
@@ -40,6 +42,22 @@ from .spec import (
     validate_spec,
     validate_spec_dict,
 )
+from .spec_v1 import (
+    BALANCE_CAPACITY_CONFLICT_PLAN,
+    GAP_CONTRACT_KEYS,
+    GENERATOR_SPEC_V1_SCHEMA_ID,
+    STAGGERED_BATCH_ARRIVAL_PLAN,
+    V1_VERSION,
+    GapContractEntry,
+    GeneratorSpecV1,
+    build_holdout_spec_v1,
+    default_ding_v1_gap_contract,
+    ding_replica_v1,
+    stress_balance_capacity_conflict_v1,
+    stress_staggered_batch_arrival_v1,
+    validate_spec_v1,
+    validate_spec_v1_dict,
+)
 
 _LAZY_EXPORTS = {
     "compare_tt_triangle_modes": ".diagnostics",
@@ -51,6 +69,18 @@ _LAZY_EXPORTS = {
     "structural_multiset_hash": ".diagnostics",
     "inspect_pdf_page": ".fig8_extract",
     "map_vector_bars_to_minutes": ".fig8_extract",
+    "check_cross_partition_isolation": ".v1_partitions",
+    "compare_tt_triangle_modes_v1": ".v1_partitions",
+    "compare_v1_dev_against_sample54": ".v1_partitions",
+    "compute_balance_capacity_metrics": ".v1_partitions",
+    "compute_staggered_arrival_metrics": ".v1_partitions",
+    "diagnose_balance_capacity_family": ".v1_partitions",
+    "diagnose_staggered_arrival_family": ".v1_partitions",
+    "generate_all_v1_partitions": ".v1_partitions",
+    "generate_dev_v1": ".v1_partitions",
+    "generate_instance_v1": ".v1_partitions",
+    "generate_stress_family_v1": ".v1_partitions",
+    "verify_v1_tree_blackbox": ".v1_cli",
 }
 
 

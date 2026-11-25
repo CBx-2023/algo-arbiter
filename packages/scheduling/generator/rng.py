@@ -20,6 +20,8 @@ T = TypeVar("T")
 PRNG_ALGORITHM = "sha256-ctr-v1"
 INSTANCE_DOMAIN = "sapper-lab/fsp-bpm-lb-t/instance-seed@v0"
 ALGORITHM_DOMAIN = "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v0"
+INSTANCE_DOMAIN_V1 = "sapper-lab/fsp-bpm-lb-t/instance-seed@v1"
+ALGORITHM_DOMAIN_V1 = "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v1"
 DEFAULT_SUBSTREAMS = ("qty", "route", "skip", "batch_pos", "tp", "tt")
 
 _U64_MOD = 1 << 64
