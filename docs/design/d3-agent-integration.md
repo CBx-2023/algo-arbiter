@@ -1,4 +1,4 @@
-# D3 · agent 接入规范（草案 v0.4.1）
+# D3 · agent 接入规范（草案 v0.5）
 
 作者：Claude（项目负责人）。依据：DESIGN-v1.0 §2（信任模型）、§4（研究循环）、spec v3.1.1（记录、判定、提交协议），决策日志 `decisions.md`。
 v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1；v0.4 按 agy 在本机 agy 1.5.16 上的实测（R17，`r17-agy-d3v2.md`）修正适配器，对照表见 §0.2。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
@@ -34,6 +34,19 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 | 轮次判据不精确（只看过 `--help`） | 改为实测契约：stdin 用 `{"event":"user",...}` 帧；每轮一条 `result`；成功 = `status SUCCESS` 且没有 `denied_actions`（工具被软拒时仍然报 SUCCESS、退出码 0）；退出码 1/2/3 和 EOF 记为失败或 unknown；usage 是会话累计值 | §7 |
 | 缺少对 `command(lab)` 的放行 | 适配器带 `settings_template`（席位 settings 的最小确定配置），其中 `permissions.allow: ["command(lab)"]` | §7 |
 | agy 也支持 Gemini API key + 网关 | 新增第二个适配器 `adapter-agy-gemini-api.json`（api_key、经网关计量、HOME 可以是临时的）；Linux 安装待实测 | §7 |
+
+## 0.3 v0.5 修订对照（来自实现与第一次真实试点）
+| 来源 | 处理 | 章节 |
+|---|---|---|
+| Codex M1-9c：席位布局与租期 | 区分**私有登录 HOME** 与**守护进程读快照的工作区**，后者归属席位专组；区分**批准有效期**、**单次令牌租期**、**卡期限**：同一凭据可在批准有效期内续租，只有更换凭据或重建席位才增加世代号；吊销和过期都不能靠续租撤回 | §2、§3 |
+| Codex M1-9c：执行前置条件的顺序 | 每次调用依次判断：(1) 当前身份与对象仍获授权；(2) 已提交请求的幂等读取；(3) 新的、有副作用的请求。卡过期后只允许有限读取（自己的回执、结果、日志） | §4 |
+| Codex M1-9c / agy r20 F2：验收 | 交付读取的返回中带 `target_seq`；验收卡必须先被领取（ack）才能 accept/reject；同一 revision 内第一个获准执行的动词记为 start | §4、§8 |
+| agy r20 F6：发现入口 | `input.list` 返回卡上 inputs 引用的 catalog 条目（实例摘要与相对路径），作为席位发现实例的唯一入口；席位 settings 必须放行 `command(lab)` | §5、§7 |
+| Codex M1-9c：草稿与结算 | `freeze`、`report.submit` 每次生成一个带版本号的回执；`done` 原子地选取最新一版作为交付。预算分**接纳 → 预留 → 已启动 → 已结算**四个阶段；没有生成 attempt 计划的预留可以释放；**用量查不清时保留预留，不按零计** | §6、§8 |
+| Codex M1-10a：重放与当前状态 | 每次回复分两部分：`receipt`（原操作回执，重放时原样返回）与 `current`（回复时的当前投影：revision、attempt、state、seq，以及本阶段可推进的动词）。`current` 只对调用者有权查看的卡提供；之后的每个动作仍单独鉴权。第一次真实试点正是因为两者混在一起而卡住 | §5、§8 |
+| Codex M1-10a：轮次与事件 | `max_turns` 计的是**模型轮次**：一次持久的上游接纳算一轮。重复的、合法的工具回执不代表任务有进展。轮次与 token 在凭据更换、重启、获批重派之后都按原账累计；卡段上限与席位累计上限的提高，各自需要一条批准记录（§10） | §6、§10 |
+| agy r20 F9 | 新增 `task.abandon`（签发人），必须带原因，作为 abandoned 终态的入口 | §5、§8 |
+| D-011 | 开发预算用完后仍可冻结和交付（见 §6） | §6 |
 
 ## 1. 原则
 1. **信任给流程，不给模型**：任何权威动作（冻结、登记、签署、发布）都只能通过 `lab` 动词完成，由宿主守护进程执行并记账。聊天、tmux 按键、屏幕上的 DONE 都不构成决定。
@@ -108,7 +121,8 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 | `prereg.review` | auditor | 审核预登记；被审对象的摘要一变，原审核作废，必须重新送审 |
 | `compare.sign` | auditor | 签署比较记录。**不等于对外发布许可** |
 | `report.render` | writer | 只能读已签署、且已批准披露的记录；保留比较记录、出表脚本和产物的摘要 |
-| `approval.request` | pi | 申请席位、扩大预算、规则例外、发布；**只有用户能批准**，没有给 agent 用的"批准"动词 |
+| `approval.request` | pi | 申请席位、扩大预算、规则例外、发布；**只有用户能批准**（或依用户事先批准的策略登记派生决定，D-006），没有给 agent 用的"批准"动词 |
+| `task.abandon` | pi（只对自己签发的卡） | 带原因地把卡置为 abandoned 终态；用于被重派或失去目标的验收卡（v0.5） |
 | `board` | pi、auditor、writer | 按阶段投影的只读看板 |
 
 **交付物与回执**：
@@ -127,7 +141,10 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 **预算分两层**：
 - **宿主硬预算**：`dev_runs`、`cpu_seconds`、`wall_seconds`、`max_turns`、`deadline_utc_ms`。由宿主计量，超出就进入 `budget_exhausted`。并发请求争最后一个名额时，只有一个能成功；同一请求重放不重复扣费。
 - **token 预算**：`{limit, enforcement}`。只有适配器的 `metering = gateway` 时，`enforcement` 才能是 `hard`；`self_report` 只能是 `advisory`，由宿主硬预算兜底。需要硬性 token 上限的任务，不能派给 `self_report` 席位（跨文件检查）。
-- 席位预算是总额，任务预算从中预留；任务结束时释放未用部分。
+- 席位预算是总额，任务预算在签发或重派卡时**原子地**从中预留；任务结束时释放未用部分。
+- **预算的四个阶段**：接纳 → 预留 → 已启动 → 已结算。没有生成 attempt 计划的预留可以释放；已启动、但用量查不清的，保留预留，不按零计。
+- **开发预算用完之后**（D-011）：卡上的 `dev_runs` 或开发用的 CPU、墙钟用完后，`dev.run` 被明确拒绝（原因 `dev_budget_exhausted`），任务**不**进入 budget_exhausted；`freeze`、`report.submit`、`done` 仍允许，直到卡的截止时间或 `max_turns` 用完。只有限定任务本身的硬上限用完（`max_turns`、token、`deadline_utc_ms`），才进入 budget_exhausted。
+- `max_turns` 计的是模型轮次：一次持久的上游接纳算一轮，由宿主在适配器的轮次边界上硬执行。
 
 **验收**拆成两部分：
 - `machine_checks`：已登记的检查，写明 checker_id、版本、对象、谓词（枚举）、阈值。例如"最终冻结产物在开发 catalog 上的必需判定全部 valid"。只验收最终版本，保留完整的开发失败历史。
