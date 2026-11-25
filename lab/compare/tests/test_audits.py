@@ -5,7 +5,7 @@ import json
 from tempfile import TemporaryDirectory
 import unittest
 
-from lab.compare.audits import GRID, FIG8, audit_fig8, audit_table6, collect_audits, render_audits
+from lab.compare.audits import GRID, FIG8, MEANS, audit_fig8, audit_table6, collect_audits, render_audits
 
 
 class ExternalAuditsTest(unittest.TestCase):
@@ -39,10 +39,24 @@ class ExternalAuditsTest(unittest.TestCase):
             report = collect_audits(root, tmp)
             self.assertEqual(report["table6"]["status"], "pending_m1_7a")
             self.assertIn("待核验", render_audits(report))
-            rows = [{"n": n, "m": m, "L": l, "means": {k: str(v) for k, v in means.items()}}
-                    for n, m, l, means in self.rows]
-            (Path(tmp) / "table6.json").write_text(json.dumps({
-                "rows": rows, "footer": self.footer, "section_5_3_4": self.prose}))
+            def cells(values, label):
+                return {key: {"value": str(values[name]), "provenance": {
+                    "table": "Table 6", "row": label, "col": name, "pdf_page": 12, "journal_page": 344,
+                }} for key, name in MEANS.items()}
+            rows = []
+            for n, m, loops, means in self.rows:
+                label = f"{n}x{m}x{loops}"
+                rows.append({"n": n, "m": m, "L": loops, "config": label, "cells": cells(means, label)})
+            payload = {
+                "schema": "fsp-bpm-lb-t/paper-tables@1", "data_class": "paper_reported",
+                "usage_restriction": "external_diagnostic_only_not_for_generator_fitting",
+                "table_6": {"column_labels": MEANS, "rows": rows,
+                            "printed_average_row": {"cells": cells(self.footer, "Average")}},
+                "section_5_3_4_prose": {"reported_averages": {
+                    key: {"value": self.prose[name], "provenance": {"section": "5.3.4"}}
+                    for key, name in MEANS.items()}},
+            }
+            (Path(tmp) / "tables_6_7_8.json").write_text(json.dumps(payload))
             report = collect_audits(root, tmp)
             self.assertEqual(report["table6"]["status"], "recomputed")
             self.assertIn("0.350000", render_audits(report))

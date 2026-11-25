@@ -90,7 +90,7 @@ def render_audits(result):
             lines.append(f"| {name} | {row['mean_6dp']} | {row['footer']} | {match} | "
                          f"{row['prose']} | {row['mean_minus_prose_6dp']} |")
         if table.get("sources"):
-            lines.extend(["", "数据来源：" + "、".join(
+            lines.extend(["", "数值来源见 " + "、".join(
                 f"`{source['path']}`（SHA-256 `{source['sha256']}`）" for source in table["sources"]) + "。"])
     else:
         raise ValueError("unexpected Table 6 audit status")
@@ -108,18 +108,57 @@ def render_audits(result):
     return "\n".join(lines)
 
 
+MEANS = {"imoead_mu": "IMOEA/D", "mcoga_mu": "MCO-GA", "iga_mu": "IGA", "bga_mu": "BGA"}
+
+
+def _reported_table6(document):
+    if (document["schema"] != "fsp-bpm-lb-t/paper-tables@1"
+            or document["data_class"] != "paper_reported"
+            or document["usage_restriction"] != "external_diagnostic_only_not_for_generator_fitting"):
+        raise ValueError("expected M1-7a paper-reported external diagnostics")
+    table = document["table_6"]
+    labels = table["column_labels"]
+
+    def means(cells, label):
+        result = {}
+        for key, name in MEANS.items():
+            cell = cells[key]
+            location = cell["provenance"]
+            if (location["table"], location["row"], location["col"]) != ("Table 6", label, labels[key]):
+                raise ValueError(f"misbound Table 6 provenance for {label}/{name}")
+            result[name] = cell["value"]
+        return result
+
+    rows = []
+    for row in table["rows"]:
+        n, m, loops = row["n"], row["m"], row["L"]
+        if row["config"] != f"{n}x{m}x{loops}":
+            raise ValueError("Table 6 row label does not match its configuration")
+        rows.append((n, m, loops, means(row["cells"], row["config"])))
+    footer_raw = means(table["printed_average_row"]["cells"], "Average")
+    # JSON numeric literal 221.0 need not retain the final zero in 221.00.
+    # Table 6 prints each mean to two decimals.
+    footer = {k: format(_number(v), ".2f") for k, v in footer_raw.items()}
+    prose_records = document["section_5_3_4_prose"]["reported_averages"]
+    prose = {}
+    for key, name in MEANS.items():
+        cell = prose_records[key]
+        if "5.3.4" not in cell["provenance"]["section"]:
+            raise ValueError(f"missing §5.3.4 provenance for {name}")
+        prose[name] = cell["value"]
+    return audit_table6(rows, footer, prose)
+
+
 def collect_audits(repo_root, paper_tables_dir=None):
-    """Consume published paper inputs, or mark item ① pending when M1-7a is absent."""
+    """Consume M1-7a transcribed cells, or mark item ① pending when that input is absent."""
     root = Path(repo_root)
     directory = Path(paper_tables_dir) if paper_tables_dir is not None else root / TABLES
-    table_file = directory / "table6.json"
+    table_file = directory / "tables_6_7_8.json"
     if not table_file.exists():
         table = {"status": "pending_m1_7a", "expected_directory": TABLES.as_posix()}
     else:
         raw = table_file.read_bytes()
-        document = json.loads(raw, parse_float=Decimal)
-        rows = [(r["n"], r["m"], r["L"], r["means"]) for r in document["rows"]]
-        table = audit_table6(rows, document["footer"], document["section_5_3_4"])
+        table = _reported_table6(json.loads(raw, parse_float=Decimal))
         table["sources"] = [{"path": (TABLES / table_file.name).as_posix(),
                              "sha256": sha256(raw).hexdigest()}]
     return {"table6": table, "fig8": audit_fig8(root / FIG8)}
