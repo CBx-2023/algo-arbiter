@@ -1,14 +1,33 @@
 {
   "schema": "m1-7b-pilot-analysis@1",
   "status": "unsigned_exploratory_pilot",
-  "solvers": ["bga_faithful", "baseline_a_rkga", "baseline_b_lrpt"],
-  "pairs": [
-    ["bga_faithful", "baseline_a_rkga"],
-    ["bga_faithful", "baseline_b_lrpt"],
-    ["baseline_a_rkga", "baseline_b_lrpt"]
+  "solvers": [
+    "bga_faithful",
+    "baseline_a_rkga",
+    "baseline_b_lrpt"
   ],
-  "seeds": [101, 202],
-  "strata": {"tiny": 0.4, "dev": 0.6},
+  "pairs": [
+    [
+      "bga_faithful",
+      "baseline_a_rkga"
+    ],
+    [
+      "bga_faithful",
+      "baseline_b_lrpt"
+    ],
+    [
+      "baseline_a_rkga",
+      "baseline_b_lrpt"
+    ]
+  ],
+  "seeds": [
+    101,
+    202
+  ],
+  "strata": {
+    "tiny": 0.4,
+    "dev": 0.6
+  },
   "sampling_frame": "Six tiny-v1.1 cases and nine n=6, seed-0 GeneratorSpec v1 dev cases; each stratum has equal instance weights within it.",
   "estimands": {
     "log_ratio": "Fixed-stratum weighted mean of instance log(mean B / mean A), using only seeds successful for both; positive favours A.",
@@ -24,12 +43,36 @@
     "bowley_asymmetry_limit": 0.3,
     "minimum_nonzero_for_symmetry": 6,
     "rule": "Two-sided stratified weighted signed-rank with tied midranks when nonzero instance effects are approximately symmetric around their median; otherwise use a two-sided stratified weighted sign test. The direction endpoint always gets a sign test. Location p-values address paired location/direction, not arbitrary mean-null distributions.",
-    "holm_family": "All three planned solver pairs times the three endpoints (nine tests); exploratory adjusted p-values. Missing tests consume a family slot."
+    "holm_family": "All three planned solver pairs times the three endpoints (nine tests); exploratory adjusted p-values. Missing tests consume a family slot.",
+    "symmetry_check": "Pooled eligible nonzero differences; Bowley skew on quartiles, zero IQR with unequal tails defaults to sign.",
+    "adaptive_calibration": "When signs can influence the choice between two tests, multiply the chosen raw p by 2 before nine-endpoint Holm (bounded by 1). Both tests use paired label-symmetry as their joint null.",
+    "exact_limit_nonzero": 20
   },
-  "bootstrap": {"replicates": 3000, "confidence": 0.95, "seed": 7411501, "method": "percentile; resample whole instances within strata with replacement, preserving all solver and seed data; pointwise intervals"},
+  "bootstrap": {
+    "replicates": 3000,
+    "confidence": 0.95,
+    "seed": 7411501,
+    "method": "percentile; resample whole instances within strata with replacement, preserving all solver and seed data; pointwise intervals"
+  },
   "power": {
-    "seed": 7411502, "replicates": 400, "instances": [15, 30, 60], "seeds_per_instance": [2, 5, 10],
-    "target_pair": ["bga_faithful", "baseline_a_rkga"], "relative_b_over_a": 1.05,
-    "scenario": "Illustrative 5% paired log-scale improvement for A over B. Centre empirical solver log effects within stratum, add the specified shift to A, draw shared instance and paired seed residual vectors, retain the observed failure pattern, reapply endpoint selection and all nine Holm adjustments. Estimate rejection probability for the target log endpoint."
+    "seed": 7411502,
+    "replicates": 400,
+    "instances": [
+      15,
+      30,
+      60
+    ],
+    "seeds_per_instance": [
+      2,
+      5,
+      10
+    ],
+    "target_pair": [
+      "bga_faithful",
+      "baseline_a_rkga"
+    ],
+    "relative_b_over_a": 1.05,
+    "scenario": "Illustrative 5% paired log-scale improvement for A over B. Centre empirical solver log effects within stratum, add the specified shift to A, draw shared instance and paired seed residual vectors, retain the observed failure pattern, reapply endpoint selection and all nine Holm adjustments. Estimate rejection probability for the target log endpoint.",
+    "model": "Fit joint Gaussian log-score random effects to paired all-solver successes within each stratum; subtract within-instance seed covariance divided by replicate count from sample covariance of means, project negative eigenvalues to zero. Replay whole-instance joint failure masks and draw paired seed masks within them. Shift the target A's latent log score by -log(1.05), keeping the third solver at the centred baseline."
   }
 }
