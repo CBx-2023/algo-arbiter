@@ -19,12 +19,29 @@ def valid_amount(value):
 
 
 def limits(budget):
-    # Advisory token limits can be shown to agents but are not a hard host guarantee.
-    token_limit = budget["tokens"]["limit"] if budget["tokens"]["enforcement"] == "hard" else 0
-    return {**{key: budget[key] for key in METERS if key != "tokens"}, "tokens": token_limit}
+    return {**{key: budget[key] for key in METERS if key != "tokens"}, "tokens": budget["tokens"]["limit"]}
 
 
-def transition(event, previous, card_for):
+def reservation(card):
+    """D3 v0.5.1 §6: reserve runnable resources and both planned model dimensions."""
+    amount = limits(card["budget"])
+    if "dev.run" not in card["allowed_verbs"]:
+        for meter in ("dev_runs", "cpu_seconds", "wall_seconds"):
+            amount[meter] = 0
+    return amount
+
+
+def held_limits(card, old_policy):
+    if not old_policy:
+        return reservation(card)
+    # Preserve existing unversioned F10 journal entries through their release.
+    amount = limits(card["budget"])
+    if card["budget"]["tokens"]["enforcement"] == "advisory":
+        amount["tokens"] = 0
+    return amount
+
+
+def transition(event, previous, card_for, legacy):
     """Return the releases and reservations that belong to this exact task event."""
     new_segment = event["to"] == "issued" and (previous is None or event["attempt"] != previous["attempt"])
     records = []
@@ -38,9 +55,11 @@ def transition(event, previous, card_for):
     result = []
     for action, owner in records:
         card = card_for(owner["card"])
-        result.append({"action": action, "seat_id": card["seat_id"], "task_id": owner["task_id"],
+        old_policy = segment(owner) in legacy
+        result.append({**({} if old_policy else {"policy": "d3-v0.5.1"}),
+                       "action": action, "seat_id": card["seat_id"], "task_id": owner["task_id"],
                        "revision": owner["revision"], "attempt": owner["attempt"], "card": owner["card"],
-                       "limit": limits(card["budget"]), "seq": event["seq"], "event": digest(event)})
+                       "limit": held_limits(card, old_policy), "seq": event["seq"], "event": digest(event)})
     return result
 
 
@@ -66,12 +85,13 @@ class BudgetReservations:
         for row in actual:
             tid = row["task_id"]
             first_seq[tid] = min(first_seq.get(tid, row["seq"]), row["seq"])
+        self.legacy = {segment(row) for row in actual if "policy" not in row}
         expected = []
         for tid, seq in first_seq.items():
             previous = None
             for event in tasks.chains.get(tid, []):
                 if event["seq"] >= seq:
-                    expected.extend(transition(event, previous, tasks.cards.__getitem__))
+                    expected.extend(transition(event, previous, tasks.cards.__getitem__, self.legacy))
                 previous = event
         if sorted(map(digest, expected)) != sorted(map(digest, actual)):
             raise IntegrityError("card budget reservations disagree with task events")
@@ -88,7 +108,7 @@ class BudgetReservations:
             if prior is None:
                 history = self.tasks.chains.get(tid)
                 prior = history[-1] if history else None
-            rows.extend(transition(event, prior, card_for))
+            rows.extend(transition(event, prior, card_for, self.legacy))
             previous[tid] = event
         return rows
 
@@ -99,7 +119,7 @@ class BudgetReservations:
             if head["to"] in TERMINAL or segment(head) in self.tasks.decisions:
                 continue
             card = self.tasks.cards[head["card"]]
-            active[(card["seat_id"], *segment(head))] = limits(card["budget"])
+            active[(card["seat_id"], *segment(head))] = held_limits(card, segment(head) in self.legacy)
         return active
 
     def usage(self, model_usage):
@@ -110,22 +130,30 @@ class BudgetReservations:
             charged[key]["max_turns"] = used["max_turns"]
             pending[key]["tokens"] = used.get("tokens_pending", 0)
             charged[key]["tokens"] = used["tokens"] - pending[key]["tokens"]
+        external = set()
         if not self.tasks.model_usage.gateway_bound:
-            # A missing external meter cannot establish that a model-capable seat
-            # spent nothing. Preserve its model allowance pending reconciliation.
+            # A missing D-010 meter cannot establish that a model-capable seat
+            # spent nothing. Keep the unknown portion until reconciliation.
             external = {seat["seat_id"] for seat in self.tasks.ledger.records("seats")
                         if seat["side"] == "container" and seat["model"] == "deepseek-flash"
                         and seat["budget"]["tokens"]["enforcement"] == "hard"}
-            for chain in self.tasks.chains.values():
-                for event in chain:
-                    if event["to"] != "issued" or event["actor"]["kind"] != "service":
-                        continue
-                    card = self.tasks.cards[event["card"]]
-                    if card["seat_id"] in external and card["budget"]["tokens"]["enforcement"] == "hard":
-                        key = (card["seat_id"], *segment(event))
-                        allowance = limits(card["budget"])
-                        for meter in ("max_turns", "tokens"):
-                            pending[key][meter] = max(pending[key][meter], allowance[meter] - charged[key][meter])
+        for chain in self.tasks.chains.values():
+            for event in chain:
+                if event["to"] != "issued" or event["actor"]["kind"] != "service":
+                    continue
+                card = self.tasks.cards[event["card"]]
+                key = (card["seat_id"], *segment(event))
+                token_mode = card["budget"]["tokens"]["enforcement"]
+                allowance = held_limits(card, segment(event) in self.legacy)
+                uncertain = ()
+                if card["seat_id"] in external and token_mode == "hard":
+                    uncertain = ("tokens", "max_turns")
+                elif token_mode == "advisory" and charged.get(key, {}).get("max_turns", 0):
+                    # Host-admitted turns do not attest to their actual provider
+                    # token counts. This retains the advisory allocation only.
+                    uncertain = ("tokens",)
+                for meter in uncertain:
+                    pending[key][meter] = max(pending[key][meter], allowance[meter] - charged[key][meter])
         dev = self.tasks.development
         for rid, job in dev.jobs.items():
             key = (job["seat_id"], *segment(job))

@@ -27,6 +27,21 @@ class ReservationTest(SocketFixture):
     def reservations(self):
         return Ledger(self.state / "l0").records("card-budget-reservations")
 
+    def test_verb_scoped_development_and_advisory_model_allocation(self):
+        self.register("seat-pi-1")
+        capacity = dict(dev_runs=0, cpu_seconds=0, wall_seconds=0, max_turns=10,
+                        tokens={"enforcement":"advisory", "limit":100})
+        self.register("seat-algorithm-container", budget=capacity)
+        def report(tid, tokens):
+            return self.work(task_id=tid, deliverable="report", allowed_verbs=["task.ack","report.submit"],
+                             budget=dict(capacity, dev_runs=50, cpu_seconds=500, wall_seconds=900, max_turns=2,
+                                         tokens={"enforcement":"advisory", "limit":tokens}))
+        self.issue(report("Report-A", 65))
+        self.assertEqual(self.reservations()[0]["limit"],
+                         {"dev_runs":0,"cpu_seconds":0,"wall_seconds":0,"max_turns":2,"tokens":65})
+        self.assertEqual(self.admin("card.issue", card=report("Report-B", 36))["error"], "insufficient_budget")
+        self.issue(report("Report-B", 35))
+
     def test_concurrent_card_issue_one_slot_and_restart(self):
         self.register_test_seats(cpu_seconds=10)
         cards = [self.work_with(tid, cpu_seconds=8) for tid in ("A", "B")]
