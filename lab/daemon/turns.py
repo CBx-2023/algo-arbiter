@@ -48,6 +48,13 @@ class ModelUsage:
 
         directory = self.gateway_state
         root = directory / "ledger"
+        for path in (directory, root):
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                raise ServiceError("meter_unavailable", "configured gateway ledger is not initialized") from None
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise IntegrityError("expected private gateway state owned by the operator")
         # Meter.issue creates .admission.lock lazily. Before *any* grant exists,
         # holding the WP1 read lock through publication also blocks first issuance.
         with ExitStack() as guard:
@@ -139,7 +146,8 @@ class ModelUsage:
             if reason:
                 tasks.hard_exhaustion(head, reason)
                 raise ServiceError("budget_exhausted", reason)
-            record = {**identity, "turn_id": key, "generation": seat["generation"], "card": head["card"]}
+            record = {**{k:identity[k] for k in ("seat_id", "task_id", "revision", "attempt")},
+                      "turn_id": key, "generation": seat["generation"], "card": head["card"]}
             result = self.ledger.append("adapter-turns", record, key)
             if result == "conflict":
                 raise ServiceError("conflict", "turn admission conflicts with an existing record")
