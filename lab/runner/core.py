@@ -101,8 +101,10 @@ def _deadline_pair(plan, deadline, proof, received_ns):
     d = origin + (deadline - plan["start_ms"]) * 1_000_000
     if not (type(q) is int and type(f) is int and d <= q <= f <= received_ns):
         raise BackendError("missing or out-of-order backend deadline freeze evidence")
-    return (plan["start_ms"] + (q - origin) // 1_000_000,
-            plan["start_ms"] + (f - origin) // 1_000_000)
+    return (
+        plan["start_ms"] + (q - origin) // 1_000_000,
+        plan["start_ms"] + (f - origin) // 1_000_000,
+    )
 
 
 class Runner:
@@ -159,6 +161,16 @@ class Runner:
     def submit(self, runspec):
         frozen.strict_loads(frozen.jcs(runspec))
         validators()["lab/runspec@4"].validate(runspec)
+        validate_entry = getattr(self.backend, "validate_entry", None)
+        if validate_entry is not None:
+            try:
+                validate_entry(runspec["artifact"]["entry"])
+            except ValueError as exc:
+                return {
+                    "errors": [("P.docker_entry", str(exc))],
+                    "new": [],
+                    "reused": [],
+                }
         with self._lock("admission"):
             registered = {
                 row["instance"]
@@ -312,6 +324,7 @@ class Runner:
                 start_ms=start,
                 monotonic_ns=time.monotonic_ns(),
                 boot_id=_boot_id(),
+                backend=type(self.backend).__name__,
                 total_deadline_ms=previous[0]["total_deadline_ms"]
                 if previous
                 else start + 1000 * budget["total_wall_seconds"],
@@ -319,49 +332,9 @@ class Runner:
             self._publish([("attempt-plans", plan, key)])
         manifest = self._one("manifests", rid, n)
         try:
-            if manifest is None:
-                self._prepare(folder, run, spec)
-                sealed = _now(plan)
-                wall_start = (
-                    plan["start_ms"] if "load" in budget["counted_phases"] else sealed
-                )
-                deadline = min(
-                    plan["total_deadline_ms"],
-                    wall_start + budget["wall_seconds"] * 1000,
-                )
-                if n > 1:
-                    prior = self._one("manifests", rid, n - 1)
-                    if prior:
-                        deadline = min(deadline, prior["deadline_ms"])
-                manifest = dict(
-                    schema="lab/manifest-draft@1",
-                    **ident,
-                    instance=run["instance"],
-                    rules=spec["rules"],
-                    package=spec["package"],
-                    artifact=spec["artifact"],
-                    params=spec["params"],
-                    seed=run["seed"],
-                    budget=budget,
-                    protocol=spec["protocol"],
-                    spec_digest=run["spec_digest"],
-                    threads=budget["threads"],
-                    hardware={
-                        "system": platform.system(),
-                        "machine": platform.machine(),
-                        "cpu_count": os.cpu_count() or 1,
-                    },
-                    backend=type(self.backend).__name__,
-                    sealed_ms=sealed,
-                    deadline_ms=deadline,
-                    checker="sha256:"
-                    + hashlib.sha256(
-                        (SPEC_DIR / "ding_m0_ref.py").read_bytes()
-                    ).hexdigest(),
-                )
-                manifest_validator().validate(manifest)
-                self.ledger.put(frozen.jcs(manifest))
-                self._publish([("manifests", manifest, key)])
+            newly_sealed = manifest is None
+            if newly_sealed:
+                manifest = self._seal_manifest(folder, key, ident, run, spec, plan)
             if manifest["backend"] != type(self.backend).__name__:
                 raise RunnerError("recovery requires the original backend")
             # Read-only adapter input outside all solver mounts; the ledger is authoritative.
@@ -381,7 +354,12 @@ class Runner:
                 env["LAB_DEADLINE_MONOTONIC_NS"] = str(
                     plan["monotonic_ns"] + (deadline - plan["start_ms"]) * 1_000_000
                 )
-            if _now(plan) < deadline and not self._one("close-requests", rid, n):
+            before_close = newly_sealed or not self._one("close-requests", rid, n)
+            if before_close and _now(plan) >= deadline:
+                activated = getattr(self.backend, "activated", None)
+                if activated is not None and not activated(folder):
+                    raise BackendError("attempt expired before solver activation")
+            elif before_close:
                 self._publish([("launch-intents", ident, key)])
                 self.backend.launch(folder, manifest["artifact"]["entry"], env)
                 self._at("launch_durable")
@@ -392,6 +370,85 @@ class Runner:
             self._publish([("run-outcomes", outcome, key)])
             self._cleanup(folder, ident, key)
             return outcome
+
+    def _seal_manifest(self, folder, key, ident, run, spec, plan):
+        """Spend total wall on staging, then seal the one solver deadline before release."""
+        rid, n = ident["run_id"], ident["attempt"]
+        backend = type(self.backend).__name__
+        if plan.get("backend", backend) != backend:
+            raise RunnerError("recovery requires the original backend")
+        budget = spec["budget"]
+        cap = plan["total_deadline_ms"]
+        if n > 1:
+            previous = [
+                m["deadline_ms"]
+                for m in self.ledger.records("manifests")
+                if m["run_id"] == rid and m["attempt"] < n
+            ]
+            cap = min(cap, *previous) if previous else cap
+        context = dict(
+            **ident,
+            instance=run["instance"],
+            rules=spec["rules"],
+            package=spec["package"],
+            artifact=spec["artifact"],
+            params=spec["params"],
+            seed=run["seed"],
+            budget=budget,
+            protocol=spec["protocol"],
+            spec_digest=run["spec_digest"],
+            threads=budget["threads"],
+        )
+        prepare = getattr(self.backend, "prepare", None)
+        accounted_load = 0
+        if prepare is not None:
+            # A process may die while the trusted gate waits. Do not restage mounted
+            # inputs or reset charged load on reconnect, and do not create two leases.
+            ready = self._one("attempt-inputs-ready", rid, n)
+            if ready is None:
+                self._prepare(folder, run, spec)
+                ready = dict(**ident, ready_ms=_now(plan))
+                self._publish([("attempt-inputs-ready", ready, key)])
+            if "load" in budget["counted_phases"]:
+                accounted_load = ready["ready_ms"] - plan["start_ms"]
+            if _now(plan) >= cap:
+                raise BackendError(
+                    "total or prior attempt deadline elapsed before provisioning"
+                )
+            self._publish([("launch-intents", ident, key)])
+            cap_ns = plan["monotonic_ns"] + (cap - plan["start_ms"]) * 1_000_000
+            prepare(folder, context, cap_ns)
+        else:
+            self._prepare(folder, run, spec)
+        hardware = {
+            "system": platform.system(),
+            "machine": platform.machine(),
+            "cpu_count": os.cpu_count() or 1,
+        }
+        checker = (
+            "sha256:"
+            + hashlib.sha256((SPEC_DIR / "ding_m0_ref.py").read_bytes()).hexdigest()
+        )
+        self._at("before_manifest_seal")
+        sealed = _now(plan)
+        if prepare is None and "load" in budget["counted_phases"]:
+            accounted_load = sealed - plan["start_ms"]
+        deadline = min(cap, sealed + budget["wall_seconds"] * 1000 - accounted_load)
+        if deadline <= sealed:
+            raise BackendError("no wall budget remains to start solver")
+        manifest = dict(
+            schema="lab/manifest-draft@1",
+            **context,
+            hardware=hardware,
+            backend=backend,
+            sealed_ms=sealed,
+            deadline_ms=deadline,
+            checker=checker,
+        )
+        manifest_validator().validate(manifest)
+        self.ledger.put(frozen.jcs(manifest))
+        self._publish([("manifests", manifest, key)])
+        return manifest
 
     def _cleanup(self, folder, ident, key):
         # No blind signaling: the backend must verify it owns this attempt's process group.
@@ -407,7 +464,8 @@ class Runner:
         rid, n = ident["run_id"], ident["attempt"]
         deadline = m["deadline_ms"]
         freeze_trace = {
-            "deadline_ns": plan["monotonic_ns"] + (deadline - plan["start_ms"]) * 1_000_000
+            "deadline_ns": plan["monotonic_ns"]
+            + (deadline - plan["start_ms"]) * 1_000_000
         }
         proto = m["protocol"]
         stream = self._for_attempt("capture-events", rid, n)
@@ -444,16 +502,28 @@ class Runner:
             # Publication provenance can lag a live rename notification. Classify
             # final-name regular files only after the backend has drained frozen events.
             if basis == "snapshot":
-                details = {d["path"]: d["reason"] for d in self.backend.snapshot_diagnostics(folder)}
+                details = {
+                    d["path"]: d["reason"]
+                    for d in self.backend.snapshot_diagnostics(folder)
+                }
                 for path in self.backend.snapshot_rejections(folder):
                     details.setdefault(path, "unreadable")
                 rejected = sorted(details)
                 if rejected:
-                    diagnostic = dict(**ident, kind="snapshot_rejected", basis=basis, paths=rejected,
-                                      entries=[{"path": path, "reason": details[path]} for path in rejected])
+                    diagnostic = dict(
+                        **ident,
+                        kind="snapshot_rejected",
+                        basis=basis,
+                        paths=rejected,
+                        entries=[
+                            {"path": path, "reason": details[path]} for path in rejected
+                        ],
+                    )
                     fingerprint = frozen.digest(diagnostic)
                     if fingerprint not in diagnosed:
-                        self._publish([("run-diagnostics", diagnostic, key + "/" + fingerprint)])
+                        self._publish(
+                            [("run-diagnostics", diagnostic, key + "/" + fingerprint)]
+                        )
                         diagnosed.add(fingerprint)
             for rel in sorted(names, key=lambda x: x.encode()):
                 name = PurePosixPath(rel).name
@@ -551,7 +621,9 @@ class Runner:
             else:
                 ns = use.get("pause_requested_monotonic_ns")
                 if kind == "deadline" and ns is not None:
-                    original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
+                    original_q = (
+                        plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
+                    )
                     if deadline <= original_q <= now:
                         now = original_q
             request = dict(
@@ -565,7 +637,13 @@ class Runner:
             )
             rows = [("close-requests", request, key)]
             if confirmed_ms is not None:
-                rows.append(("freeze-confirmations", dict(**ident, confirmed_ms=confirmed_ms), key))
+                rows.append(
+                    (
+                        "freeze-confirmations",
+                        dict(**ident, confirmed_ms=confirmed_ms),
+                        key,
+                    )
+                )
             self._publish(rows)
         frozen_record = self._one("freeze-confirmations", rid, n)
         if frozen_record is None:
@@ -616,6 +694,16 @@ class Runner:
             budget_exhausted=request["budget_exhausted"],
             usage=self.backend.usage(folder),
         )
+        if not close["within_tolerance"]:
+            outcome["detail"] = {
+                "code": "close_outside_tolerance",
+                "close_kind": close["kind"],
+                "deadline_ms": close["deadline_ms"],
+                "requested_ms": close["requested_ms"],
+                "confirmed_ms": close["confirmed_ms"],
+                "f_minus_d_ms": close["confirmed_ms"] - close["deadline_ms"],
+                "tolerance_ms": close["tolerance_ms"],
+            }
         rows = [("receipts", v, key + "/" + v["capture_id"]) for v in receipts]
         self._publish(
             rows + [("attempt-close", close, key), ("run-outcomes", outcome, key)]
