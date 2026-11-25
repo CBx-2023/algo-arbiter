@@ -10,4 +10,4 @@
 
 卡段、席位和全局三重检查在跨进程锁内完成，确认预留已落账才调用供应方。正常结束时以 API 返回的 prompt/completion/total 三项整数确认实际用量，释放余额；缓存命中的输入同样包含在 prompt_tokens。响应丢失、使用量缺失或发送后进程中断时，全部未确定额度继续占用，重启后也不会自动退款。若供应方报告任一类别超出预留，记录实际值并停止该部署后续接纳。
 
-`report --state DIR` 输出每次接纳及实际或未确认占用，`audit --state DIR --key-file FILE [--log-file FILE]` 在网关内扫描自己的落账与日志并仅输出检查结果。假上游自检改为 `--fake-key`。请求、回答、Authorization、原始幂等键和上游错误正文不写账本或 HTTP 访问日志。真实 key 只由服务凭受限文件权限加载；账本中供应方标识为 SHA-256 的前 8 位。
+`report --state DIR` 输出每次接纳及实际或未确认占用，`audit --state DIR --key-file FILE [--log-file FILE] [--stdin-log]` 在网关内扫描自己的落账与日志并仅输出检查结果。可用 `--stdin-log` 经管道逐块扫描容器日志，处理跨块字节串，输出结果及计数字节。假上游自检改为 `--fake-key`。请求、回答、Authorization、原始幂等键和上游错误正文不写账本或 HTTP 访问日志。真实 key 只由服务凭受限文件权限加载；账本中供应方标识为 SHA-256 的前 8 位。

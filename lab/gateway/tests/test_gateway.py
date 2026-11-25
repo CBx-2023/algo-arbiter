@@ -1,5 +1,7 @@
 import contextlib
 import http.client
+import subprocess
+import sys
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -208,6 +210,19 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(post(token, "next")[0], 503)
         self.assertEqual(fake.calls, 1)
         self.assertEqual(self.meter.report()["requests"][0]["status"], "bound_violation")
+
+    def test_stdin_audit_catches_boundary_and_never_prints_log(self):
+        cmd = [sys.executable, "-B", "-m", "lab.gateway", "audit", "--state", str(self.state),
+               "--fake-key", "--stdin-log"]
+        for content, rc in [(b"private-log-marker", 0),
+                            (b"_" * (65536 - 3) + FAKE_KEY + b"private-log-marker", 1)]:
+            r = subprocess.run(cmd, input=content, capture_output=True)
+            summary = json.loads(r.stdout)
+            self.assertEqual(r.returncode, rc)
+            self.assertEqual(summary["provider_secret_scan"], "passed" if rc == 0 else "failed")
+            self.assertEqual(summary["stdin_bytes"], len(content))
+            self.assertNotIn(FAKE_KEY, r.stdout + r.stderr)
+            self.assertNotIn(b"private-log-marker", r.stdout + r.stderr)
 
     def test_byte_bound_unicode_and_output(self):
         text = "图ﷺ🎓"

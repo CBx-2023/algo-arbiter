@@ -9,19 +9,33 @@ from .meter import Authority, Denied, Meter
 from .server import FAKE_KEY, Gateway, GatewayServer, Handler, Upstream, read_key
 
 
-def audit(state, logs, key):
-    files = [path for path in state.rglob("*") if path.is_file()]
-    for path in [*files, *logs]:
+def scan_stream(stream, key):
+    total, found, overlap = 0, False, b""
+    while True:
+        chunk = stream.read(65536)
+        if not chunk:
+            return total, found
+        total += len(chunk)
+        window = overlap + chunk
+        found |= key in window
+        overlap = window[1-len(key):]
+
+
+def audit(state, logs, key, stdin_log=None):
+    total, found = 0, False
+    paths = [p for p in state.rglob("*") if p.is_file()] + list(logs)
+    for path in paths:
         with path.open("rb") as stream:
-            overlap = b""
-            while True:
-                chunk = stream.read(65536)
-                if not chunk:
-                    break
-                if key in overlap + chunk:
-                    raise ValueError("credential material found in designated audit scope")
-                overlap = (overlap + chunk)[1-len(key):]
-    print(json.dumps({"provider_secret_scan": "passed", "files_checked": len(files) + len(logs)}))
+            size, hit = scan_stream(stream, key)
+        total += size
+        found |= hit
+    stdin_bytes = 0
+    if stdin_log is not None:
+        stdin_bytes, hit = scan_stream(stdin_log, key)
+        total += stdin_bytes
+        found |= hit
+    return {"provider_secret_scan": "failed" if found else "passed",
+            "scanned_bytes": total, "stdin_bytes": stdin_bytes}
 
 
 def new_token_file(path, meter, args):
@@ -59,6 +73,7 @@ def main():
     verify = actions.add_parser("audit")
     verify.add_argument("--state", type=Path, required=True)
     verify.add_argument("--log-file", type=Path, action="append", default=[])
+    verify.add_argument("--stdin-log", action="store_true", help="also scan logging bytes piped to stdin")
     keymode = verify.add_mutually_exclusive_group(required=True)
     keymode.add_argument("--key-file", type=Path)
     keymode.add_argument("--fake-key", action="store_true")
@@ -72,7 +87,11 @@ def main():
     if args.action == "audit":
         if not (args.state / "ledger" / "FORMAT").is_file():
             raise ValueError("gateway state missing")
-        audit(args.state, args.log_file, FAKE_KEY if args.fake_key else read_key(args.key_file))
+        result = audit(args.state, args.log_file, FAKE_KEY if args.fake_key else read_key(args.key_file),
+                       sys.stdin.buffer if args.stdin_log else None)
+        print(json.dumps(result))
+        if result["provider_secret_scan"] != "passed":
+            raise SystemExit(1)
         return
     meter = Meter(args.state, Authority(args.daemon_l0))
     if args.action == "issue":
