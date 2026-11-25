@@ -1,0 +1,60 @@
+{
+  "start_utc": "2026-11-25T14:49:56.469135+00:00",
+  "git": "a7a5831ef60ef5e15399b3da664582b1b7bf215f",
+  "width": 2,
+  "measured_runs": 32,
+  "host": "macOS-26.5.1-arm64-arm-64bit",
+  "host_cpus": 18,
+  "docker": "18 CPUs; 8319213568 bytes; 29.6.2",
+  "image": "sha256:9c5875fdf3af047b214e3b933c270abc427f71766fea6d8fa93a3cdea50eaed5",
+  "catalog": "sha256:53b958d5dfcec4545857097c6a413d45115cfbd58096ad5e2d39ff3a8a31839b",
+  "stagger_ms": 75,
+  "runspec_example": {
+    "artifact": {
+      "bundle": "sha256:ec844b934a457d51a058266604e163521f9c74cdc6b3d2a474e2e7145d0ace72",
+      "entry": [
+        "python3",
+        "-B",
+        "/solver/measured_bga.py"
+      ],
+      "resources": []
+    },
+    "budget": {
+      "counted_phases": [
+        "solve"
+      ],
+      "cpu_seconds": 20,
+      "mem_mib": 512,
+      "scope": "per_child_run",
+      "threads": 1,
+      "total_wall_seconds": 30,
+      "wall_seconds": 10
+    },
+    "design": "cross",
+    "idempotency_key": "m1-scale-0",
+    "instances": [
+      "sha256:e9a7eac6f79b5dcc723bcf9aa59a9e4955b4f13f4bf39f69a82364470be141a6"
+    ],
+    "package": "sha256:53b958d5dfcec4545857097c6a413d45115cfbd58096ad5e2d39ff3a8a31839b",
+    "params": {
+      "decoder": "faithful",
+      "pop_size": 40,
+      "max_iter": 100000
+    },
+    "protocol": {
+      "close_tolerance_ms": 150,
+      "max_candidate_bytes": 4194304,
+      "max_candidates": 256,
+      "max_rejections": 256,
+      "max_total_candidate_bytes": 67108864,
+      "min_interval_ms": 0,
+      "mode": "anytime",
+      "selection": "best_valid_before_deadline"
+    },
+    "rules": "sha256:3ad5f68a15501d0352e70d826ed56406a9a49b297fff3ad304dc8df05016da44",
+    "schema": "lab/runspec@4",
+    "seeds": [
+      1001
+    ]
+  }
+}
