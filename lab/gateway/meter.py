@@ -40,6 +40,8 @@ class Authority:
         self.root = Path(directory).resolve(strict=True)
         self.streams = self.root / "streams"
         self.objects = self.root / "objects"
+        if self.root.stat().st_mode & 0o077:
+            raise ValueError("expected private daemon L0")
         if (self.root / "FORMAT").read_bytes() != FORMAT:
             raise ValueError("expected daemon state/l0")
 
@@ -73,7 +75,11 @@ class Authority:
                                      (cred["credential_id"],)).fetchone()
                 at = now_ms()
                 deadline = min(cred["expires_utc_ms"], approval["expires_utc_ms"], card["deadline_utc_ms"])
-                if (seat["generation"] != generation or cred["generation"] != generation or revoked
+                seat_digest = "sha256:" + sha(json.dumps(seat, ensure_ascii=False, sort_keys=True,
+                                                        separators=(",", ":")).encode("utf-8"))
+                if (approval["object"] != seat_digest or approval["scope"]["seat_id"] != sid
+                        or approval["scope"]["generation"] != generation
+                        or seat["generation"] != generation or cred["generation"] != generation or revoked
                         or seat["model"] != MODEL or seat["side"] != "container"
                         or deadline <= at or event["to"] not in ACTIVE
                         or card["task_id"] != tid or card["seat_id"] != sid
@@ -136,7 +142,9 @@ class Meter:
             raise Denied("stale_gateway_token", 401)
         return current
 
-    def reserve(self, token, request_key, amount, model, fingerprint):
+    def reserve(self, token, request_key, amount, model, fingerprint, *, max_output=None):
+        if model != MODEL or type(amount) is not int or amount <= 0:
+            raise Denied("invalid_reservation", 400)
         with self.locked():
             current = self.authorize(token)
             scoped = [*self.card_key(current), request_key]
@@ -161,9 +169,13 @@ class Meter:
                     totals["card"] += charge
             for scope, limit in (("global", GLOBAL_LIMIT), ("seat", current["seat_limit"]), ("card", current["card_limit"])):
                 if amount + totals[scope] > limit:
+                    self.ledger.append("gateway-denials", {
+                        "seat_id": current["seat_id"], "generation": current["generation"],
+                        "task_id": current["task_id"], "model": model, "total_tokens": 0,
+                        "reason": scope + "_token_limit", "refused_ms": now_ms()}, secrets.token_hex(16))
                     raise Denied(scope + "_token_limit", 429)
             record = {**current, "request_id": request_id, "reserved_tokens": amount, "model": model,
-                      "key_fingerprint": fingerprint, "admitted_ms": now_ms()}
+                      "key_fingerprint": fingerprint, "max_output": max_output, "admitted_ms": now_ms()}
             if self.ledger.append("gateway-reservations", record, request_id) != "new":
                 raise Denied("duplicate_request", 409)
             return record
@@ -173,6 +185,7 @@ class Meter:
         with self.locked():
             reservations = self.ledger.records("gateway-reservations")
             outcomes = {x["request_id"]: x for x in self.ledger.records("gateway-usage")}
+            denials = self.ledger.records("gateway-denials")
         rows = []
         prompt = completion = unknown = 0
         for r in reservations:
@@ -188,7 +201,7 @@ class Meter:
                 prompt += row["prompt_tokens"]
                 completion += row["completion_tokens"]
             rows.append(row)
-        return {"global_limit": GLOBAL_LIMIT, "requests": rows, "prompt_tokens": prompt,
+        return {"global_limit": GLOBAL_LIMIT, "requests": rows, "denials": denials, "prompt_tokens": prompt,
                 "completion_tokens": completion, "total_tokens": prompt + completion,
                 "reserved_unconfirmed": unknown, "global_committed": prompt + completion + unknown}
 
@@ -196,8 +209,12 @@ class Meter:
         data = {k: record[k] for k in ("request_id", "seat_id", "generation", "task_id", "revision", "attempt",
                                        "card", "model", "key_fingerprint", "reserved_tokens")}
         status = "unknown" if usage is None else "reported"
-        if usage and usage["total_tokens"] > record["reserved_tokens"]:
-            status = "bound_violation"
+        if usage is not None:
+            output = record.get("max_output")
+            if (usage["total_tokens"] > record["reserved_tokens"]
+                    or (output is not None and (usage["completion_tokens"] > output or
+                                                usage["prompt_tokens"] > record["reserved_tokens"] - output))):
+                status = "bound_violation"
         data.update(status=status, reason=reason, settled_ms=now_ms())
         if usage is not None:
             data.update(usage)

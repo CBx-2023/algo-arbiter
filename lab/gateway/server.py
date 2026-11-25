@@ -23,7 +23,7 @@ def read_key(path):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, "rb") as stream:
         st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.geteuid():
+        if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.geteuid() or st.st_size > 514:
             raise ValueError("provider credential requires an owner-only regular file")
         raw = stream.read(515).strip()
     if not 16 <= len(raw) <= 512 or any(x < 33 or x > 126 for x in raw):
@@ -131,7 +131,8 @@ class Gateway:
         if not REQUEST_KEY.fullmatch(request_key):
             raise Denied("invalid_idempotency_key", 400)
         obj, reserve = payload(raw)
-        record = self.meter.reserve(token, request_key, reserve, MODEL, self.upstream.fingerprint)
+        record = self.meter.reserve(token, request_key, reserve, MODEL, self.upstream.fingerprint,
+                                    max_output=obj["max_tokens"])
         try:
             status, reply = self.upstream.chat(obj)
         except (OSError, http.client.HTTPException, Denied) as exc:
