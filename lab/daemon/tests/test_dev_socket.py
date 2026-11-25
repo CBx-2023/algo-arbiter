@@ -114,6 +114,21 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(len(budget_events), 1)
         self.assertEqual(budget_events[0]["actor"]["kind"], "service")
 
+    def test_empty_cpu_or_wall_budget_exhausts_without_admission(self):
+        for meter in ("cpu_seconds", "wall_seconds"):
+            with self.subTest(meter=meter):
+                sid = f"alg-{meter}"
+                self.register("seat-algorithm-container", seat_id=sid, approval=f"approve-{meter}",
+                              workspace=str(self.workspace))
+                budget = dict(self.work()["budget"], dev_runs=3, cpu_seconds=60, wall_seconds=60)
+                budget[meter] = 0
+                work = self.start_card(f"T-{meter}", seat_id=sid, budget=budget)
+                denied = self.do(work, "dev.run", **self.arguments("zero"))
+                self.assertEqual(denied.get("error"), "budget_exhausted")
+                event = self.show(work)["events"][-1]
+                self.assertEqual((event["to"], event["reason"]), ("budget_exhausted", meter))
+        self.assertEqual(self.records("dev-admissions"), [])
+
     def test_run_freeze_done_read_accept_and_ownership(self):
         work = self.start_card()
         self.denied(self.do(work, "dev.run", **self.arguments("unknown", instance="sha256:" + "f"*64)))
@@ -121,10 +136,20 @@ class DevSocketTest(SocketFixture):
         self.denied(self.do(work, "freeze", request_key="outside", path=str(self.base)))
         self.assertEqual(self.records("dev-admissions"), [])
         self.assertEqual(self.records("task-deliveries"), [])
-        run_id = self.run_id(work, self.arguments("only"))
+        # The same faithful BGA CLI emits a long progress stream for the log cap.
+        (self.workspace / "logged.py").write_text(
+            "from solvers.bga.cli import main\nfrom pathlib import Path\n"
+            "code = main()\n"
+            "with Path('/output/progress.jsonl').open('a') as f:\n"
+            "    f.write('{\"note\":\"fixture\"}\\n' * 1200)\nraise SystemExit(code)\n"
+        )
+        run_id = self.run_id(work, self.arguments("only", entry=["python3", "/solver/logged.py", "--mode", "oneshot"]))
         self.check_bga(work, run_id, 10)
         logs = self.success(self.do(work, "dev.logs", dev_run_id=run_id))
-        self.assertTrue(logs["logs"])
+        self.assertTrue(logs["logs"]["truncated"])
+        self.assertGreater(len(logs["logs"]["progress"]), 0)
+        self.assertLessEqual(len(logs["logs"]["progress"].encode()), logs["logs"]["limit_bytes"])
+        self.assertLessEqual(logs["logs"]["limit_bytes"], 16 * 1024)
         other_root = self.base / "other-work"
         other_root.mkdir()
         self.register("seat-algorithm-container", seat_id="OtherAlg", approval="OtherApproval",
@@ -139,11 +164,17 @@ class DevSocketTest(SocketFixture):
         original = (BGA / "decoder.py").read_bytes()
         (self.workspace / "solvers/bga/decoder.py").write_bytes(b"# changed after freeze\n")
         self.assertEqual(frozen, self.success(self.do(work, "freeze", request_key="freeze-1")))
+        self.assertEqual(self.do(work, "freeze", request_key="freeze-1", path="solvers/bga")["error"], "conflict")
         self.success(self.do(work, "task.done", expected_seq=3, request_key="done"))
         review = self.review(work, frozen["receipt"])
         self.advance(review)
         result = self.success(self.do(review, "deliverable.read"))
         self.assertEqual(result["receipt"], frozen["receipt"])
+        self.assertEqual(result["checks_content"]["bundle"], frozen["artifact"])
+        run_evidence, = result["checks_content"]["runs"]
+        self.assertEqual((run_evidence["dev_run_id"], run_evidence["instance"],
+                          run_evidence["verdict"], run_evidence["objective"]),
+                         (run_id, self.cases["odd-pair"], "valid", 10))
         self.assertEqual(result["artifact_content"]["files"]["solvers/bga/decoder.py"], sha256(original))
         self.assertEqual(base64.b64decode(result["artifact_files"]["solvers/bga/decoder.py"], validate=True), original)
         self.success(self.do(review, "task.accept", expected_seq=4, checks=frozen["checks"], request_key="accept"))
