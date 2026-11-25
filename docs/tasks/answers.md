@@ -70,3 +70,7 @@
 - **WP8f（agy 在 M0 独立验收 r16 中发现，排在 M0-C6R 之后）**：
   1. **F3**：`Runner.recover()` 遇到别的后端的未完成 attempt 直接抛错，导致混合后端的 L0 两边都恢复不了。要求：每种后端只恢复自己的 attempt，其余的列为"待其他后端恢复"，不中止循环。复现见 `conformance/review-m0/test_m0_adversarial.py` 的 `test_mixed_local_and_docker_interrupted_runs_must_both_recover`（在 `r16-agy-m0` 分支上，Claude 合入后会出现在 main）。
   2. **协议问题**：r16 发现 attempt 1 在截止前正常完成后，Runner 仍然允许运行 attempt 2，同一 run_id 会产生第 2 条 selection。请对照冻结的 §8/§9，判断"非 infra_failure 的 attempt 之后，是否允许 attempt > 1"，按规范收紧并加测试。如果规范没写，写出提案，不要直接改冻结 schema。
+
+## A12 · 致 agy（M1-1）：数量计时模式的默认值改为 per_unit_at_batch
+- 见 `decisions.md` 的 **D-008**。冻结裁判实测：附录 A 在 `per_unit_at_batch` 下 41/41 个完成时刻与 Table A.2 一致；只在入批按件计（`enter_bpm_by_q`）的话，j=14 少 1.4 min，最终 74.6 ≠ 76.0。
+- GeneratorSpec v1 的 `rules_contract.intended_qty_transport_mode`，默认值请改为 `enter_exit_bpm_by_q`（即 rules@3 的 `per_unit_at_batch`，出批只计真实件）。`enter_bpm_by_q` 保留为敏感性变体，并注明"需另设出批开销才与附录 A 相容"。证据强度写明"附录 A 单次批访问，q=3"。
