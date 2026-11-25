@@ -139,6 +139,8 @@ def planning(lines, power):
                      f"{interval(s['mc_ci95'], 3)} | {s['rejections_in_expected_direction']} |")
     lines.extend(["", "此表以 15 个实例、每例两个种子拟合连续 log 尺度的规划模型。"
                   "模拟区间不包含试点方差估计、模型假设、整数 tick 平局和新实例分布带来的不确定性。"
+                  "5% 优势被施加到两个层；tiny 若已接近共同最优，实际可达到的优势可能更小。"
+                  "dev 每个 (m,L) 只有一个实例，层内实例间方差也包含配置差异。"
                   "M2 需先确定最小有意义效应及目标实例群，再选择 N 和 R；多跑种子无法替代增加独立实例。"])
 
 
@@ -179,10 +181,14 @@ def render(rows, config, audit, stats, power):
              "仓库外的私有账本位于 `~/.sapper-lab/l0/m1-7-pilot/`；报告生成器以只读方式处理已有发布。", ""]
     primary = stats["pairs"][0]
     saving = primary["estimates"]["minutes"]
+    adjusted = [t["p_holm"] for pair in stats["pairs"] for t in pair["tests"].values()
+                if t["p_holm"] is not None]
+    rejected = sum(p <= config["location_test"]["alpha"] for p in adjusted)
     lines[3:3] = ["", f"预设首项配对为 BGA 与 RKGA。双方有共同可行种子的实例共 "
                    f"{primary['denominators']['instances_both_valid_pair']} 个；"
                    f"BGA 的分层平均节省为 {number(saving['estimate'], 3)} 分钟，"
-                   f"逐点 95% 区间为 {interval(saving['ci'], 3)}。"]
+                   f"逐点 95% 区间为 {interval(saving['ci'], 3)}。"
+                   f"{len(adjusted)} 项可计算的配对检验中，Holm 校正后有 {rejected} 项达到 α=0.05。"]
     feasibility(lines, stats, config)
     effects(lines, stats)
     case_means(lines, rows, config["solvers"])
