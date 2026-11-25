@@ -7,6 +7,8 @@ from .policy import digest
 
 # D3 names/version pairs are part of the criterion, not labels supplied by a solver.
 DING = ("ding-m0-ref", "v3.1.1")
+# spec/FREEZE.sha256 binds this registered version to its production checker bytes.
+DING_DIGEST = "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983"
 RECEIPT = ("lab-receipt", "1")
 CHECKSET = "lab/machine-checks@1"
 INPUT = ("catalog", "instance", "rules")
@@ -36,7 +38,7 @@ def coverage(inputs, runs):
 
 def verified_run(ledger, root, job, outcome):
     """Bind the CAS evidence to this job's actual Runner manifest and referee."""
-    row = {k: job[k] for k in ("dev_run_id", *INPUT)}
+    row = {k: job[k] for k in ("dev_run_id", "seed", *INPUT)}
     row.update(status=outcome["status"], verdict=outcome["verdict"], objective=None,
                selection_digest=outcome.get("selection_digest"), verdict_digest=outcome.get("verdict_digest"))
     if row["selection_digest"] is None:
@@ -50,6 +52,9 @@ def verified_run(ledger, root, job, outcome):
     with _reader(root / job["dev_run_id"]) as ref:
         rid = outcome["runner_run_id"]
         manifest = ref.sealed_manifest(rid, 1)
+        if manifest["checker"] != DING_DIGEST:
+            raise IntegrityError("referee does not match registered ding-m0-ref/v3.1.1")
+        row.update(runner_run_id=rid, manifest_digest=digest(manifest), checker_digest=ref.checker)
         if (manifest["artifact"]["bundle"] != job["bundle"] or manifest["instance"] != job["instance"]
                 or manifest["rules"] != job["rules"] or manifest["seed"] != job["seed"]
                 or manifest["package"] != job["catalog"]):
