@@ -206,6 +206,12 @@ class Registry:
             self.credentials[seat_id] = row = renewed
         return {k: row[k] for k in ("seat_id", "generation", "credential_id", "expires_utc_ms")}
 
+    def renew_current(self, credential_id):
+        for row in self.credentials.values():
+            if row["credential_id"] == credential_id:
+                return self.renew(row["seat_id"], row["generation"], credential_id)
+        raise ServiceError("unknown_credential", "current credential not found")
+
     def revoke(self, credential_id):
         if not any(r["credential_id"] == credential_id for r in self.credentials.values()):
             raise ServiceError("unknown_credential", "current credential not found")

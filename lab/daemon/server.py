@@ -175,9 +175,9 @@ class Server:
             if verb == "seat.register":
                 return await self.register(params)
             if verb == "seat.renew":
-                if set(params) != {"seat_id", "generation", "credential_id"}:
-                    raise ServiceError("invalid_request", "seat.renew expects seat_id, generation and credential_id")
-                return self.registry.renew(**params)
+                if set(params) != {"credential_id"} or not isinstance(params["credential_id"], str):
+                    raise ServiceError("invalid_request", "expected credential_id")
+                return self.registry.renew_current(params["credential_id"])
             if verb == "seat.revoke":
                 if set(params) != {"credential_id"} or not isinstance(params["credential_id"], str):
                     raise ServiceError("invalid_request", "expected credential_id")
