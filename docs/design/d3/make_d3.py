@@ -1,4 +1,4 @@
-"""Generate the D3 v0.4.1 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
+"""Generate the D3 v0.5 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
 v0.2 snapshot is commit 6f3dc03) and the verb table, write the examples, and self-check:
   * every positive example validates; every negative example is rejected (schema or cross-file rule);
   * the reference authorization function `authorize` admits the designated acceptor and refuses everyone else;
@@ -21,7 +21,7 @@ SEAT_SCOPED = ["task.list", "task.show", "approval.request", "board"]
 COMMON = ["task.show", "task.list", "task.ack", "task.start", "task.block", "task.unblock", "task.done", "input.list", "input.path"]
 ACCEPT = ["deliverable.read", "task.accept", "task.reject"]
 VERBS = {
-    "pi": COMMON + ACCEPT + ["hypothesis.new", "dispatch.variants", "prereg.draft", "prereg.submit", "report.submit", "approval.request", "board"],
+    "pi": COMMON + ACCEPT + ["task.abandon", "hypothesis.new", "dispatch.variants", "prereg.draft", "prereg.submit", "report.submit", "approval.request", "board"],
     "modeler": COMMON + ["package.propose", "report.submit"],
     "algorithm": COMMON + ["dev.run", "dev.result", "dev.logs", "freeze", "report.submit"],
     "baseline": COMMON + ["dev.run", "dev.result", "dev.logs", "freeze", "report.submit"],

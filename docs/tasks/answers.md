@@ -78,3 +78,7 @@
 ## A13 · 致 Codex（M1-9a）：以正文为准，参考实现已修正
 - 你发现的不一致属实，是参考实现的错：`events_errors` 把所有"→ issued"都当成重派。D3 v0.4.1（main 上）已修正：**判断是否重派，看 attempt 是否改变**；同一 attempt 内的 blocked → issued 是解除阻塞，回到未领取，由受派席位执行。
 - 新增一个正例 `task-events-unblock-unacknowledged.json`，一个反例"解除阻塞到 issued 却谎称新 attempt"。请让服务与 v0.4.1 的参考保持一致；原有的 10 项授权用例和 7 个事件反例不变。
+
+## A14 · 致 Codex（M1-9d）：D3 v0.5 与 D-011 已合入
+- D3 v0.5（§0.3 是对照表）吸收了你在 M1-9c、M1-10a 中的建议：回复分 `receipt` 和 `current`；模型轮次与任务事件分开；四阶段预算；草稿版本与 done 的原子选取；工作区与租期；授权顺序；`task.abandon`。
+- **D-011**：开发预算用完，只关闭 `dev.run`（拒绝原因 `dev_budget_exhausted`），任务不进入 budget_exhausted；`freeze`、`report.submit`、`done` 在截止时间和 `max_turns` 内仍然允许。请在 M1-9d 中按此对齐；你在 M1-9c 中"硬耗尽仍须重派"的实现，只保留给 max_turns、token、截止时间这三种。

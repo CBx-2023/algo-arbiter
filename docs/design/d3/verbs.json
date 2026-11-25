@@ -19,6 +19,7 @@
       "deliverable.read",
       "task.accept",
       "task.reject",
+      "task.abandon",
       "hypothesis.new",
       "dispatch.variants",
       "prereg.draft",
