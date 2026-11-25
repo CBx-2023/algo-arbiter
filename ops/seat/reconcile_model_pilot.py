@@ -65,10 +65,11 @@ def reconcile(d3, meter, original, completed):
     if (events_errors(work) or events_errors(review) or work[-1]["to"] != "accepted"
             or work[-1]["actor"]["id"] != "seat-aud-1" or len({r["card"] for r in work}) != 1):
         raise ValueError("invalid task chain")
-    actual = [{k:e[k] for k in original["events"][0]} for e in events
-              if e["task_id"] in ("M1-10a-work","M1-10a-review")]
-    if actual[:len(original["events"])] != original["events"] or actual != completed["events"]:
-        raise ValueError("recorded event history differs")
+    chain = [e for e in events if e["task_id"] in ("M1-10a-work", "M1-10a-review")]
+    for snapshot, observed in ((original["events"], chain[:3]), (completed["events"], chain)):
+        if len(snapshot) != len(observed) or any(
+                saved != {k: current[k] for k in saved} for saved, current in zip(snapshot, observed)):
+            raise ValueError("recorded event history differs")
     jobs = d3.records("dev-admissions")
     if len(jobs) != 2 or any(job["attempt"] != 2 for job in jobs):
         raise ValueError("unexpected development admissions")
