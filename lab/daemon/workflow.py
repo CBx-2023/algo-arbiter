@@ -1,0 +1,344 @@
+"""D3 task service. The daemon serializes authenticated calls to this projection."""
+from collections import defaultdict
+import json
+import time
+
+from lab.ledger import IntegrityError
+from .policy import ServiceError, authorize, card_errors, digest, events_errors, validate
+
+
+SERVICE = {"kind": "service", "id": "lab-daemon", "generation": 0}
+REVIEW = {"deliverable.read", "task.accept", "task.reject"}
+WRITES = {"task.ack", "task.start", "task.block", "task.unblock", "task.done",
+          "task.accept", "task.reject"}
+COORDS = ("task_id", "revision", "attempt")
+
+
+def coords(obj):
+    return tuple(obj[k] for k in COORDS)
+
+
+def fields(params, required):
+    if set(params) != set(required):
+        raise ServiceError("invalid_request", "expected fields: " + ", ".join(sorted(required)))
+
+
+def encoding(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode("utf-8")
+
+
+def receipt(event):
+    return {**{k: event[k] for k in COORDS}, "seq": event["seq"], "state": event["to"],
+            "event": digest(event)}
+
+
+def projection(event):
+    return {"task_id": event["task_id"], "seq": event["seq"], "event": digest(event)}
+
+
+def chain_valid(events):
+    if not isinstance(events, list) or not events:
+        raise ServiceError("invalid_chain", "expected a nonempty event history")
+    try:
+        for event in events:
+            validate("event", event)
+    except ServiceError as exc:
+        raise ServiceError("invalid_chain", str(exc)) from exc
+    errors = events_errors(events)
+    if errors:
+        raise ServiceError("invalid_chain", errors[0])
+
+
+class TaskService:
+    def __init__(self, ledger, registry):
+        self.ledger, self.registry = ledger, registry
+        self.cards = {}
+        for card in ledger.records("cards"):
+            validate("card", card)
+            self.cards[digest(card)] = card
+        self.chains = defaultdict(list)
+        for event in ledger.records("task-events"):
+            self.chains[event["task_id"]].append(event)
+        self.requests = {}
+        self.call_keys = {}
+        indexes = ledger.records("task-requests")
+        outbox = ledger.records("task-outbox")
+        by_hash = {}
+        for chain in self.chains.values():
+            chain_valid(chain)
+            for e in chain:
+                c = self.cards.get(e["card"])
+                if (not c or (c["task_id"], c["revision"]) != (e["task_id"], e["revision"])
+                        or c["attempt"] > e["attempt"]):
+                    raise IntegrityError("task event does not reference its issued card")
+                by_hash[digest(e)] = e
+        if (len(outbox) != len(by_hash) or len(indexes) != len(by_hash)
+                or {r["event"] for r in outbox} != set(by_hash)
+                or {r["receipt"]["event"] for r in indexes} != set(by_hash)):
+            raise IntegrityError("task events, request index and outbox disagree")
+        for row in outbox:
+            if row != projection(by_hash[row["event"]]):
+                raise IntegrityError("task outbox differs from its event")
+        for idx in indexes:
+            e = by_hash[idx["receipt"]["event"]]
+            if (idx["receipt"] != receipt(e) or idx["params"] != e["params"]
+                    or idx["key"] != [*coords(e), e["actor"]["id"], e["request_key"]]):
+                raise IntegrityError("task request index differs from its event")
+            self.index_request(idx)
+        self.deliveries = {coords(r): r for r in ledger.records("task-deliveries")}
+        self.decisions = {coords(r["review"]): r for r in ledger.records("task-decisions")}
+
+    def index_request(self, idx):
+        key = tuple(idx["key"])
+        caller_key = (*key[:3], idx["caller"], key[-1])
+        if key in self.requests or caller_key in self.call_keys:
+            raise IntegrityError("duplicate request in task ledger")
+        self.requests[key] = idx
+        self.call_keys[caller_key] = idx
+
+    def head(self, task_id):
+        if not isinstance(task_id, str) or not self.chains.get(task_id):
+            raise ServiceError("denied", "task unavailable")
+        return self.chains[task_id][-1]
+
+    def current_card(self, head):
+        # A same-content reissue preserves the immutable revision digest. Its
+        # effective attempt comes from the current segment of the event chain.
+        return dict(self.cards[head["card"]], attempt=head["attempt"])
+
+    def show(self, head):
+        card = self.current_card(head)
+        decision = self.decisions.get(coords(head))
+        return {**receipt(head), "card": card, "events": self.chains[card["task_id"]],
+                "closed": bool(decision or head["to"] in ("accepted", "rejected", "abandoned")),
+                "decision": digest(decision) if decision else None}
+
+    def admin(self, verb, params):
+        if verb == "card.issue":
+            fields(params, ("card",))
+            return self.issue(params["card"])
+        if verb == "delivery.record":
+            fields(params, (*COORDS, "artifact", "checks"))
+            return self.record_delivery(params)
+        if verb == "events.validate":
+            fields(params, ("events",))
+            chain_valid(params["events"])
+            return {"valid": True, "count": len(params["events"])}
+        raise ServiceError("not_implemented", "unknown administration operation")
+
+    def plan(self, card, card_hash, state, actor, caller, key, params_hash,
+             evidence=None, reason=None):
+        chain = self.chains.get(card["task_id"], [])
+        last = chain[-1] if chain else None
+        event = {"schema": "lab/task-event@1", **dict(zip(COORDS, coords(card))),
+                 "seq": len(chain) + 1, "from": last["to"] if last else None, "to": state,
+                 "actor": actor, "card": card_hash, "request_key": key, "params": params_hash,
+                 "service_ms": time.time_ns() // 1_000_000, "evidence": evidence}
+        if state == "blocked":
+            event["resume_to"] = event["from"]
+        if reason is not None:
+            event["reason"] = reason
+        validate("event", event)
+        errors = events_errors([*chain, event])
+        if errors:
+            raise ServiceError("invalid_transition", errors[0])
+        index = {"key": [*coords(event), actor["id"], key], "caller": caller,
+                 "params": params_hash, "receipt": receipt(event)}
+        return event, index
+
+    def publish(self, changes, extra=()):
+        items = list(extra)
+        for event, index in changes:
+            seq_key = f"{event['task_id']}/{event['seq']}"
+            items.extend((("task-events", event, seq_key),
+                          ("task-requests", index, digest(index["key"])),
+                          ("task-outbox", projection(event), seq_key)))
+        if "conflict" in self.ledger.append_batch(items):
+            raise ServiceError("conflict", "a concurrent or conflicting task record exists")
+        for event, index in changes:
+            self.chains[event["task_id"]].append(event)
+            self.index_request(index)
+
+    def issue(self, card):
+        validate("card", card)
+        errors = card_errors(card, self.registry.seats)
+        if errors:
+            raise ServiceError("invalid_card", errors[0])
+        issuer = self.registry.seats.get(card["issued_by"])
+        if not issuer or issuer["role"] != "pi":
+            raise ServiceError("denied", "issuance requires a registered PI attribution")
+        task_id = card["task_id"]
+        chain = self.chains.get(task_id, [])
+        card_hash = digest(card)
+        if chain:
+            old = self.current_card(chain[-1])
+            if old == card:
+                return receipt(next(e for e in reversed(chain) if e["to"] == "issued"
+                                    and e["actor"]["kind"] == "service"))
+            if coords(old) in self.decisions:
+                raise ServiceError("closed", "review already decided")
+            if card["attempt"] != old["attempt"] + 1:
+                raise ServiceError("stale", "reissue must increment attempt")
+            if card["revision"] == old["revision"]:
+                if dict(card, attempt=old["attempt"]) != old:
+                    raise ServiceError("invalid_card", "changed content needs a new revision")
+                card_hash = chain[-1]["card"]
+            elif card["revision"] != old["revision"] + 1:
+                raise ServiceError("invalid_card", "revised card must increment revision")
+        elif card["attempt"] != 1 or card["revision"] != 1:
+            raise ServiceError("invalid_card", "a new task begins at revision and attempt one")
+        key = f"issue/{card['revision']}/{card['attempt']}"
+        change = self.plan(card, card_hash, "issued", SERVICE, SERVICE["id"], key, digest(card))
+        extras = [] if card_hash in self.cards else [("cards", card, card_hash)]
+        self.publish([change], extras)
+        if extras:
+            self.cards[card_hash] = card
+        return receipt(change[0])
+
+    def record_delivery(self, params):
+        head = self.head(params["task_id"])
+        self.match_segment(head, params)
+        card = self.current_card(head)
+        if card["deliverable"] == "acceptance_decision":
+            raise ServiceError("denied", "acceptance evidence is generated by the decision")
+        if head["to"] != "in_progress":
+            raise ServiceError("invalid_transition", "delivery requires work in progress")
+        record = {**dict(zip(COORDS, coords(head))), "deliverer_seat": card["seat_id"],
+                  "kind": card["deliverable"], "card": head["card"],
+                  "artifact": digest(params["artifact"]), "checks": digest(params["checks"])}
+        existing = self.deliveries.get(coords(head))
+        if existing and existing != record:
+            raise ServiceError("conflict", "a different receipt exists for this task segment")
+        self.ledger.put(encoding(params["artifact"]))
+        self.ledger.put(encoding(params["checks"]))
+        if self.ledger.append("task-deliveries", record, digest(list(coords(head)))) == "conflict":
+            raise ServiceError("conflict", "a different receipt exists for this task segment")
+        self.deliveries[coords(head)] = record
+        return dict(record, receipt=digest(record))
+
+    @staticmethod
+    def match_segment(head, params):
+        if (type(params.get("revision")) is not int or type(params.get("attempt")) is not int
+                or (params["revision"], params["attempt"]) != (head["revision"], head["attempt"])):
+            raise ServiceError("stale", "current card revision and attempt required")
+
+    def call(self, seat, verb, params):
+        # Check the role and seat first, including for verbs deferred to M1-9b.
+        first = authorize(seat, verb)
+        if first.startswith("deny: verb outside role/seat"):
+            raise ServiceError("denied", first)
+        if verb == "task.list":
+            fields(params, ())
+            tasks = [receipt(chain[-1]) for chain in self.chains.values()
+                     if self.current_card(chain[-1])["seat_id"] == seat["seat_id"]]
+            return {"tasks": tasks}
+        if verb == "task.show":
+            fields(params, ("task_id",))
+            head = self.head(params["task_id"])
+            if self.current_card(head)["seat_id"] != seat["seat_id"]:
+                raise ServiceError("denied", "task unavailable")
+            return self.show(head)
+        if first.startswith("allow"):  # other seat-scoped verbs
+            raise ServiceError("not_implemented", "seat operation not implemented in M1-9a")
+        head = self.head(params.get("task_id"))
+        card = self.current_card(head)
+        target_head, delivery, target = None, None, None
+        if verb in REVIEW and "target" in card:
+            target_head = self.head(card["target"]["task_id"])
+            delivery = self.deliveries.get(coords(target_head))
+            if delivery and target_head["to"] in ("delivered", "accepted", "rejected"):
+                target = {**dict(zip(COORDS, coords(target_head))),
+                          "receipt": digest(delivery), "deliverer_seat": delivery["deliverer_seat"]}
+        answer = authorize(seat, verb, card, target)
+        if not answer.startswith("allow"):
+            raise ServiceError("denied", answer)
+        self.match_segment(head, params)
+        if card["deadline_utc_ms"] <= time.time_ns() // 1_000_000:
+            raise ServiceError("expired", "card has expired")
+        if verb in WRITES:
+            return self.write(seat, verb, params, head, target_head, delivery)
+        if verb == "input.list":
+            fields(params, COORDS)
+            return {"inputs": card["inputs"]}
+        if verb == "input.path":
+            fields(params, (*COORDS, "kind", "digest"))
+            entry = {"kind": params["kind"], "digest": params["digest"]}
+            if entry not in card["inputs"]:
+                raise ServiceError("denied", "input not bound to this card")
+            return {"path": "/inputs/{kind}/{digest}".format(**entry)}
+        if verb == "deliverable.read":
+            fields(params, COORDS)
+            if target_head["to"] != "delivered" or coords(head) in self.decisions:
+                raise ServiceError("closed", "review is no longer open")
+            return {**delivery, "receipt": digest(delivery),
+                    "artifact_content": json.loads(self.ledger.get(delivery["artifact"])),
+                    "checks_content": json.loads(self.ledger.get(delivery["checks"]))}
+        raise ServiceError("not_implemented", "authorized operation is deferred to a later batch")
+
+    def write(self, seat, verb, params, card_head, target_head, delivery):
+        required = [*COORDS, "request_key", "expected_seq"]
+        if verb in ("task.block", "task.reject"):
+            required.append("reason")
+        if verb in ("task.accept", "task.reject"):
+            required.append("checks")
+        fields(params, required)
+        key, seq = params["request_key"], params["expected_seq"]
+        if not isinstance(key, str) or not 1 <= len(key) <= 128 or type(seq) is not int:
+            raise ServiceError("invalid_request", "request_key and integer expected_seq required")
+        reason = params.get("reason")
+        if "reason" in params and (not isinstance(reason, str) or not reason.strip() or len(reason) > 300):
+            raise ServiceError("invalid_request", "nonempty reason of at most 300 characters required")
+        head = target_head if target_head is not None else card_head
+        caller = seat["seat_id"]
+        params_hash = digest({"verb": verb, "params": params})
+        previous = self.call_keys.get((*coords(head), caller, key))
+        if previous:
+            if previous["params"] != params_hash:
+                raise ServiceError("conflict", "request key already bound to other parameters")
+            return previous["receipt"]
+        if seq != head["seq"]:
+            raise ServiceError("stale", "expected sequence no longer current")
+        if coords(card_head) in self.decisions:
+            raise ServiceError("closed", "review already decided")
+        before = head["to"]
+        actor = {"kind": "seat", "id": caller, "generation": seat["generation"]}
+        extras, changes = [], []
+        evidence, decision = None, None
+        if verb == "task.done":
+            record = self.deliveries.get(coords(head))
+            if record is None:
+                raise ServiceError("missing_delivery", "no trusted receipt for this task segment")
+            state, actor, evidence = "delivered", SERVICE, digest(record)
+        elif verb in ("task.accept", "task.reject"):
+            if before != "delivered" or card_head["to"] not in ("issued", "acknowledged", "in_progress"):
+                raise ServiceError("invalid_transition", "decision requires an open review and delivered target")
+            if params["checks"] != delivery["checks"]:
+                raise ServiceError("denied", "decision must reference the frozen check results")
+            state = "accepted" if verb == "task.accept" else "rejected"
+            decision = {"review": {k: card_head[k] for k in COORDS},
+                        "review_card": card_head["card"], "target": self.current_card(card_head)["target"],
+                        "actor": actor, "state": state, "checks": delivery["checks"], "reason": reason}
+            evidence = digest(decision)
+            extras.append(("task-decisions", decision, digest(list(coords(card_head)))))
+            if card_head["to"] == "in_progress":
+                changes.append(self.plan(self.current_card(card_head), card_head["card"], "delivered",
+                                         SERVICE, SERVICE["id"], "decision/" + evidence[7:],
+                                         params_hash, evidence))
+        elif verb == "task.unblock":
+            if before != "blocked":
+                raise ServiceError("invalid_transition", "only a blocked task can resume")
+            state = head["resume_to"]
+        else:
+            state = {"task.ack": "acknowledged", "task.start": "in_progress", "task.block": "blocked"}[verb]
+            expected = {"task.ack": ("issued",), "task.start": ("acknowledged",),
+                        "task.block": ("issued", "acknowledged", "in_progress")}
+            if before not in expected[verb]:
+                raise ServiceError("invalid_transition", "verb does not apply to current state")
+        change = self.plan(self.current_card(head), head["card"], state, actor, caller, key,
+                           params_hash, evidence, reason)
+        changes.append(change)
+        self.publish(changes, extras)
+        if decision:
+            self.decisions[coords(card_head)] = decision
+        return receipt(change[0])
