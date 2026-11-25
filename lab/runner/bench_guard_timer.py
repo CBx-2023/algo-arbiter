@@ -1,27 +1,53 @@
+"""Measure one long wait vs. a 12 ms re-arm on 30 paired host deadlines (no Docker)."""
+import argparse
+import json
+import threading
+import time
 from pathlib import Path
-import json, math, sys, threading, time
-N=30
-advance_ns=12_000_000
-anchor=time.monotonic_ns()+3_200_000_000
-rows=[{} for _ in range(N)]
-def run(i,strategy):
-    # Same logical D for the two paired waiters; <two wake-ups> per mode, no spin.
-    event=threading.Event()
-    D=anchor+i*100_000_000
-    if strategy=='two_waits':
-        event.wait((D-time.monotonic_ns()-advance_ns)/1e9)
-    while True:
-        left=D-time.monotonic_ns()
-        if left<=0:break
-        event.wait(left/1e9)
-    rows[i][strategy]=(time.monotonic_ns()-D)/1e6
-threads=[]
-for i in range(N):
-    for mode in (('one_wait','two_waits') if i%2==0 else ('two_waits','one_wait')):
-        t=threading.Thread(target=run,args=(i,mode));t.start();threads.append(t)
-for t in threads:t.join()
-out={'method':'paired host monotonic D; no Docker; N=30 at 100ms intervals; same D for each pair','prewake_ms':advance_ns/1e6,'rows':rows}
-for mode in rows[0]:
-    s=sorted(x[mode] for x in rows)
-    print(mode,{'P50':s[14],'P95':s[28],'max':s[29]})
-Path(sys.argv[1]).write_text(json.dumps(out,indent=2))
+
+
+def compare():
+    count = 30
+    deadline_zero = time.monotonic_ns() + 3_200_000_000
+    samples = [{} for _ in range(count)]
+
+    def wait_for_deadline(index, strategy):
+        stop = threading.Event()
+        deadline = deadline_zero + index * 100_000_000
+        if strategy == "two_waits":
+            stop.wait((deadline - time.monotonic_ns() - 12_000_000) / 1e9)
+        while True:
+            remaining = deadline - time.monotonic_ns()
+            if remaining <= 0:
+                break
+            stop.wait(remaining / 1e9)
+        samples[index][strategy] = (time.monotonic_ns() - deadline) / 1e6
+
+    threads = []
+    for index in range(count):
+        strategies = ("one_wait", "two_waits")
+        # Alternate launch order within pairs; both strategies target the same D.
+        for strategy in strategies if index % 2 == 0 else reversed(strategies):
+            worker = threading.Thread(target=wait_for_deadline, args=(index, strategy))
+            worker.start()
+            threads.append(worker)
+    for worker in threads:
+        worker.join()
+    return {"method": "30 paired monotonic deadlines at 100 ms spacing", "prewake_ms": 12, "rows": samples}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    result = compare()
+    with args.output.open("x") as f:
+        json.dump(result, f, indent=2)
+        f.write("\n")
+    for mode in ("one_wait", "two_waits"):
+        ms = sorted(sample[mode] for sample in result["rows"])
+        print(mode, {"p50_ms": ms[14], "p95_ms": ms[28], "max_ms": ms[29]})
+
+
+if __name__ == "__main__":
+    main()
