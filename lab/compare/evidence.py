@@ -229,7 +229,11 @@ def _read_rows(ref, pilot):
                      "selection_digest": frozen.digest(selection) if selection else None,
                      "verdict_digest": frozen.digest(selected) if selected else None,
                      "objective_matches_claim": selected["objective_matches_claim"] if selected else None,
-                     "sealed_ms": manifest and manifest["sealed_ms"], "deadline_ms": manifest and manifest["deadline_ms"]})
+                     "accepted_count": sum(r["status"] == "accepted" for r in receipt_groups[rid]),
+                     "signed_verdict_count": len(signed),
+                     "cpu_seconds": (outcome.get("usage") or {}).get("cpu_seconds"),
+                     "sealed_ms": manifest and manifest["sealed_ms"], "deadline_ms": manifest and manifest["deadline_ms"],
+                     "close_confirmed_ms": close and close["confirmed_ms"], "close_kind": close and close["kind"]})
     return rows
 
 
