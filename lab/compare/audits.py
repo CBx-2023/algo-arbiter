@@ -68,3 +68,41 @@ def audit_fig8(path):
         "mutually_consistent": checks["mutually_consistent"],
         "individual_q_readable_from_pixels": audit["unreadable_from_pixels"]["individual_q_readable_from_pixels"],
     }
+
+
+def render_audits(result):
+    """Return the external-diagnostics section of the unsigned report."""
+    table = result["table6"]
+    lines = ["## 论文外部诊断", "", "### ① Table 6 与 §5.3.4", ""]
+    if table["status"] == "pending_m1_7a":
+        lines.append("本次生成时尚无 M1-7a 的双录数据。27 行复算及四列与正文的差值待核验；"
+                     "设计文档预期约 0.35 分钟的差值。合成用例只用于检验算法。")
+    elif table["status"] == "recomputed":
+        lines.extend([
+            (f"以 M1-7a 的 {table['row_count']} 个配置等权，分别重算各算法的行均值。"
+             "末列为重算均值减 §5.3.4 正文均值，单位均为分钟。"),
+            "",
+            "| 算法 | 重算均值 | 表底原值 | 与表底在印刷精度上一致 | 正文原值 | 重算减正文 |",
+            "|---|---:|---:|:---:|---:|---:|",
+        ])
+        for name, row in table["algorithms"].items():
+            match = "是" if row["footer_matches"] else "否"
+            lines.append(f"| {name} | {row['mean_6dp']} | {row['footer']} | {match} | "
+                         f"{row['prose']} | {row['mean_minus_prose_6dp']} |")
+        if table.get("sources"):
+            lines.extend(["", "数据来源：" + "、".join(
+                f"`{source['path']}`（SHA-256 `{source['sha256']}`）" for source in table["sources"]) + "。"])
+    else:
+        raise ValueError("unexpected Table 6 audit status")
+    fig = result["fig8"]
+    q = fig["paper_reported_batch_quantities"]
+    cross = "+".join(str(v) for v in q["cross_layout"])
+    circle = "+".join(str(v) for v in q["circle_layout"])
+    lines.extend([
+        "", "### ② Fig. 8", "",
+        (f"M1-4 已登记的论文 §5.4 批量为 cross {cross} = **{q['cross_sum']}**、"
+         f"circle {circle} = **{q['circle_sum']}**，相差 **{fig['difference']}**。"
+         f"逐作业数量无法从图中读出。[M1-4 原始审计](../../{FIG8.as_posix()})"),
+        "", "以上两项仅用于外部诊断。小批比较、功效模拟和生成器参数均独立于论文表格。",
+    ])
+    return "\n".join(lines)
