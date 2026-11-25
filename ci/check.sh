@@ -24,11 +24,14 @@ if grep -nE "ding_m0_ref|build_examples" probe.py protocol.py | grep -v "^[^:]*:
 LAB_OUT="$(mktemp -d)" run "$PY" -IB probe.py
 LAB_OUT="$(mktemp -d)" run "$PY" -IB protocol.py
 grep -E "exact matches|vectors|chain" "$LOG" | tail -3
-echo "[5/5] dataset releases verify; unit tests of lab packages"
+echo "[5/5] dataset releases verify; unit tests of lab packages and exact solvers"
 cd "$ROOT"
 run "$PY" -B -m lab.dataset verify packages/scheduling/releases/tiny-v1 --lock packages/scheduling/releases.lock.json
 for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do run "$PY" -B -m unittest discover -s "$d" -p "test*.py"; done
 grep -E "^Ran [0-9]+ tests" "$LOG" | tail -1
 grep -E "^OK tiny-v1" "$LOG" | tail -1
+run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
+run "$PY" -B -m unittest conformance.cpsat.test_exact
+echo "     exact solvers: enumerator + CP-SAT unit tests passed"
 cd "$ROOT/spec"
 echo "ci: OK ($(wc -l < FREEZE.sha256 | tr -d ' ') frozen files)"
