@@ -36,9 +36,7 @@ class LinkedModelTest(SocketFixture):
     def start_service(self):
         # Bind a real, local meter before card issue. No external model is called.
         self.gw_state = self.base / "gateway"
-        m = Meter(self.gw_state, None)
-        with m.locked():
-            pass
+        Meter(self.gw_state, None)  # No grant yet; first issue must also work before the admission lock exists.
         from unittest.mock import patch
         with patch.dict("os.environ", {"LAB_GATEWAY_STATE": str(self.gw_state)}):
             super().start_service()

@@ -1,6 +1,6 @@
 """Trusted model-usage view for seat-budget admission. Never contact a provider."""
 from collections import defaultdict
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 import fcntl
 import json
 import os
@@ -48,38 +48,45 @@ class ModelUsage:
 
         directory = self.gateway_state
         root = directory / "ledger"
-        # The meter creates this lock on first use. An operator may pre-create it
-        # when provisioning read-only access before the first card is issued.
-        try:
-            fd = os.open(directory / ".admission.lock", os.O_RDONLY | os.O_NOFOLLOW)
-        except FileNotFoundError:
-            raise ServiceError("meter_unavailable", "initialize the configured gateway meter and admission lock") from None
-        with os.fdopen(fd, "rb") as lock:
-            info = os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-                raise IntegrityError("expected private operator-owned gateway admission lock")
-            fcntl.flock(lock, fcntl.LOCK_SH)
-            with (root / ".lock").open("rb") as wp1:
-                fcntl.flock(wp1, fcntl.LOCK_SH)
-                if any(j.exists() and j.stat().st_size for j in (
-                        root / "catalog.sqlite3-journal", root / "catalog.sqlite3-wal")):
-                    raise IntegrityError("gateway ledger requires recovery")
-                uri = (root / "catalog.sqlite3").as_uri() + "?mode=ro&immutable=1"
-                with closing(sqlite3.connect(uri, uri=True)) as db:
-                    source = GatewayView(root, db)
-                    settled = {r["request_id"]:r for r in source.records("gateway-usage")}
-                    for r in source.records("gateway-reservations"):
-                        key = (r["seat_id"], r["task_id"], r["revision"], r["attempt"])
-                        item = settled.pop(r["request_id"], None) or {}
-                        # Count once at durable admission, including unknown responses.
-                        usage[key]["max_turns"] += 1
-                        if item.get("status") in ("reported", "bound_violation"):
-                            usage[key]["tokens"] += item["total_tokens"]
-                        else:
-                            usage[key]["tokens"] += r["reserved_tokens"]
-                            usage[key]["tokens_pending"] += r["reserved_tokens"]
-                    if settled:
-                        raise IntegrityError("gateway usage without reservation")
+        # Meter.issue creates .admission.lock lazily. Before *any* grant exists,
+        # holding the WP1 read lock through publication also blocks first issuance.
+        with ExitStack() as guard:
+            try:
+                fd = os.open(directory / ".admission.lock", os.O_RDONLY | os.O_NOFOLLOW)
+            except FileNotFoundError:
+                fd = None
+            if fd is not None:
+                lock = guard.enter_context(os.fdopen(fd, "rb"))
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid() or st.st_mode & 0o077:
+                    raise IntegrityError("expected private operator-owned gateway admission lock")
+                fcntl.flock(lock, fcntl.LOCK_SH)
+            try:
+                wp1 = guard.enter_context((root / ".lock").open("rb"))
+            except FileNotFoundError:
+                raise ServiceError("meter_unavailable", "configured gateway ledger is not initialized") from None
+            fcntl.flock(wp1, fcntl.LOCK_SH)
+            if any(j.exists() and j.stat().st_size for j in (
+                    root / "catalog.sqlite3-journal", root / "catalog.sqlite3-wal")):
+                raise IntegrityError("gateway ledger requires recovery")
+            uri = (root / "catalog.sqlite3").as_uri() + "?mode=ro&immutable=1"
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                source = GatewayView(root, db)
+                if fd is None and db.execute("select 1 from entries where stream='gateway-grants' limit 1").fetchone():
+                    raise ServiceError("meter_unavailable", "gateway grants exist without a synchronized admission lock")
+                settled = {r["request_id"]: r for r in source.records("gateway-usage")}
+                for r in source.records("gateway-reservations"):
+                    key = (r["seat_id"], r["task_id"], r["revision"], r["attempt"])
+                    item = settled.pop(r["request_id"], None) or {}
+                    # A pending or unconfirmed call still occupies its full token reservation.
+                    usage[key]["max_turns"] += 1
+                    if item.get("status") in ("reported", "bound_violation"):
+                        usage[key]["tokens"] += item["total_tokens"]
+                    else:
+                        usage[key]["tokens"] += r["reserved_tokens"]
+                        usage[key]["tokens_pending"] += r["reserved_tokens"]
+                if settled:
+                    raise IntegrityError("gateway usage without reservation")
             yield usage
 
     @staticmethod
