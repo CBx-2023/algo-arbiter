@@ -1,4 +1,4 @@
-"""Generate the D3 v0.5.1 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
+"""Generate the D3 v0.5.2 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
 v0.2 snapshot is commit 6f3dc03) and the verb table, write the examples, and self-check:
   * every positive example validates; every negative example is rejected (schema or cross-file rule);
   * the reference authorization function `authorize` admits the designated acceptor and refuses everyone else;
@@ -148,6 +148,7 @@ for s in ("issued", "acknowledged", "in_progress"):
     TRANSITIONS[("blocked", s)] = {"seat"}                                   # only back to the recorded resume_to (checked below)
 for s in ("issued", "acknowledged", "in_progress", "blocked", "delivered"):
     TRANSITIONS[(s, "budget_exhausted")] = {"service"}
+for s in ("issued", "acknowledged", "in_progress", "blocked", "delivered", "budget_exhausted"):   # D3 §8: any non-terminal
     TRANSITIONS[(s, "abandoned")] = {"seat"}
 REISSUE_FROM = {"issued", "acknowledged", "in_progress", "blocked", "delivered", "budget_exhausted"}
 
@@ -209,6 +210,8 @@ def authorize(seat_rec, verb, card=None, target_task=None):
         return "allow (own projection only)"
     if card is None:
         return "deny: card-scoped verb without a card"
+    if verb == "task.abandon":                          # D3 §5: the issuer, not the assignee, abandons a card
+        return "allow" if card["issued_by"] == seat_rec["seat_id"] else "deny: only the card's issuer can abandon it"
     if card["seat_id"] != seat_rec["seat_id"] or card["role"] != seat_rec["role"]:
         return "deny: the card is not assigned to this seat"
     if verb not in card["allowed_verbs"]:
@@ -421,6 +424,8 @@ CHAIN = [ev(1, None, "issued", "service", "lab-daemon", "issue/1"),
          ev(10, "in_progress", "delivered", "service", "lab-daemon", "deliver/10", revision=2, attempt=2, card=CARD2, evidence=RECEIPT),
          ev(11, "delivered", "accepted", "seat", "seat-aud-1", "accept-1", revision=2, attempt=2, card=CARD2, evidence="sha256:" + "d" * 64)]
 EX["task-events-example.json"] = CHAIN
+EX["task-events-abandon-after-exhaustion.json"] = CHAIN[:6] + [
+    ev(7, "budget_exhausted", "abandoned", "seat", "seat-pi-1", "abandon-1", reason="hypothesis withdrawn")]
 EX["task-events-unblock-unacknowledged.json"] = [
     CHAIN[0], ev(2, "issued", "blocked", "seat", "seat-alg-1", "b-1", resume_to="issued", reason="inputs not mounted yet"),
     ev(3, "blocked", "issued", "seat", "seat-alg-1", "u-1"), ev(4, "issued", "acknowledged", "seat", "seat-alg-1", "ack-1")]
@@ -477,6 +482,9 @@ AUTHZ = [  # (case, seat, verb, card, target, expected prefix)
     ("the assignee works inside its card", "seat-alg-1", "dev.run", WORK, None, "allow"),
     ("a card-scoped verb without a card is refused", "seat-alg-1", "dev.run", None, None, "deny"),
     ("seat-scoped listing needs no card", "seat-alg-2", "task.list", None, None, "allow"),
+    ("the issuing pi abandons its card", "seat-pi-1", "task.abandon", WORK, None, "allow"),
+    ("an auditor cannot abandon (verb outside role)", "seat-aud-1", "task.abandon", WORK, None, "deny"),
+    ("the assignee cannot abandon its own card", "seat-alg-1", "task.abandon", WORK, None, "deny"),
 ]
 
 bad = 0
