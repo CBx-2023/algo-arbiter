@@ -3,6 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${PY:-python3}"
+case "$PY" in */*) PY="$(cd "$(dirname "$PY")" && pwd)/$(basename "$PY")";; esac   # relative paths survive the cd below
 "$PY" -c 'import jsonschema' 2>/dev/null || { echo "ci: need a Python with jsonschema; set PY=/path/to/python" >&2; exit 2; }
 LOG="$(mktemp -d)/ci.log"
 run() { "$@" >>"$LOG" 2>&1 || { echo "ci: FAILED: $*  (log: $LOG)" >&2; tail -40 "$LOG" >&2; exit 1; }; }
