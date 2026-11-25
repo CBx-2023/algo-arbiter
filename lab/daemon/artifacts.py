@@ -170,13 +170,31 @@ def report_payload(content):
     return {"artifact": artifact, "checks": checks}
 
 
-def read_artifact(ledger, record, artifact):
-    """Expand only the file map of the delivery authorized by deliverable.read."""
+def _frozen_files(record, artifact):
+    # M1-9a operator-supplied fixture receipts may contain arbitrary JSON.
     if (record["kind"] != "freeze_receipt" or not isinstance(artifact, dict)
             or artifact.get("schema") != "lab/runner-bundle@1"):
-        return {}
+        return None
     if digest(artifact) != record["artifact"]:
         raise IntegrityError("freeze receipt does not match its bundle")
-    files = artifact["files"]
+    files = artifact.get("files")
+    if not isinstance(files, dict):
+        raise IntegrityError("freeze receipt has no file map")
+    return files
+
+
+def verify_artifact(ledger, record, artifact):
+    """Follow a frozen manifest's CAS references before certifying a delivery."""
+    files = _frozen_files(record, artifact)
+    if files is not None:
+        for file_digest in files.values():
+            ledger.get(file_digest)
+
+
+def read_artifact(ledger, record, artifact):
+    """Expand only the file map of the delivery authorized by deliverable.read."""
+    files = _frozen_files(record, artifact)
+    if files is None:
+        return {}
     return {"artifact_files": {name: base64.b64encode(ledger.get(file_digest)).decode("ascii")
                                for name, file_digest in files.items()}}

@@ -8,8 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from lab.daemon import artifacts
-from lab.daemon.policy import ServiceError
-from lab.ledger import Ledger
+from lab.daemon.policy import ServiceError, digest
+from lab.ledger import IntegrityError, Ledger
 from lab.runner import Runner
 
 
@@ -67,6 +67,14 @@ class WorkspaceArtifactTest(unittest.TestCase):
             self.snapshot()
         with patch.object(artifacts, "MAX_ENTRIES", 1), self.assertRaises(ServiceError):
             self.snapshot()
+
+    def test_receipt_verification_follows_bundle_members(self):
+        manifest = {"schema": "lab/runner-bundle@1", "files": {"solver.py": "sha256:" + "f" * 64}}
+        record = {"kind": "freeze_receipt", "artifact": digest(manifest)}
+        with self.assertRaises(IntegrityError):
+            artifacts.verify_artifact(self.ledger, record, manifest)
+        old_fixture = {"report": "fixture"}
+        artifacts.verify_artifact(self.ledger, {"kind": "freeze_receipt"}, old_fixture)
 
     def test_report_content_digest(self):
         text = "报告🌱\n"
