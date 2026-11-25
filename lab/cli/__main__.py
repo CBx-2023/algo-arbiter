@@ -1,0 +1,121 @@
+"""`lab` command line (WP10): one entry point over the dataset, Runner, Referee, notes and the M0 acceptance.
+
+Every command that touches L0 takes --l0 (a private 0700 directory, never in git). Output is JSON on stdout;
+diagnostics go to stderr; the exit code is 0 only on success.
+
+  lab dataset verify RELEASE --lock LOCK
+  lab ledger verify --l0 DIR
+  lab run register INSTANCE.json RULES.json --l0 DIR          -> {"instance": digest, "rules": digest}
+  lab run bundle SOLVER_DIR --l0 DIR                           -> {"bundle": digest}
+  lab run submit RUNSPEC.json --l0 DIR                         -> {"errors": [...], "new": [...], "reused": [...]}
+  lab run start RUN_ID --l0 DIR [--attempt N] [--backend local|docker]
+  lab run recover --l0 DIR [--backend local|docker]
+  lab judge RUN_ID --l0 DIR [--attempt N]                      -> judge every accepted receipt, then select
+  lab notes publish --l0 DIR --graph DIR
+  lab m0 accept [--out DIR] [--no-docker]
+"""
+import argparse, json, sys
+from pathlib import Path
+
+
+def _out(obj, code=0):
+    print(json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False))
+    return code
+
+
+def _backend(name):
+    if name == "docker":
+        from lab.runner.docker_backend import DockerBackend
+        return DockerBackend()
+    return None                                        # Runner's default: LocalProcessBackend (trusted dev code only)
+
+
+def _json(path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ding_m0_ref_cli", Path(__file__).resolve().parents[2] / "spec/schema-v3/ding_m0_ref.py")
+    ref = importlib.util.module_from_spec(spec); spec.loader.exec_module(ref)
+    return ref.strict_loads(Path(path).read_bytes())
+
+
+def judge_run(l0, run_id, attempt=1):
+    """Judge every accepted receipt of one attempt through the production entry points, then select. Idempotent."""
+    from lab.referee import Referee
+    ref = Referee(l0)
+    published = {}
+    for r in sorted(ref.ledger.records("receipts"), key=lambda r: r["seq"]):
+        if r["run_id"] != run_id or r["attempt"] != attempt or r["status"] != "accepted":
+            continue
+        v = ref.judge_capture(run_id, attempt, r["capture_id"])
+        published[r["seq"]] = {"status": v["status"], "objective": v["objective"], "ledger": ref.publish_verdict(v)}
+    sel, st = ref.select_attempt(run_id, attempt)
+    return {"run_id": run_id, "attempt": attempt, "verdicts": published,
+            "selection": {"outcome": sel["outcome"], "selected_seq": sel["selected_seq"], "ledger": st}}
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="lab", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    ds = sub.add_parser("dataset").add_subparsers(dest="sub", required=True)
+    v = ds.add_parser("verify"); v.add_argument("release", type=Path); v.add_argument("--lock", required=True, type=Path)
+    lg = sub.add_parser("ledger").add_subparsers(dest="sub", required=True)
+    lg.add_parser("verify").add_argument("--l0", required=True, type=Path)
+    rn = sub.add_parser("run").add_subparsers(dest="sub", required=True)
+    a = rn.add_parser("register"); a.add_argument("instance", type=Path); a.add_argument("rules", type=Path); a.add_argument("--l0", required=True, type=Path)
+    a = rn.add_parser("bundle"); a.add_argument("solver_dir", type=Path); a.add_argument("--l0", required=True, type=Path)
+    a = rn.add_parser("submit"); a.add_argument("runspec", type=Path); a.add_argument("--l0", required=True, type=Path)
+    a = rn.add_parser("start"); a.add_argument("run_id"); a.add_argument("--l0", required=True, type=Path)
+    a.add_argument("--attempt", type=int, default=1); a.add_argument("--backend", choices=["local", "docker"], default="local")
+    a = rn.add_parser("recover"); a.add_argument("--l0", required=True, type=Path); a.add_argument("--backend", choices=["local", "docker"], default="local")
+    a = sub.add_parser("judge"); a.add_argument("run_id"); a.add_argument("--l0", required=True, type=Path); a.add_argument("--attempt", type=int, default=1)
+    nt = sub.add_parser("notes").add_subparsers(dest="sub", required=True)
+    a = nt.add_parser("publish"); a.add_argument("--l0", required=True, type=Path); a.add_argument("--graph", required=True, type=Path)
+    m0 = sub.add_parser("m0").add_subparsers(dest="sub", required=True)
+    a = m0.add_parser("accept"); a.add_argument("--out", type=Path, default=None); a.add_argument("--no-docker", action="store_true")
+    args = p.parse_args(argv)
+
+    try:
+        if args.cmd == "dataset":
+            from lab.dataset.verify import DatasetError, verify
+            try:
+                n, ok, bad = verify(args.release, args.lock)
+            except DatasetError as exc:
+                print(f"dataset verify: {exc}", file=sys.stderr); return 1
+            return _out({"release": args.release.name, "instances": n, "valid_witnesses": ok, "invalid_witnesses": bad})
+        if args.cmd == "ledger":
+            from lab.ledger import Ledger
+            return _out({"ledger": str(args.l0 / "ledger"), "verify": Ledger(args.l0 / "ledger").verify()})
+        if args.cmd == "run":
+            from lab.runner import Runner
+            if args.sub == "register":
+                i, r = Runner(args.l0).register(_json(args.instance), _json(args.rules))
+                return _out({"instance": i, "rules": r})
+            if args.sub == "bundle":
+                files = {str(f.relative_to(args.solver_dir)): f.read_bytes() for f in sorted(args.solver_dir.rglob("*"))
+                         if f.is_file() and not f.is_symlink() and "__pycache__" not in f.parts}
+                return _out({"bundle": Runner(args.l0).bundle(files), "files": sorted(files)})
+            if args.sub == "submit":
+                res = Runner(args.l0).submit(_json(args.runspec))
+                return _out(res, 1 if res.get("errors") else 0)
+            if args.sub == "start":
+                return _out(Runner(args.l0, backend=_backend(args.backend)).run(args.run_id, args.attempt))
+            if args.sub == "recover":
+                return _out(Runner(args.l0, backend=_backend(args.backend)).recover())
+        if args.cmd == "judge":
+            return _out(judge_run(args.l0, args.run_id, args.attempt))
+        if args.cmd == "notes":
+            from lab.ledger import Ledger
+            from lab.notes import publish_notes
+            w, present = publish_notes(Ledger(args.l0 / "ledger"), args.l0, args.graph)
+            return _out({"written": w, "already_present": present})
+        if args.cmd == "m0":
+            from lab.m0.acceptance import run_acceptance
+            report = run_acceptance(out=args.out, docker=not args.no_docker)
+            return _out({k: report[k] for k in ("passed", "summary", "report_dir")}, 0 if report["passed"] else 1)
+    except Exception as exc:                                       # one line, no traceback, non-zero
+        print(f"lab {args.cmd}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
