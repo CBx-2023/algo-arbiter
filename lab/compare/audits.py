@@ -106,3 +106,20 @@ def render_audits(result):
         "", "以上两项仅用于外部诊断。小批比较、功效模拟和生成器参数均独立于论文表格。",
     ])
     return "\n".join(lines)
+
+
+def collect_audits(repo_root, paper_tables_dir=None):
+    """Consume published paper inputs, or mark item ① pending when M1-7a is absent."""
+    root = Path(repo_root)
+    directory = Path(paper_tables_dir) if paper_tables_dir is not None else root / TABLES
+    table_file = directory / "table6.json"
+    if not table_file.exists():
+        table = {"status": "pending_m1_7a", "expected_directory": TABLES.as_posix()}
+    else:
+        raw = table_file.read_bytes()
+        document = json.loads(raw, parse_float=Decimal)
+        rows = [(r["n"], r["m"], r["L"], r["means"]) for r in document["rows"]]
+        table = audit_table6(rows, document["footer"], document["section_5_3_4"])
+        table["sources"] = [{"path": (TABLES / table_file.name).as_posix(),
+                             "sha256": sha256(raw).hexdigest()}]
+    return {"table6": table, "fig8": audit_fig8(root / FIG8)}
