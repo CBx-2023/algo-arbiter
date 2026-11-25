@@ -390,6 +390,9 @@ class Runner:
     def _monitor(self, folder, ident, key, plan, m):
         rid, n = ident["run_id"], ident["attempt"]
         deadline = m["deadline_ms"]
+        freeze_trace = {
+            "deadline_ns": plan["monotonic_ns"] + (deadline - plan["start_ms"]) * 1_000_000
+        }
         proto = m["protocol"]
         stream = self._for_attempt("capture-events", rid, n)
         events = [x["event"] for x in stream]
@@ -509,6 +512,7 @@ class Runner:
                 observe("live_capture", now)
                 time.sleep(min(0.015, max(0, (deadline - _now(plan)) / 1000)))
                 continue
+            freeze_trace["detected_ns"] = time.monotonic_ns()
             kind = "deadline" if now >= deadline else "exit"
             # A live capture and exit observation can share a millisecond; establish strict order.
             if events and kind == "exit" and now <= events[-1]["captured_at_ms"]:
@@ -536,7 +540,9 @@ class Runner:
             if request["reason"] in ("killed_budget", "oom"):
                 self.backend.kill(folder)
             elif request["kind"] == "deadline":
+                freeze_trace["pause_rpc_start_ns"] = time.monotonic_ns()
                 self.backend.pause(folder)
+                freeze_trace["pause_rpc_end_ns"] = time.monotonic_ns()
             until = time.monotonic() + max(
                 0.5, proto["close_tolerance_ms"] / 1000 + 0.2
             )
@@ -544,6 +550,7 @@ class Runner:
                 if time.monotonic() >= until:
                     raise BackendError("could not confirm process group stopped")
                 time.sleep(0.002)
+            freeze_trace["confirmation_observed_ns"] = time.monotonic_ns()
             observed = _now(plan)
             ns = self.backend.usage(folder).get("confirmed_monotonic_ns")
             if ns is not None:
@@ -572,6 +579,7 @@ class Runner:
         outcome = dict(
             **ident,
             state=state,
+            runner_freeze_trace=freeze_trace,
             reason=request["reason"],
             budget_exhausted=request["budget_exhausted"],
             usage=self.backend.usage(folder),
