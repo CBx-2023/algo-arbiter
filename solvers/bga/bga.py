@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .decoder import FlexibleDecoder
+from .decoder import DECODER_MODES, FlexibleDecoder
 from .model import Problem, needed_virtual_units
 
 _INF = 10**18
@@ -37,6 +37,7 @@ class BGAConfig:
     local_search: bool = True
     max_bb_nodes: int = 20000
     max_cache_size: int = 100000
+    decoder: str = "faithful"
 
     @classmethod
     def from_params(cls, params: dict[str, Any] | None) -> BGAConfig:
@@ -93,6 +94,12 @@ class BGAConfig:
         else:
             reset_threshold = cls.reset_threshold
 
+        decoder_raw = params.get("decoder", cls.decoder)
+        if not isinstance(decoder_raw, str) or decoder_raw not in DECODER_MODES:
+            raise ValueError(
+                f"Invalid decoder mode {decoder_raw!r} (expected one of {DECODER_MODES})"
+            )
+
         return cls(
             pop_size=pop_size,
             max_iter=max_iter,
@@ -103,6 +110,7 @@ class BGAConfig:
             crossover_exp=crossover_exp,
             local_search=local_search,
             max_bb_nodes=max_bb_nodes,
+            decoder=decoder_raw,
         )
 
 
@@ -537,7 +545,7 @@ class BGASolver:
     def __init__(self, problem: Problem, config: BGAConfig | None = None) -> None:
         self.problem = problem
         self.config = config or BGAConfig()
-        self.decoder = FlexibleDecoder(problem)
+        self.decoder = FlexibleDecoder(problem, mode=self.config.decoder)
 
     def solve(
         self,
