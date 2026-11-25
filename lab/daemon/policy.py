@@ -87,6 +87,10 @@ def card_errors(card, seats):
 def authorize(seat, verb, card=None, target_task=None):
     if verb not in VERBS["by_role"][seat["role"]] or verb not in seat["allowed_verbs"]:
         return "deny: verb outside role/seat"
+    if verb == "task.abandon":
+        if card is None or seat["role"] != "pi" or card["issued_by"] != seat["seat_id"]:
+            return "deny: task not issued by this seat"
+        return "allow (own issuance only)"
     if verb in VERBS["seat_scoped"]:
         return "allow (own projection only)"
     if card is None:

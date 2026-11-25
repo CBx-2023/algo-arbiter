@@ -1,0 +1,134 @@
+"""Issuer cancellation and separate, backwards-compatible event/caller key domains."""
+from concurrent.futures import ThreadPoolExecutor
+import time
+
+from lab.daemon.policy import digest
+from lab.daemon.tests.test_socket import SocketFixture
+from lab.daemon.workflow import COORDS, SERVICE, projection, receipt
+from lab.ledger import Ledger
+
+
+class LifecycleTest(SocketFixture):
+    def setUp(self):
+        super().setUp()
+        self.bootstrap()
+
+    def abandon(self, card, **updates):
+        args = dict(self.address(card), expected_seq=1, request_key="cancel", reason="target was superseded")
+        args.update(updates)
+        return self.invoke("seat-pi-1", "task.abandon", **args)
+
+    def test_issuer_can_close_a_superseded_review_and_replay_after_restart(self):
+        self.register("seat-pi-1", seat_id="other-pi", approval="OtherPI")
+        work = self.work()
+        self.issue(work)
+        delivered = self.deliver(work)
+        review = self.review(work, delivered["receipt"])
+        self.issue(dict(work, revision=2, attempt=2, goal="Revised target"))
+        args = dict(self.address(review), expected_seq=1, request_key="cancel", reason="obsolete review")
+        self.denied(self.invoke("seat-aud-1", "task.abandon", **args))
+        self.denied(self.invoke("other-pi", "task.abandon", **args))
+        self.denied(self.invoke("other-pi", "task.show", task_id=review["task_id"], view="issuer"))
+        self.denied(self.invoke("seat-pi-1", "task.show", task_id=review["task_id"]))
+        preview = self.success(self.invoke("seat-pi-1", "task.show", task_id=review["task_id"], view="issuer"))
+        self.assertEqual(set(preview), {"task_id", "revision", "attempt", "seq", "state", "closed", "event"})
+        self.denied(self.abandon(review, reason=" "))
+        self.denied(self.abandon(review, expected_seq=preview["seq"] + 1))
+        self.denied(self.abandon(review, attempt=2))
+        received = self.success(self.abandon(review, expected_seq=preview["seq"]))
+        self.assertEqual(received["state"], "abandoned")
+        shown = self.show(review)
+        self.assertTrue(shown["closed"])
+        self.assertEqual(shown["events"][-1]["reason"], "target was superseded")
+        self.assertEqual(shown["events"][-1]["actor"]["id"], "seat-pi-1")
+        listed = self.success(self.invoke("seat-aud-1", "task.list"))["tasks"]
+        self.assertTrue(next(row["closed"] for row in listed if row["task_id"] == review["task_id"]))
+        self.stop_service()
+        self.start_service()
+        self.assertEqual(self.success(self.abandon(review)), received)
+        self.assertEqual(self.abandon(review, reason="changed")["error"], "conflict")
+        self.denied(self.abandon(review, expected_seq=2, request_key="new"))
+        self.assertEqual(self.show(review)["seq"], 2)
+
+    def test_simultaneous_decision_and_cancellation_commit_only_one(self):
+        work = self.work()
+        self.issue(work)
+        delivery = self.deliver(work)
+        review = self.review(work, delivery["receipt"])
+        self.advance(review)
+        review_seq = self.show(review)["seq"]
+        target_seq = self.show(work)["seq"]
+        def decide():
+            return self.do(review, "task.accept", expected_seq=target_seq, request_key="decide", checks=delivery["checks"])
+        def cancel():
+            return self.abandon(review, expected_seq=review_seq)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            calls = [pool.submit(f) for f in (decide, cancel)]
+            answers = [f.result() for f in calls]
+        self.assertEqual(sum(r["ok"] for r in answers), 1)
+        accepted = answers[0]["ok"]
+        self.assertEqual(self.show(review)["state"], "delivered" if accepted else "abandoned")
+        self.assertEqual(self.show(work)["state"], "accepted" if accepted else "delivered")
+        self.assertTrue(self.show(review)["closed"])
+        self.assertEqual(self.success((decide if accepted else cancel)()), answers[0 if accepted else 1]["result"])
+
+    def test_issuer_closes_losing_review_after_target_decision(self):
+        work = self.work()
+        self.issue(work)
+        delivery = self.deliver(work)
+        winner = self.review(work, delivery["receipt"])
+        loser = self.review(work, delivery["receipt"], task_id="ReviewB", seat_id="seat-aud-2")
+        self.advance(winner)
+        self.success(self.do(winner, "task.accept", expected_seq=self.show(work)["seq"],
+                             request_key="accept", checks=delivery["checks"]))
+        self.assertFalse(self.show(loser)["closed"])
+        closed = self.success(self.abandon(loser, reason="another assigned review completed"))
+        self.assertEqual(closed["state"], "abandoned")
+        for c in (work, winner, loser):
+            self.assertTrue(self.show(c)["closed"])
+        self.assertEqual(self.show(work)["state"], "accepted")
+        self.assertEqual(len(self.records("task-decisions")), 1)
+
+    def seed_legacy_segment(self, card):
+        """Build the exact pre-S4 index shape for a card issued and acknowledged."""
+        self.stop_service()
+        ledger = Ledger(self.state / "l0")
+        card_hash = digest(card)
+        items = [("cards", card, card_hash)]
+        origin = "issue/1/1"
+        ack = dict(self.address(card), expected_seq=1, request_key="old-ack")
+        seat = {"kind": "seat", "id": card["seat_id"], "generation": 1}
+        for seq, src, dst, actor, key, params_hash in [
+                (1, None, "issued", SERVICE, origin, digest(card)),
+                (2, "issued", "acknowledged", seat, ack["request_key"], digest({"verb":"task.ack","params":ack}))]:
+            event = {"schema": "lab/task-event@1", **self.address(card), "seq": seq, "from": src,
+                     "to": dst, "actor": actor, "request_key": key, "params": params_hash,
+                     "service_ms": time.time_ns() // 1_000_000, "card": card_hash, "evidence": None}
+            idx = {"key": [*(event[k] for k in COORDS), actor["id"], key], "caller": actor["id"],
+                   "params": params_hash, "receipt": receipt(event)}
+            seq_key = f"{card['task_id']}/{seq}"
+            items.extend([("task-events", event, seq_key), ("task-requests", idx, digest(idx["key"])),
+                          ("task-outbox", projection(event), seq_key)])
+        self.assertEqual(ledger.append_batch(items), ["new"] * len(items))
+        self.start_service()
+        return ack, receipt(event)
+
+    def test_old_receipt_and_new_caller_keys_survive_mixed_format_restart(self):
+        work = self.work()
+        ack, old_receipt = self.seed_legacy_segment(work)
+        self.assertEqual(self.success(self.invoke(work["seat_id"], "task.ack", **ack)), old_receipt)
+        start = dict(expected_seq=2, request_key="@service/3")
+        started = self.success(self.do(work, "task.start", **start))
+        self.success(self.admin("delivery.record", **self.address(work), artifact={"x": 1}, checks={"ok": True}))
+        done = dict(expected_seq=3, request_key="issue/1/1")
+        first = self.success(self.do(work, "task.done", **done))
+        history = self.show(work)
+        self.assertEqual(history["caller_keys"]["3"], start["request_key"])
+        self.assertEqual(history["caller_keys"]["4"], done["request_key"])
+        self.assertNotEqual(history["events"][-1]["request_key"], done["request_key"])
+        self.stop_service()
+        self.start_service()
+        for verb, args, original in [("task.start", start, started), ("task.done", done, first)]:
+            self.assertEqual(self.success(self.do(work, verb, **args)), original)
+        self.assertEqual(self.success(self.invoke(work["seat_id"], "task.ack", **ack)), old_receipt)
+        self.assertEqual(self.records("task-events"), history["events"])

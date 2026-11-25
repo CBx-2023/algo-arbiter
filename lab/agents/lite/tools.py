@@ -182,7 +182,9 @@ class SeatTools:
     def transition(self, verb, head, key):
         # Retries must carry the original sequence as well as the request key.
         for event in head.get("events", []):
-            if (event["request_key"] == key and event["revision"] == self.coords["revision"]
+            caller_key = (head["caller_keys"].get(str(event["seq"])) if "caller_keys" in head
+                          else event["request_key"])
+            if (caller_key == key and event["revision"] == self.coords["revision"]
                     and event["attempt"] == self.coords["attempt"]):
                 return self.request(verb, **self.coords, expected_seq=event["seq"] - 1, request_key=key)
         return self.request(verb, **self.coords, expected_seq=head["seq"], request_key=key)
