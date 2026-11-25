@@ -373,6 +373,19 @@ class DaemonSocketTest(unittest.TestCase):
                             checks=new["checks"]))                                    # case 7
         self.assertEqual(self.show(revised)["state"], "delivered")
 
+    def test_resume_unclaimed_card_matches_executable_reference(self):
+        self.bootstrap()
+        work = self.work()
+        self.issue(work)
+        self.success(self.do(work, "task.block", expected_seq=1, request_key="wait", reason="hold"))
+        # D3 v0.4 events_errors classifies every non-origin transition to
+        # issued as a reissue. Keep this edge visible until the reference changes.
+        self.denied(self.do(work, "task.unblock", expected_seq=2, request_key="resume"))
+        self.assertEqual(self.show(work)["state"], "blocked")
+        reissued = dict(work, attempt=2)
+        self.issue(reissued)
+        self.success(self.do(reissued, "task.ack", expected_seq=3, request_key="claim"))
+
     def test_concurrent_acknowledgements_commit_once(self):
         self.bootstrap()
         card = self.work()
