@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:task-card:2",
+  "title": "Task card v2 (D3 v0.2 draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "revision",
+    "attempt",
+    "seat_id",
+    "role",
+    "hypothesis",
+    "goal",
+    "inputs",
+    "allowed_verbs",
+    "budget",
+    "deliverable",
+    "acceptance",
+    "deadline_utc_ms",
+    "prohibitions",
+    "issued_by"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/task-card@2"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seat_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "role": {
+      "enum": [
+        "pi",
+        "modeler",
+        "algorithm",
+        "baseline",
+        "auditor",
+        "scout",
+        "writer"
+      ]
+    },
+    "hypothesis": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "digest"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "package",
+              "rules",
+              "dataset",
+              "artifact",
+              "document"
+            ]
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+          }
+        }
+      }
+    },
+    "allowed_verbs": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "approval.request",
+          "board",
+          "compare.sign",
+          "dev.logs",
+          "dev.result",
+          "dev.run",
+          "dispatch.variants",
+          "freeze",
+          "hypothesis.new",
+          "input.list",
+          "input.path",
+          "package.propose",
+          "package.review",
+          "prereg.draft",
+          "prereg.review",
+          "prereg.submit",
+          "report.render",
+          "report.submit",
+          "task.accept",
+          "task.ack",
+          "task.block",
+          "task.done",
+          "task.list",
+          "task.reject",
+          "task.show",
+          "task.start",
+          "task.unblock"
+        ]
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dev_runs",
+        "cpu_seconds",
+        "wall_seconds",
+        "max_turns",
+        "tokens"
+      ],
+      "properties": {
+        "dev_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "limit",
+            "enforcement"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "enforcement": {
+              "enum": [
+                "hard",
+                "advisory"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "deliverable": {
+      "enum": [
+        "freeze_receipt",
+        "report",
+        "review"
+      ]
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "machine_checks",
+        "human_criteria"
+      ],
+      "properties": {
+        "machine_checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "checker_id",
+              "version",
+              "object",
+              "predicate",
+              "threshold"
+            ],
+            "properties": {
+              "checker_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+              },
+              "version": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "object": {
+                "enum": [
+                  "final_freeze",
+                  "report",
+                  "review"
+                ]
+              },
+              "predicate": {
+                "enum": [
+                  "all_required_verdicts_valid",
+                  "objective_at_most",
+                  "receipt_exists",
+                  "review_signed_by_other_principal"
+                ]
+              },
+              "threshold": {
+                "type": [
+                  "integer",
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "human_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "machine_checks": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "human_criteria": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    "deadline_utc_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prohibitions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "issued_by": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "pi"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "task.accept",
+                "task.reject",
+                "hypothesis.new",
+                "dispatch.variants",
+                "prereg.draft",
+                "prereg.submit",
+                "report.submit",
+                "approval.request",
+                "board"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "modeler"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "package.propose",
+                "report.submit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "algorithm"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "dev.run",
+                "dev.result",
+                "dev.logs",
+                "freeze",
+                "report.submit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "baseline"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "dev.run",
+                "dev.result",
+                "dev.logs",
+                "freeze",
+                "report.submit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "auditor"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "task.accept",
+                "task.reject",
+                "package.review",
+                "prereg.review",
+                "compare.sign",
+                "board"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "scout"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "report.submit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "writer"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allowed_verbs": {
+            "items": {
+              "enum": [
+                "task.show",
+                "task.list",
+                "task.ack",
+                "task.start",
+                "task.block",
+                "task.unblock",
+                "task.done",
+                "input.list",
+                "input.path",
+                "report.render",
+                "board"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

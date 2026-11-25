@@ -1,0 +1,34 @@
+[
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1-v1",
+    "revision": 1,
+    "seq": 1,
+    "from": null,
+    "to": "issued",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "issue/T-H1-v1/1",
+    "service_ms": 1795600000000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1-v1",
+    "revision": 1,
+    "seq": 2,
+    "from": "issued",
+    "to": "acknowledged",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "ack/T-H1-v1/1",
+    "service_ms": 1795600005000,
+    "evidence": null
+  }
+]

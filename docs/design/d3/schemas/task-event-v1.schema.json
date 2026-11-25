@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:task-event:1",
+  "title": "Task event v1 (D3 v0.2 draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "revision",
+    "seq",
+    "from",
+    "to",
+    "actor",
+    "request_key",
+    "service_ms",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/task-event@1"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "from": {
+      "enum": [
+        null,
+        "issued",
+        "acknowledged",
+        "in_progress",
+        "blocked",
+        "delivered",
+        "accepted",
+        "rejected",
+        "budget_exhausted",
+        "abandoned"
+      ]
+    },
+    "to": {
+      "enum": [
+        "issued",
+        "acknowledged",
+        "in_progress",
+        "blocked",
+        "delivered",
+        "accepted",
+        "rejected",
+        "budget_exhausted",
+        "abandoned"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "generation"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "seat",
+            "service",
+            "user"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "request_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "service_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 300
+    }
+  }
+}

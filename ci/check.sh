@@ -49,5 +49,7 @@ run "$PY" -B -m unittest discover -s runners/colab/tests -p "test*.py"
 printf "     %-20s %s\n" "runners/colab" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s conformance/review-wp9 -p "test*.py"
 printf "     %-20s %s\n" "review-wp9 (Codex)" "$(grep "^Ran " "$LOG" | tail -1)"
+(cd docs/design/d3 && run "$PY" -IB make_d3.py)
+echo "     D3 v0.2 draft: schemas regenerate, examples valid, negative examples rejected"
 cd "$ROOT/spec"
 echo "ci: OK ($(wc -l < FREEZE.sha256 | tr -d ' ') frozen files)"

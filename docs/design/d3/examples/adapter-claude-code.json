@@ -1,28 +1,53 @@
 {
-  "schema": "lab/agent-adapter@1",
+  "schema": "lab/agent-adapter@2",
   "name": "claude-code",
-  "launch": {
-    "interactive": [
-      "claude"
+  "runtime_compat": [
+    "linux_container",
+    "macos_host"
+  ],
+  "auth_mode": "api_key",
+  "gateway_compatible": true,
+  "model_flag": "--model",
+  "metering": "gateway",
+  "modes": {
+    "preferred": "protocol",
+    "protocol": {
+      "kind": "stream_json",
+      "argv": [
+        "claude",
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json"
+      ],
+      "turn_boundary": "stream-json result event (flags verified on Claude Code 2.1.332)"
+    },
+    "tui_fallback": {
+      "argv": [
+        "claude"
+      ],
+      "delivery": "inbox_only"
+    }
+  },
+  "unattended": {
+    "flags": [
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--settings",
+      "/seat/claude-settings.json"
     ],
-    "headless": [
-      "claude",
-      "-p"
+    "isolation_env": [
+      "HOME",
+      "CLAUDE_CONFIG_DIR"
+    ],
+    "disabled_capabilities": [
+      "web_search",
+      "mcp_nonessential",
+      "slash_commands"
     ]
   },
-  "ready": {
-    "prompt_regex": "^> ",
-    "busy_regex": "esc to interrupt"
-  },
-  "deliver": {
-    "method": "file_and_prompt"
-  },
-  "completion": {
-    "method": "hook_emit"
-  },
-  "model": {
-    "flag": "--model"
-  },
-  "metering": "self_report",
-  "limits": []
+  "limits": [
+    "web tools are disabled through --disallowedTools / settings, not by the network (container seats also lose the network)"
+  ]
 }

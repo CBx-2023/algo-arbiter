@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:seat:2",
+  "title": "Seat v2 (D3 v0.2 draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "seat_id",
+    "role",
+    "adapter",
+    "model",
+    "side",
+    "generation",
+    "endpoint",
+    "workspace",
+    "inbox",
+    "budget",
+    "approval"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/seat@2"
+    },
+    "seat_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "role": {
+      "enum": [
+        "pi",
+        "modeler",
+        "algorithm",
+        "baseline",
+        "auditor",
+        "scout",
+        "writer"
+      ]
+    },
+    "adapter": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "side": {
+      "enum": [
+        "host",
+        "container",
+        "host_restricted"
+      ]
+    },
+    "os_user": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "endpoint": {
+      "type": "string",
+      "pattern": "^/[^\\s]{1,299}\\.sock(?![\\s\\S])"
+    },
+    "workspace": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "inbox": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dev_runs",
+        "cpu_seconds",
+        "wall_seconds",
+        "max_turns",
+        "tokens"
+      ],
+      "properties": {
+        "dev_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "limit",
+            "enforcement"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "enforcement": {
+              "enum": [
+                "hard",
+                "advisory"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "approval": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "algorithm",
+              "baseline",
+              "scout"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "side": {
+            "enum": [
+              "container",
+              "host_restricted"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "not": {
+              "enum": [
+                "algorithm",
+                "baseline",
+                "scout"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "side": {
+            "const": "host"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "side": {
+            "const": "host_restricted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "os_user"
+        ]
+      }
+    }
+  ]
+}

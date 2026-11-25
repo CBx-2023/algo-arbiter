@@ -1,8 +1,11 @@
 {
-  "schema": "lab/task-card@1",
+  "schema": "lab/task-card@2",
   "task_id": "T-H1-v1",
-  "hypothesis": "H1",
+  "revision": 1,
+  "attempt": 1,
+  "seat_id": "seat-alg-1",
   "role": "algorithm",
+  "hypothesis": "H1",
   "goal": "Replace LRT+OB initialisation with a DP batching initialiser and keep every other BGA component fixed.",
   "inputs": [
     {
@@ -17,27 +20,41 @@
   "allowed_verbs": [
     "task.show",
     "task.ack",
+    "task.start",
     "task.block",
+    "task.done",
+    "input.list",
+    "input.path",
     "dev.run",
+    "dev.result",
+    "dev.logs",
     "freeze"
   ],
   "budget": {
-    "tokens": 500000,
     "dev_runs": 60,
     "cpu_seconds": 3600,
-    "wall_seconds": 7200
+    "wall_seconds": 7200,
+    "max_turns": 200,
+    "tokens": {
+      "limit": 500000,
+      "enforcement": "hard"
+    }
   },
   "deliverable": "freeze_receipt",
-  "acceptance": [
-    {
-      "check": "every dev-run candidate is judged valid",
-      "expect": "true"
-    },
-    {
-      "check": "freeze receipt exists",
-      "expect": "artifact digest recorded"
-    }
-  ],
+  "acceptance": {
+    "machine_checks": [
+      {
+        "checker_id": "ding-m0-ref",
+        "version": "v3.1.1",
+        "object": "final_freeze",
+        "predicate": "all_required_verdicts_valid",
+        "threshold": true
+      }
+    ],
+    "human_criteria": [
+      "only the initialiser differs from the baseline BGA (diff reviewed)"
+    ]
+  },
   "deadline_utc_ms": 1795700000000,
   "prohibitions": [
     "do not read or modify spec/, packages/, or the referee"

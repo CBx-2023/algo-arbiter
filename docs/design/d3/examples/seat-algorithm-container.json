@@ -1,0 +1,23 @@
+{
+  "schema": "lab/seat@2",
+  "seat_id": "seat-alg-1",
+  "role": "algorithm",
+  "adapter": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "side": "container",
+  "generation": 1,
+  "endpoint": "/run/lab/seats/seat-alg-1.sock",
+  "workspace": "/work",
+  "inbox": "/inbox",
+  "budget": {
+    "dev_runs": 200,
+    "cpu_seconds": 3600,
+    "wall_seconds": 7200,
+    "max_turns": 200,
+    "tokens": {
+      "limit": 2000000,
+      "enforcement": "hard"
+    }
+  },
+  "approval": "A-0001"
+}

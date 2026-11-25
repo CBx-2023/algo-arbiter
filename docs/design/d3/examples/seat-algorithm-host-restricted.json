@@ -1,0 +1,24 @@
+{
+  "schema": "lab/seat@2",
+  "seat_id": "seat-alg-2",
+  "role": "algorithm",
+  "adapter": "agy",
+  "model": "gemini-4-neon",
+  "side": "host_restricted",
+  "os_user": "lab-seat-alg-2",
+  "generation": 1,
+  "endpoint": "/var/lab/seats/seat-alg-2.sock",
+  "workspace": "/Users/lab-seat-alg-2/work",
+  "inbox": "/Users/lab-seat-alg-2/inbox",
+  "budget": {
+    "dev_runs": 200,
+    "cpu_seconds": 3600,
+    "wall_seconds": 7200,
+    "max_turns": 200,
+    "tokens": {
+      "limit": 2000000,
+      "enforcement": "advisory"
+    }
+  },
+  "approval": "A-0002"
+}

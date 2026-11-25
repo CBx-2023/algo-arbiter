@@ -1,31 +1,44 @@
 {
-  "schema": "lab/agent-adapter@1",
+  "schema": "lab/agent-adapter@2",
   "name": "codex",
-  "launch": {
-    "interactive": [
-      "codex"
+  "runtime_compat": [
+    "linux_container",
+    "macos_host"
+  ],
+  "auth_mode": "api_key",
+  "gateway_compatible": true,
+  "model_flag": "--model",
+  "metering": "gateway",
+  "modes": {
+    "preferred": "protocol",
+    "protocol": {
+      "kind": "headless_single_turn",
+      "argv": [
+        "codex",
+        "exec",
+        "--json"
+      ],
+      "turn_boundary": "process exit + final JSONL event (TO VERIFY on the target build)"
+    },
+    "tui_fallback": {
+      "argv": [
+        "codex"
+      ],
+      "delivery": "inbox_only"
+    }
+  },
+  "unattended": {
+    "flags": [],
+    "isolation_env": [
+      "HOME",
+      "CODEX_HOME"
     ],
-    "headless": [
-      "codex",
-      "exec"
+    "disabled_capabilities": [
+      "web_search",
+      "mcp_nonessential"
     ]
   },
-  "ready": {
-    "prompt_regex": "Ask Codex to do anything",
-    "busy_regex": "Working \\(|esc to interrupt"
-  },
-  "deliver": {
-    "method": "file_and_prompt"
-  },
-  "completion": {
-    "method": "hook_emit"
-  },
-  "model": {
-    "flag": "--model"
-  },
-  "metering": "self_report",
   "limits": [
-    "needs an approval mode that allows writing its worktree",
-    "a scrolled transcript view changes the footer; wait for 'for agents'"
+    "argv and event names to be verified by the Codex seat on the target build"
   ]
 }

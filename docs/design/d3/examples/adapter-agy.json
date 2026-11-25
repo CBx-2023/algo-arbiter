@@ -1,26 +1,53 @@
 {
-  "schema": "lab/agent-adapter@1",
+  "schema": "lab/agent-adapter@2",
   "name": "agy",
-  "launch": {
-    "interactive": [
-      "agy"
+  "runtime_compat": [
+    "macos_host"
+  ],
+  "auth_mode": "oauth_native",
+  "gateway_compatible": false,
+  "model_flag": "--model",
+  "metering": "self_report",
+  "modes": {
+    "preferred": "protocol",
+    "protocol": {
+      "kind": "stream_json",
+      "argv": [
+        "agy",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json"
+      ],
+      "turn_boundary": "stream-json turn end event (verified on agy 1.5.16 in R12)"
+    },
+    "tui_fallback": {
+      "argv": [
+        "agy"
+      ],
+      "delivery": "inbox_only"
+    }
+  },
+  "unattended": {
+    "flags": [
+      "--disable-slash-commands",
+      "--settings",
+      "/seat/agy-settings.json"
+    ],
+    "isolation_env": [
+      "HOME",
+      "XDG_CONFIG_HOME"
+    ],
+    "disabled_capabilities": [
+      "web_search",
+      "mcp_nonessential",
+      "persistent_schedule",
+      "subagents",
+      "slash_commands"
     ]
   },
-  "ready": {
-    "prompt_regex": "\\? for shortcuts",
-    "busy_regex": "esc to cancel"
-  },
-  "deliver": {
-    "method": "file_and_prompt"
-  },
-  "completion": {
-    "method": "hook_emit"
-  },
-  "model": {
-    "flag": null
-  },
-  "metering": "self_report",
   "limits": [
-    "auto mode approves edits and safe commands only"
+    "macOS arm64 native binary: cannot run in the linux/arm64 container",
+    "reactive wakeup: an idle-looking TUI may be awaiting a background callback"
   ]
 }
