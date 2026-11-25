@@ -47,9 +47,12 @@ class Development:
     def frozen(self, seat_id):
         # Preserve the old task chain. D-011 does not propagate historical
         # development-only exhaustion into a freeze on the seat's other tasks.
-        return any(head["to"] == "budget_exhausted" and head.get("reason") not in ("dev_runs", *METERS)
-                   and self.tasks.current_card(head)["seat_id"] == seat_id
-                   for chain in self.tasks.chains.values() for head in chain[-1:])
+        for chain in self.tasks.chains.values():
+            head = chain[-1]
+            if (head["to"] == "budget_exhausted" and head.get("reason") not in ("dev_runs", *METERS)
+                    and self.tasks.current_card(head)["seat_id"] == seat_id):
+                return True
+        return False
 
     def ensure_thawed(self, seat_id):
         if self.frozen(seat_id):
