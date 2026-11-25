@@ -1,0 +1,279 @@
+"""One D3 seat on an isolated Docker bridge. Only its model gateway has an egress network."""
+from contextlib import ExitStack
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+import uuid
+
+IMAGE = "sapper-lab-solver:v1"
+MODEL = "deepseek-flash"
+GLOBAL_VOLUME = "sapper-lab-d010-model-budget"
+HARDEN = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+          "--pids-limit", "96", "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=64m"]
+PROXY_FREE = [arg for name in ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
+              for arg in ("-e", name + "=")] + ["-e", "NO_PROXY=*", "-e", "no_proxy=*"]
+
+
+def docker(*args, data=None, timeout=120, check=True):
+    return subprocess.run(["docker", *map(str, args)], input=data.encode() if isinstance(data, str) else data,
+                          capture_output=True, timeout=timeout, check=check)
+
+
+def mount(kind, src, dst, ro=True):
+    if any("," in str(path) for path in (src, dst)):
+        raise ValueError("Docker mount paths containing a comma are unsupported")
+    return ["--mount", f"type={kind},src={src},dst={dst}" + (",readonly" if ro else "")]
+
+
+def bind(src, dst, ro=True):
+    return mount("bind", src, dst, ro)
+
+
+def vol(src, dst, ro=True):
+    return mount("volume", src, dst, ro)
+
+
+def stdout(cp):
+    return cp.stdout.decode()
+
+
+class SeatContainers:
+    sockets = "/run/d3"
+    auth = "/run/operator"
+    work = "/seat-work"
+    seat_id = "seat-lite-1"
+    seat_uid = 21001
+    seat_gid = 22001
+    gateway_port = 8000
+
+    def __init__(self, repo, linux_deps, *, phase="fake", state_volume=None,
+                 gateway_state_volume=None, key_file=None):
+        if phase not in ("fake", "real") or (phase == "fake" and key_file is not None):
+            raise ValueError("fake seats use an offline fake upstream without a key-file")
+        self.repo = Path(repo).resolve()
+        self.deps = Path(linux_deps).resolve()
+        self.phase = phase
+        self.key_file = Path(key_file) if key_file else None
+        self.prefix = "sl10a-" + uuid.uuid4().hex[:10]
+        self.operator_uid = os.getuid() or 21000
+        self.operator_gid = 21000
+        if self.operator_uid in (21001, 21002, 21003, 21004):
+            raise ValueError("operator UID collides with a fixture seat")
+        self.op_user = f"{self.operator_uid}:{self.operator_gid}"
+        self.state_volume = state_volume or self.prefix + "-state"
+        self.gateway_state_volume = gateway_state_volume or (GLOBAL_VOLUME if phase == "real" else self.prefix + "-meter")
+        if phase == "real" and self.gateway_state_volume != GLOBAL_VOLUME:
+            raise ValueError(f"the shared D-010 gateway meter must be {GLOBAL_VOLUME}")
+        if self.state_volume == self.gateway_state_volume:
+            raise ValueError("use distinct D3 and model state volumes")
+        self.ctrl = self.prefix + "-control"
+        self.gw = self.prefix + "-gateway"
+        self.agent_name = self.prefix + "-agent"
+        self.inside = self.prefix + "-internal"
+        self.outside = self.prefix + "-egress"
+        self._keep_state = bool(state_volume) or phase == "real"
+        self._keep_meter = bool(gateway_state_volume) or phase == "real"
+        self._stack = ExitStack()
+
+    def _volume(self, name, keep=False, fresh=True):
+        if fresh and docker("volume", "inspect", name, check=False).returncode == 0:
+            raise FileExistsError(f"new state required: {name}")
+        docker("volume", "create", name)
+        if not keep:
+            self._stack.callback(docker, "volume", "rm", name, check=False)
+        return stdout(docker("volume", "inspect", "--format", "{{.Mountpoint}}", name)).strip()
+
+    def _network(self, name, internal):
+        args = ["--internal", "-o", "com.docker.network.bridge.gateway_mode_ipv4=isolated"] if internal else []
+        docker("network", "create", "--driver", "bridge", "--ipv6=false", *args, name)
+        self._stack.callback(docker, "network", "rm", name, check=False)
+
+    def _container(self, name, args, *, extra_net=None, alias=None):
+        docker("create", "--name", name, *args)
+        self._stack.callback(docker, "rm", "-f", name, check=False)
+        if extra_net:
+            docker("network", "connect", "--alias", alias, extra_net, name)
+        docker("start", name)
+
+    def __enter__(self):
+        try:
+            self._setup()
+        except BaseException:
+            self._stack.close()
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        self._stack.close()
+
+    def _setup(self):
+        temp = Path(self._stack.enter_context(tempfile.TemporaryDirectory(prefix="d3-seat-config-")))
+        pth = temp / "m1-seat.pth"
+        pth.write_text("/deps\n")
+        pth.chmod(0o644)
+        deps = bind(self.deps, "/deps") + bind(pth, "/usr/local/lib/python3.12/site-packages/m1-seat.pth")
+        code = bind(self.repo / "lab", "/app/lab") + bind(self.repo / "docs/design/d3", "/app/docs/design/d3")
+        self._network(self.inside, True)
+        self._network(self.outside, self.phase == "fake")
+        self.control_state = self._volume(self.state_volume, self._keep_state)
+        self._volume(self.gateway_state_volume, self._keep_meter, fresh=self.phase != "real")
+        self._workvol = self.prefix + "-work"
+        self._authvol = self.prefix + "-auth"
+        self._sockvol = self.prefix + "-sockets"
+        self.work_mount = self._volume(self._workvol)
+        self.auth_mount = self._volume(self._authvol)
+        self.socket_mount = self._volume(self._sockvol)
+        volumes = (vol(self.state_volume, self.control_state, False) + vol(self._workvol, self.work, False)
+                   + vol(self._authvol, self.auth, False) + vol(self._sockvol, self.sockets, False))
+        # A bounded, networkless ownership setup. It has neither a daemon socket nor the provider key.
+        init = """
+import os, secrets, shutil, sys
+from pathlib import Path
+uid, gid, state = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+for path, mode in [(state,0o700),('/meter',0o700),('/run/operator',0o700),('/run/d3',0o711)]:
+    os.chown(path, uid, gid); os.chmod(path,mode)
+os.umask(0o027)
+work = Path('/seat-work')
+dst=work/'solvers/bga'
+dst.mkdir(parents=True)
+for f in Path('/seed').glob('*.py'):
+    shutil.copyfile(f,dst/f.name)
+for p in [work,*work.rglob('*')]:
+    os.chown(p,21001,22001); os.chmod(p,0o2750 if p.is_dir() else 0o640)
+p=Path('/run/operator/admin.token')
+p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
+"""
+        docker("run", "--rm", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
+               "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER", "--read-only",
+               *volumes, *vol(self.gateway_state_volume, "/meter", False),
+               *bind(self.repo/"solvers/bga", "/seed"), IMAGE, "python", "-B", "-c", init,
+               self.operator_uid, self.operator_gid)
+        docker_socket = "/var/run/docker.sock"
+        socket_gid = stdout(docker("run", "--rm", "--network", "none", "--user", "0:0",
+                                   "--cap-drop", "ALL", *bind(docker_socket, docker_socket), IMAGE,
+                                   "stat", "-c", "%g", docker_socket)).strip()
+        groups = [arg for g in sorted({socket_gid, "22001", "22002", "22003", "22004"}) for arg in ("--group-add", g)]
+        self._container(self.ctrl, [
+            "--network", "none", "--user", self.op_user, *groups, *HARDEN, *PROXY_FREE,
+            *volumes, *bind(docker_socket, docker_socket), *code, *deps, *bind(self.repo/"spec", "/app/spec"),
+            *bind(self.repo/"packages/scheduling", "/app/packages/scheduling"), *bind(self.repo/"ops/seat", "/app/ops/seat"),
+            "-e", "PYTHONPATH=/app:/deps", "-e", "LAB_D3_STATE="+self.control_state, "-w", "/app",
+            IMAGE, "python", "-B", "-m", "lab.daemon.server", "--state", self.control_state,
+            "--sockets", self.sockets, "--admin-token-file", self.auth+"/admin.token"])
+        self._wait(self.ctrl, "import socket;s=socket.socket(socket.AF_UNIX);s.connect('/run/d3/admin.sock');s.close()")
+        if self.phase == "fake":
+            self._container(self.prefix + "-upstream", [
+                "--network", self.outside, "--network-alias", "fake-upstream", "--user", self.op_user,
+                *HARDEN, *PROXY_FREE, *code, "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
+                "python", "-B", "-m", "lab.agents.lite.fake_upstream", "--port", "8001"])
+            gw_mode = ["serve-fake", "--upstream", "http://fake-upstream:8001/v1/chat/completions"]
+            secret = []
+        else:
+            if self.key_file is None:
+                raise ValueError("real gateway requires an operator-supplied key file")
+            if self.key_file.is_symlink() or not self.key_file.is_file():
+                raise ValueError("expected a regular key file")
+            gw_mode = ["serve", "--key-file", "/run/private/upstream.key"]
+            secret = bind(self.key_file.resolve(), "/run/private/upstream.key")
+        # Bind the ledger read-only; only the trusted gateway owns the spend database.
+        self._container(self.gw, [
+            "--network", self.outside, "--user", self.op_user, *HARDEN, *PROXY_FREE, *code, *deps,
+            *vol(self.state_volume, self.control_state), *vol(self.gateway_state_volume, "/meter", False),
+            *vol(self._authvol, self.auth, False), *secret, "-e", "PYTHONPATH=/app:/deps", "-w", "/app",
+            IMAGE, "python", "-B", "-m", "lab.gateway", *gw_mode, "--state", "/meter",
+            "--daemon-l0", self.control_state+"/l0", "--bind", "0.0.0.0", "--port", str(self.gateway_port)],
+            extra_net=self.inside, alias="gateway")
+        self._wait(self.gw, f"import urllib.request;urllib.request.urlopen('http://127.0.0.1:{self.gateway_port}/health',timeout=1).read()")
+
+    @staticmethod
+    def _wait(name, code):
+        for _ in range(50):
+            if docker("exec", name, "python", "-B", "-c", code, check=False).returncode == 0:
+                return
+            if stdout(docker("inspect","--format","{{.State.Running}}",name)).strip() != "true":
+                break
+            time.sleep(.1)
+        raise RuntimeError(f"managed service did not become ready: {name}")
+
+    def operator(self, argv, data=None, uid=None):
+        identity = f"{uid[0]}:{uid[1]}" if uid else self.op_user
+        return stdout(docker("exec", "-i", "--user", identity, self.ctrl, *argv, data=data))
+
+    def gateway(self, argv, data=None):
+        return stdout(docker("exec", "-i", "--user", self.op_user, self.gw, *argv, data=data))
+
+    def _agent_setup(self):
+        # Delivery changes file ownership only. The helper cannot read anything
+        # from the gateway's key mount, global meter, daemon state or Docker API.
+        chown_tokens = """
+import os, stat
+from pathlib import Path
+for name in ('seat.token','gateway.token'):
+    p=Path('/tokens')/name
+    info=p.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o077:
+        raise ValueError('expected private token file')
+    os.chown(p,21001,22001); p.chmod(0o400)
+"""
+        docker("run", "--rm", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
+               "--cap-add", "DAC_OVERRIDE", "--cap-add", "CHOWN", "--cap-add", "FOWNER", "--read-only",
+               *vol(self._authvol, "/tokens", False), IMAGE, "python", "-B", "-c", chown_tokens)
+        release = self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
+        import hashlib
+        label = "sha256:" + hashlib.sha256(release.read_bytes()).hexdigest()
+        # The agent sees precisely one socket inode, two personal credentials,
+        # its work volume, published code and the data assigned to the seat.
+        self._container(self.agent_name, [
+            "--network", self.inside, "--dns", "127.0.0.1", "--dns-option", "attempts:1",
+            "--dns-option", "timeout:1", "--user", f"{self.seat_uid}:{self.seat_gid}", *HARDEN, *PROXY_FREE,
+            "--memory", "256m", "--cpus", "1", *vol(self._workvol, "/work", False),
+            *bind(self.repo/"lab/agents/lite", "/app/lab/agents/lite"),
+            *bind(self.repo/"lab/daemon/client.py", "/app/lab/daemon/client.py"),
+            *bind(release, "/inputs/dataset/"+label),
+            *bind(self.socket_mount+"/"+self.seat_id+".sock", "/run/seat.sock"),
+            *bind(self.auth_mount+"/seat.token", "/run/seat.token"),
+            *bind(self.auth_mount+"/gateway.token", "/run/gateway.token"),
+            "-e", "PYTHONPATH=/app", "-e", "LAB_SEAT_SOCKET=/run/seat.sock", "-e", "LAB_SEAT_ID="+self.seat_id,
+            "-e", "LAB_SEAT_GENERATION=1", "-e", "LAB_SEAT_TOKEN_FILE=/run/seat.token",
+            "-e", "LAB_GATEWAY_URL=http://gateway:8000/v1", "-e", "LAB_GATEWAY_TOKEN_FILE=/run/gateway.token",
+            "-w", "/work", IMAGE, "python", "-B", "-c", "import time;time.sleep(3600)"])
+
+    def isolation(self):
+        cfg = json.loads(stdout(docker("inspect", self.agent_name)))[0]
+        if set(cfg["NetworkSettings"]["Networks"]) != {self.inside}:
+            raise RuntimeError("unexpected agent network")
+        net = json.loads(stdout(docker("network", "inspect", self.inside)))[0]
+        if (not net["Internal"] or {item["Name"] for item in net["Containers"].values()} != {self.gw,self.agent_name}
+                or net["Options"].get("com.docker.network.bridge.gateway_mode_ipv4") != "isolated"):
+            raise RuntimeError("unexpected internal bridge membership or routing")
+        gw = json.loads(stdout(docker("inspect",self.gw)))[0]
+        if set(gw["NetworkSettings"]["Networks"]) != {self.inside,self.outside}:
+            raise RuntimeError("unexpected gateway network membership")
+        mounts = sorted((m["Destination"], bool(m["RW"])) for m in cfg["Mounts"])
+        expected = {"/work", "/app/lab/agents/lite", "/app/lab/daemon/client.py", "/run/seat.sock",
+                    "/run/seat.token", "/run/gateway.token"}
+        if set(dest for dest,_ in mounts if not dest.startswith("/inputs/dataset/")) != expected or any(
+                rw for dest,rw in mounts if dest != "/work") or not cfg["HostConfig"]["ReadonlyRootfs"]:
+            raise RuntimeError("unexpected agent mount configuration")
+        if self.phase == "real":
+            if [m["Destination"] for m in gw["Mounts"] if m["Source"] == str(self.key_file.resolve())] != ["/run/private/upstream.key"]:
+                raise RuntimeError("gateway provider-key mount mismatch")
+            # Resolve on the operator host. The seat checks the actual address even when its own DNS is restricted.
+            addresses = sorted({r[4][0] for r in socket.getaddrinfo("api.deepseek.com", 443, family=socket.AF_INET)})
+        else:
+            addresses = [json.loads(stdout(docker("inspect", self.prefix + "-upstream")))[0]["NetworkSettings"]["Networks"][self.outside]["IPAddress"]]
+        probe = (self.repo/"ops/seat/inspect_lite_container.py").read_bytes()
+        facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,*addresses,data=probe)))
+        return {**facts, "internal_network": True, "internal_members": ["agent","gateway"], "mounts": mounts}
+
+    def agent(self, task_id, model=MODEL, max_turns=24):
+        self._agent_setup()
+        proof = self.isolation()
+        cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
+                    "--task-id", task_id, "--model", model, "--max-turns", max_turns,
+                    timeout=1800, check=False)
+        return {"exit_code": cp.returncode, "output": stdout(cp), "isolation": proof}
