@@ -127,6 +127,7 @@ class Development:
 
     def budget_usage(self, card, seat, meter):
         task_used = seat_used = task_reserved = seat_reserved = 0
+        segment_usage = {}
         for rid, job in self.jobs.items():
             if job["seat_id"] != seat["seat_id"]:
                 continue
@@ -144,16 +145,23 @@ class Development:
                 used, reserved = 0, job[meter]
             else:
                 used, reserved = result["charged"][meter], 0
+            owner = (job["seat_id"], *coords(job))
+            segment_usage[owner] = segment_usage.get(owner, 0) + used + reserved
             seat_used += used
             seat_reserved += reserved
             if coords(job) == coords(card):
                 task_used += used
                 task_reserved += reserved
         task_limit, seat_limit = card["budget"][meter], seat["budget"][meter]
-        remaining = min(task_limit - task_used - task_reserved, seat_limit - seat_used - seat_reserved)
+        own_key = (seat["seat_id"], *coords(card))
+        other_pledges = sum(max(0, cap[meter] - segment_usage.get(key, 0))
+                            for key, cap in self.tasks.reservations.open_segments().items()
+                            if key[0] == seat["seat_id"] and key != own_key)
+        remaining = min(task_limit - task_used - task_reserved,
+                        seat_limit - seat_used - seat_reserved - other_pledges)
         return {"task_used": task_used, "seat_used": seat_used, "task_reserved": task_reserved,
                 "seat_reserved": seat_reserved, "task_limit": task_limit, "seat_limit": seat_limit,
-                "remaining": max(0, remaining)}
+                "other_card_unspent_reservations": other_pledges, "remaining": max(0, remaining)}
 
     def budget_view(self, card, seat):
         own_ids = [rid for rid, job in self.jobs.items()

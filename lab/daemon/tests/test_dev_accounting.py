@@ -13,6 +13,7 @@ class SettlementTest(unittest.IsolatedAsyncioTestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         tasks = Mock()
+        tasks.reservations.open_segments.return_value = {}
         tasks.ledger = Ledger(Path(folder.name) / "l0")
         self.budget = {"dev_runs": 1, "wall_seconds": 1, "cpu_seconds": 1}
         self.card = dict(task_id="T", revision=1, attempt=1, seat_id="S", budget=self.budget)
