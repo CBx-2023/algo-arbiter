@@ -86,6 +86,8 @@ class SeatTools:
         self.frozen = None
         self.delivered = False
         self.state = None
+        self.seq = None
+        self.allowed = None
 
     @classmethod
     def from_env(cls, task_id, cases):
@@ -93,7 +95,7 @@ class SeatTools:
         token = Path(os.environ["LAB_SEAT_TOKEN_FILE"]).read_text().strip()
         endpoint = os.environ["LAB_SEAT_SOCKET"]
         return cls(task_id, cases, Path("/work"),
-                   lambda verb, params: call(endpoint, token, verb, seat_id=seat, generation=gen, **params))
+                   lambda verb, params: call(endpoint, token, verb, seat_id=seat, generation=gen, include_context=True, **params))
 
     def request(self, verb, **params):
         response = self.rpc(verb, params)
@@ -103,6 +105,14 @@ class SeatTools:
                        "budget_exhausted", "budget_reserved", "invalid_request", "invalid_transition",
                        "workspace_changed", "workspace_unreadable", "invalid_entry", "invalid_path"}
             raise ToolError(code if code in allowed else "daemon_error")
+        context = response.get("context")
+        if context is not None:
+            current = context["current"]
+            if current["task_id"] != self.task_id or (self.coords and any(
+                    current[k] != value for k, value in self.coords.items())):
+                raise ToolError("segment_changed")
+            self.state, self.seq = current["state"], current["seq"]
+            self.allowed = set(context["available_actions"])
         return response["result"]
 
     def show(self):
@@ -112,12 +122,62 @@ class SeatTools:
         if coords["task_id"] != self.task_id or (self.coords and self.coords != coords):
             raise ToolError("segment_changed")
         self.coords = coords
-        self.state = head["state"]
+        self.state, self.seq = head["state"], head["seq"]
         return head
 
     def status(self):
-        return dict(task=self.task_id, state=self.state, cases=list(self.cases), discovered=list(self.instances),
+        return dict(**self.coords, state=self.state, seq=self.seq, cases=list(self.cases), discovered=list(self.instances),
                     runs=self.runs.copy(), results=self.results.copy(), frozen=bool(self.frozen))
+
+    def completed_steps(self):
+        steps = []
+        if self.state in ("acknowledged", "in_progress", "delivered"):
+            steps.append("task.ack")
+        if self.state in ("in_progress", "delivered"):
+            steps.append("task.start (explicit or implicit)")
+        if len(self.instances) == len(self.cases):
+            steps.append("input.list")
+        for case in self.cases:
+            if case in self.runs:
+                steps.append("dev.run " + case)
+            if self.results.get(case, {}).get("verdict") == "valid":
+                steps.append("dev.result valid " + case)
+        if self.frozen:
+            steps.append("freeze")
+        return steps
+
+    def available_actions(self):
+        """List phase-specific choices within any authoritative D3 verb projection."""
+        choices = self._progress_actions()
+        return [a for a in choices if self.allowed is None or a["args"]["verb"] in self.allowed]
+
+    def _progress_actions(self):
+        def action(verb, case=None):
+            args = {"verb": verb}
+            if case is not None:
+                args["case"] = case
+            return {"tool": "lab", "args": args}
+
+        if self.state == "issued":
+            return [action("task.ack")]
+        if self.state not in ("acknowledged", "in_progress"):
+            return []
+        if not self.instances:
+            choices = [action("input.list")]
+            if self.state == "acknowledged":
+                choices.append(action("task.start"))
+            return choices
+        if self.frozen:
+            return [action("task.done")]
+        choices = []
+        for case in self.cases:
+            if case not in self.runs:
+                choices.append(action("dev.run", case))
+            elif self.results.get(case, {}).get("status") not in ("completed", "failed"):
+                choices.append(action("dev.result", case))
+        if all(self.results.get(c, {}).get("verdict") == "valid" for c in self.cases):
+            choices.append(action("freeze"))
+        return choices
 
     def transition(self, verb, head, key):
         # Retries must carry the original sequence as well as the request key.
@@ -147,9 +207,9 @@ class SeatTools:
         if verb in ("dev.run", "dev.result") and case not in self.cases:
             raise ToolError("unknown_case")
         if verb in ("task.ack", "task.start"):
-            state = self.transition(verb, head, "lite-" + verb)
-            self.state = state["state"]
-            return {"state": self.state, "seq": state["seq"]}
+            receipt = self.transition(verb, head, "lite-" + verb)
+            self.show()
+            return receipt
         if verb == "input.list":
             found = self.request(verb, **self.coords)["catalogs"]
             for cat in found:
@@ -168,7 +228,6 @@ class SeatTools:
                                    params={"decoder": "faithful", "pop_size": 12, "max_iter": 8},
                                    cpu_seconds=5, wall_seconds=5)
             self.runs[case] = receipt["dev_run_id"]
-            self.state = "in_progress"
             return receipt
         if verb == "dev.result":
             if case not in self.runs:
@@ -187,10 +246,9 @@ class SeatTools:
                 raise ToolError("verify_both_results_first")
             result = self.request(verb, **self.coords, request_key="lite-final-freeze")
             self.frozen = result["receipt"]
-            return {"receipt": self.frozen, "artifact": result["artifact"]}
+            return result
         if not self.frozen:
             raise ToolError("freeze_first")
-        result = self.transition("task.done", head, "lite-done")
-        self.state = result["state"]
-        self.delivered = self.state == "delivered"
-        return {"state": self.state, "seq": result["seq"], "receipt": self.frozen}
+        receipt = self.transition("task.done", head, "lite-done")
+        self.delivered = self.show()["state"] == "delivered"
+        return receipt

@@ -18,6 +18,8 @@ class FixtureSeat:
         self.executions = {}
         self.frozen = False
         self.calls = []
+        self.events = []
+        self.transitions = {}
 
     def rpc(self, verb, params):
         self.calls.append(verb)
@@ -25,12 +27,20 @@ class FixtureSeat:
             raise AssertionError("wrong task")
         if verb == "task.show":
             return {"ok": True, "result": {
-                "state": self.state, "seq": self.seq,
+                "state": self.state, "seq": self.seq, "events": self.events[:],
                 "card": {"task_id": "T1", "revision": 1, "attempt": 1,
                          "goal": "Run both cases", "budget": {"max_turns": 24}}}}
+        if verb in self.transitions:
+            previous_params, previous_receipt = self.transitions[verb]
+            assert previous_params == params
+            return {"ok": True, "result": previous_receipt}
         if verb == "task.ack":
             assert self.state == "issued" and params["expected_seq"] == self.seq
             self.state, self.seq = "acknowledged", self.seq + 1
+            result = {"state": self.state, "seq": self.seq}
+        elif verb == "task.start":
+            assert self.state == "acknowledged" and params["expected_seq"] == self.seq
+            self.state, self.seq = "in_progress", self.seq + 1
             result = {"state": self.state, "seq": self.seq}
         elif verb == "input.list":
             result = {"catalogs": [{"catalog": TINY, "instances": [
@@ -54,6 +64,10 @@ class FixtureSeat:
             result = {"state": self.state, "seq": self.seq}
         else:
             raise AssertionError("unexpected RPC")
+        if verb in ("task.ack", "task.start", "task.done"):
+            result.update(task_id="T1", revision=1, attempt=1, event=f"event-{self.seq}")
+            self.transitions[verb] = (params, result)
+            self.events.append(dict(revision=1, attempt=1, seq=self.seq, request_key=params["request_key"]))
         return {"ok": True, "result": result}
 
 
@@ -71,7 +85,8 @@ def fake_gateway(actions):
             if self.headers.get("Authorization") != "Bearer fixture-gateway-token":
                 self.send_error(403)
                 return
-            action = actions[len(requests) - 1]
+            index = len(requests) - 1
+            action = actions(index, json.loads(body["messages"][-1]["content"])) if callable(actions) else actions[index]
             if isinstance(action, int):
                 self.send_error(action)
                 return
@@ -129,6 +144,58 @@ class LiteTest(unittest.TestCase):
             self.assertEqual(set(req), {"model", "messages", "max_tokens", "temperature"})
         self.assertEqual(records[-1]["errors"], 0)
         self.assertNotIn("fixture-gateway-token", json.dumps([requests, records]))
+
+    def test_replayed_ack_is_historical_and_fake_model_selects_next_case(self):
+        prefix = [lab("task.ack"), lab("input.list"), lab("task.start"), lab("task.ack"), lab("input.list")]
+        def model(index, observation):
+            if index < len(prefix):
+                return prefix[index]
+            # Choose the LAST advertised option: this is the upstream's choice.
+            return observation["available_actions"][-1]
+
+        records = []
+        with fake_gateway(model) as (gateway, requests):
+            self.assertTrue(play(self.seat, gateway, 16, records.append))
+        observations = [json.loads(req["messages"][-1]["content"]) for _, _, req in requests]
+        after_replay, after_list = observations[4:6]
+        self.assertEqual(after_replay["receipt"], self.service.transitions["task.ack"][1])
+        self.assertEqual(after_replay["receipt"]["state"], "acknowledged")
+        self.assertEqual((after_replay["current"]["state"], after_replay["current"]["seq"]), ("in_progress", 3))
+        for obs in (after_replay, after_list):
+            self.assertIn("task.ack", obs["completed_steps"])
+            self.assertIn("input.list", obs["completed_steps"])
+            self.assertIn("task.start (explicit or implicit)", obs["completed_steps"])
+            self.assertEqual(obs["available_actions"], [lab("dev.run", "odd-pair"), lab("dev.run", "buffer-detour")])
+        self.assertEqual(after_list["consecutive_no_progress"], 2)
+        self.assertIn("guidance", after_list)
+        run_cases = [r["case"] for r in records if r.get("verb") == "dev.run"]
+        self.assertEqual(run_cases, ["buffer-detour", "odd-pair"])
+        proof = {
+            "fixture": "offline replay of ack/list/start/ack/list",
+            "model_actions": [r["verb"] + ("/" + r["case"] if "case" in r else "")
+                              for r in records if r["event"] == "turn"],
+            "observation_after_replayed_ack": {
+                k: after_replay[k] for k in ("receipt", "current", "completed_steps", "available_actions")},
+            "observation_after_repeated_input_list": {
+                k: after_list[k] for k in ("current", "consecutive_no_progress", "available_actions", "guidance")},
+            "stop": records[-1],
+        }
+        verified = Path(__file__).with_name("replay_observation.json")
+        self.assertEqual(proof, json.loads(verified.read_bytes()))
+        self.assertEqual(records[-1], {"event": "stop", "status": "delivered", "errors": 0, "turns": 11,
+                                       "receipt": "freeze-digest"})
+
+    def test_no_progress_does_not_trigger_automatic_execution(self):
+        actions = [lab("task.ack"), lab("input.list"), lab("task.start"), lab("task.ack"), lab("input.list"),
+                   lab("task.ack"), lab("input.list")]
+        records = []
+        with fake_gateway(actions) as (gateway, requests):
+            self.assertFalse(play(self.seat, gateway, len(actions), records.append))
+        self.assertEqual(self.service.state, "in_progress")
+        self.assertEqual(self.service.seq, 3)
+        self.assertFalse(self.service.executions)
+        self.assertEqual(records[-1]["status"], "max_turns")
+        self.assertEqual(len(requests), len(actions))
 
     def test_correction_turn_cap_and_no_unrequested_work(self):
         actions = ['not JSON', lab("task.accept"), lab("dev.run", "outside"), lab("task.done")]

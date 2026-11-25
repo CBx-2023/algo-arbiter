@@ -1,0 +1,110 @@
+{
+  "fixture": "offline replay of ack/list/start/ack/list",
+  "model_actions": [
+    "task.ack",
+    "input.list",
+    "task.start",
+    "task.ack",
+    "input.list",
+    "dev.run/buffer-detour",
+    "dev.result/buffer-detour",
+    "dev.run/odd-pair",
+    "dev.result/odd-pair",
+    "freeze",
+    "task.done"
+  ],
+  "observation_after_replayed_ack": {
+    "receipt": {
+      "state": "acknowledged",
+      "seq": 2,
+      "task_id": "T1",
+      "revision": 1,
+      "attempt": 1,
+      "event": "event-2"
+    },
+    "current": {
+      "task_id": "T1",
+      "revision": 1,
+      "attempt": 1,
+      "state": "in_progress",
+      "seq": 3,
+      "cases": [
+        "odd-pair",
+        "buffer-detour"
+      ],
+      "discovered": [
+        "odd-pair",
+        "buffer-detour"
+      ],
+      "runs": {},
+      "results": {},
+      "frozen": false
+    },
+    "completed_steps": [
+      "task.ack",
+      "task.start (explicit or implicit)",
+      "input.list"
+    ],
+    "available_actions": [
+      {
+        "tool": "lab",
+        "args": {
+          "verb": "dev.run",
+          "case": "odd-pair"
+        }
+      },
+      {
+        "tool": "lab",
+        "args": {
+          "verb": "dev.run",
+          "case": "buffer-detour"
+        }
+      }
+    ]
+  },
+  "observation_after_repeated_input_list": {
+    "current": {
+      "task_id": "T1",
+      "revision": 1,
+      "attempt": 1,
+      "state": "in_progress",
+      "seq": 3,
+      "cases": [
+        "odd-pair",
+        "buffer-detour"
+      ],
+      "discovered": [
+        "odd-pair",
+        "buffer-detour"
+      ],
+      "runs": {},
+      "results": {},
+      "frozen": false
+    },
+    "consecutive_no_progress": 2,
+    "available_actions": [
+      {
+        "tool": "lab",
+        "args": {
+          "verb": "dev.run",
+          "case": "odd-pair"
+        }
+      },
+      {
+        "tool": "lab",
+        "args": {
+          "verb": "dev.run",
+          "case": "buffer-detour"
+        }
+      }
+    ],
+    "guidance": "Repeated actions returned historical receipts or unchanged information. To advance RIGHT NOW, respond with one complete object from available_actions."
+  },
+  "stop": {
+    "event": "stop",
+    "status": "delivered",
+    "turns": 11,
+    "errors": 0,
+    "receipt": "freeze-digest"
+  }
+}
