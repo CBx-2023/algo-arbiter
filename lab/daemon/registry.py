@@ -1,0 +1,130 @@
+"""Seat generations, delegated approvals and expiring opaque credentials."""
+import hashlib
+import hmac
+import os
+from pathlib import Path
+import pwd
+import secrets
+import time
+
+from .policy import ServiceError, digest, seat_errors, validate
+
+
+def now_ms():
+    return time.time_ns() // 1_000_000
+
+
+def token_hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+class Registry:
+    def __init__(self, ledger, sockets, test_same_uid=False):
+        self.ledger = ledger
+        self.sockets = Path(sockets)
+        self.test_same_uid = test_same_uid
+        self.seats = {s["seat_id"]: s for s in ledger.records("seats")}
+        issued = ledger.records("seat-credentials")
+        self.credentials = {r["seat_id"]: r for r in issued}
+        self.identifiers = {r["token_digest"]: r["credential_id"] for r in issued}
+        self.revoked = {r["credential_id"] for r in ledger.records("seat-revocations")}
+        approvals = {r["id"]: r for r in ledger.records("approvals")}
+        for key, seat in self.seats.items():
+            validate("seat", seat)
+            if seat_errors(seat) or key == "lab-daemon":
+                raise ValueError("invalid registered seat")
+            approval = approvals[seat["approval"]]
+            credential = self.credentials[key]
+            self.owner(seat, credential["owner_uid"])
+            if (approval["object"] != digest(seat) or approval["owner_uid"] != credential["owner_uid"]
+                    or credential["generation"] != seat["generation"]
+                    or credential["expires_utc_ms"] > approval["expires_utc_ms"]
+                    or seat["endpoint"] != str(self.sockets / (key + ".sock"))):
+                raise ValueError("seat registration is inconsistent with its approval or credential")
+        self.approval_ids = set(approvals)
+
+    def owner(self, seat, requested):
+        if requested is not None and (type(requested) is not int or not 0 <= requested < 2**32 - 1):
+            raise ServiceError("invalid_request", "owner_uid must name a local UID")
+        if seat["side"] == "host_restricted":
+            try:
+                uid = pwd.getpwnam(seat["os_user"]).pw_uid
+            except KeyError:
+                raise ServiceError("invalid_owner", "the registered OS account must exist") from None
+            if requested is not None and requested != uid:
+                raise ServiceError("invalid_owner", "owner_uid must match os_user")
+        elif requested is not None:
+            uid = requested
+        elif self.test_same_uid:
+            uid = os.geteuid()
+        else:
+            raise ServiceError("invalid_owner", "owner_uid is required")
+        if not self.test_same_uid:
+            if uid == os.geteuid() or any(r["owner_uid"] == uid for key, r in self.credentials.items()
+                                           if key != seat["seat_id"]):
+                raise ServiceError("invalid_owner", "each seat needs a dedicated operating system identity")
+        return uid
+
+    def prepare(self, seat, expires_utc_ms, owner_uid=None):
+        validate("seat", seat)
+        errors = seat_errors(seat)
+        if errors:
+            raise ServiceError("invalid_seat", "; ".join(errors))
+        sid, gen = seat["seat_id"], seat["generation"]
+        if sid in {"admin", "lab-daemon"} or seat["endpoint"] != str(self.sockets / (sid + ".sock")):
+            raise ServiceError("invalid_endpoint", "expected the dedicated socket for this seat")
+        if gen != self.seats.get(sid, {}).get("generation", 0) + 1:
+            raise ServiceError("invalid_generation", "generation must advance by exactly one")
+        if seat["approval"] in self.approval_ids:
+            raise ServiceError("approval_reused", "approval ID already used")
+        issued = now_ms()
+        if type(expires_utc_ms) is not int or expires_utc_ms <= issued:
+            raise ServiceError("approval_expired", "approval needs a future expiry")
+        uid = self.owner(seat, owner_uid)
+        approval = dict(id=seat["approval"], subject="Claude，依 D-006", decision="D-006",
+                        object=digest(seat), scope={"action": "seat.register", "seat_id": sid,
+                                                    "generation": gen, "allowed_verbs": seat["allowed_verbs"]},
+                        owner_uid=uid, issued_utc_ms=issued, expires_utc_ms=expires_utc_ms)
+        token = secrets.token_urlsafe(32)
+        credential = dict(credential_id=digest(secrets.token_hex(32)), token_digest=token_hash(token),
+                          seat_id=sid, generation=gen, owner_uid=uid,
+                          expires_utc_ms=min(expires_utc_ms, issued + 15 * 60 * 1000))
+        return approval, credential, token
+
+    def register(self, seat, approval, credential):
+        sid = seat["seat_id"]
+        key = f"{sid}/{seat['generation']}"
+        result = self.ledger.append_batch([("seats", seat, key), ("approvals", approval, approval["id"]),
+                                           ("seat-credentials", credential, key)])
+        if result != ["new"] * 3:
+            raise ServiceError("conflict", "registration already exists")
+        self.seats[sid] = seat
+        self.credentials[sid] = credential
+        self.identifiers[credential["token_digest"]] = credential["credential_id"]
+        self.approval_ids.add(approval["id"])
+
+    def revoke(self, credential_id):
+        if not any(r["credential_id"] == credential_id for r in self.credentials.values()):
+            raise ServiceError("unknown_credential", "current credential not found")
+        if credential_id not in self.revoked:
+            record = dict(credential_id=credential_id, revoked_utc_ms=now_ms())
+            if self.ledger.append("seat-revocations", record, credential_id) != "new":
+                raise ServiceError("conflict", "revocation conflict")
+            self.revoked.add(credential_id)
+        return {"credential_id": credential_id}
+
+    def identify(self, token):
+        if type(token) is str:
+            return self.identifiers.get(token_hash(token))
+        return None
+
+    def authenticate(self, endpoint_seat, request, peer_uid):
+        row = self.credentials.get(endpoint_seat)
+        token = request.get("token")
+        if (row is None or type(token) is not str
+                or not hmac.compare_digest(token_hash(token), row["token_digest"])
+                or row["credential_id"] in self.revoked or row["expires_utc_ms"] <= now_ms()
+                or row["owner_uid"] != peer_uid or request.get("seat_id") != endpoint_seat
+                or type(request.get("generation")) is not int or request["generation"] != row["generation"]):
+            raise ServiceError("unauthorized", "invalid or expired seat credential")
+        return self.seats[endpoint_seat], row["credential_id"]
