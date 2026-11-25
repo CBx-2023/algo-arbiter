@@ -1,4 +1,4 @@
-# D3 · agent 接入规范（草案 v0.5.1）
+# D3 · agent 接入规范（草案 v0.5.2）
 
 作者：Claude（项目负责人）。依据：DESIGN-v1.0 §2（信任模型）、§4（研究循环）、spec v3.1.1（记录、判定、提交协议），决策日志 `decisions.md`。
 v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1；v0.4 按 agy 在本机 agy 1.5.16 上的实测（R17，`r17-agy-d3v2.md`）修正适配器，对照表见 §0.2。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
@@ -201,7 +201,7 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 | blocked → resume_to | 受派席位（`task.unblock`） | 只能回到记录的 resume_to；截止时间和已消耗预算不变 |
 | (非终态或 budget_exhausted) → issued（重派） | 服务（代签发人执行） | attempt 加 1；改了内容就 revision 加 1，换卡摘要；budget_exhausted 后重派要重新预留预算 |
 | (任何非终态) → budget_exhausted | 服务 | 宿主硬预算用尽；同时冻结席位；只有重派才能继续 |
-| (任何非终态) → abandoned | 签发人 | 写原因；终态 |
+| (任何非终态，含 budget_exhausted) → abandoned | 签发人（`task.abandon`，按卡的 `issued_by` 鉴权，不按受派人） | 写原因；终态（v0.5.2 澄清，Codex 在 M1-9d 中发现参考实现与正文不一致） |
 
 accepted、rejected、abandoned 是终态。进程退出不是状态转移，只触发对账。
 
