@@ -8,3 +8,4 @@
 - `wp12b_decoder_modes.py <bga-worktree> <main>`：默认解码器与 main 逐字节对比（3 个 agy 没用过的 WP11 实例 × 2 个种子）；扩展解码器的候选全部判定，检查都不低于已证最优值和下界。
 - `m15_mip_vs_cpsat.py <mip-worktree> <main> <tmpdir>`：MIP 与 CP-SAT 在 Codex 没用过的规则变体上逐例对拍，冻结裁判复判 MIP 时间表。
 - `daemon/test_claude_daemon_probe.py`：M1-9a 守护进程对抗测试，复用 Codex 的夹具类；运行时拷进 `lab/daemon/tests/` 再执行。
+- `daemon/test_claude_freeze_probe.py`：M1-9b 的 freeze 不跟随目录级符号链接，也不接受本身是符号链接的工作区根目录。
