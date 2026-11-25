@@ -1,7 +1,9 @@
 """Host-side solver sandbox lifecycle, cgroup v2 metering, freezing, and snapshots."""
 from __future__ import annotations
 
+import errno
 import hashlib
+import stat
 import json
 import os
 import shutil
@@ -63,6 +65,63 @@ def _dir_size_bytes(root: Path) -> int:
                 continue
     return total
 
+
+
+# --- host-side reads of solver-written output never follow symlinks (WP2b) -------------------------------------
+# /output is a host directory bind-mounted read-write into the untrusted container. A solver can replace
+# `candidates` (or any file) with a symlink to an absolute HOST path; resolving it on the host would copy host files
+# into the trusted side. Every read therefore goes through O_NOFOLLOW directory fds and fstat(S_ISREG).
+_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+_FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+
+
+def _open_dir_nofollow(name: str | Path, dir_fd: int | None = None) -> int | None:
+    try:
+        return os.open(name, _DIR_FLAGS, dir_fd=dir_fd)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR, errno.ENOENT, errno.EMLINK):
+            return None
+        raise
+
+
+def _read_regular_nofollow(dir_fd: int, name: str, limit: int | None = None) -> bytes | None:
+    """Read one regular file relative to dir_fd without following links; None if it is not a regular file."""
+    try:
+        fd = os.open(name, _FILE_FLAGS, dir_fd=dir_fd)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOENT, errno.EISDIR, errno.ENXIO, errno.EMLINK):
+            return None
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        chunks, total = [], 0
+        while True:
+            b = os.read(fd, 1 << 16)
+            if not b:
+                break
+            total += len(b)
+            if limit is not None and total > limit:
+                raise SandboxError(f"output file {name!r} exceeds {limit} bytes")
+            chunks.append(b)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _scan_regular(dir_fd: int) -> tuple[list[str], list[str]]:
+    """(complete regular file names sorted by bytes, rejected names) in the directory behind dir_fd."""
+    ok, bad = [], []
+    with os.scandir(dir_fd) as it:
+        for e in it:
+            if not _is_complete_output_name(e.name):
+                continue
+            if e.is_symlink() or not e.is_file(follow_symlinks=False):
+                bad.append(e.name)
+            else:
+                ok.append(e.name)
+    ok.sort(key=lambda n: n.encode("utf-8")); bad.sort(key=lambda n: n.encode("utf-8"))
+    return ok, bad
 
 def _is_complete_output_name(name: str) -> bool:
     """Filter out hidden temp files (`.` prefix) and `.tmp` files per §9.2."""
@@ -480,20 +539,46 @@ class SandboxHandle:
                 )
             time.sleep(0.002)
 
+    def _candidate_dir_fd(self) -> tuple[int | None, int | None, list[str]]:
+        """(root_fd, candidates_fd, rejected) opened without following symlinks; caller closes the fds."""
+        root_fd = _open_dir_nofollow(self.output_dir)
+        if root_fd is None:
+            return None, None, ["."]
+        cand_fd = _open_dir_nofollow("candidates", dir_fd=root_fd)
+        rejected = []
+        if cand_fd is None:
+            try:
+                os.stat("candidates", dir_fd=root_fd, follow_symlinks=False)
+                rejected.append("candidates")          # exists but is not a real directory (e.g. a symlink)
+            except FileNotFoundError:
+                pass
+        return root_fd, cand_fd, rejected
+
     def list_live_candidates(self) -> list[Path]:
-        """Return complete candidate files currently visible in `/output/candidates/`, sorted by byte name."""
-        cand_dir = self.output_dir / "candidates"
-        if not cand_dir.is_dir():
-            return []
-        entries: list[Path] = []
-        for entry in cand_dir.iterdir():
-            if not _is_complete_output_name(entry.name):
-                continue
-            if entry.is_symlink() or not entry.is_file():
-                continue
-            entries.append(entry)
-        entries.sort(key=lambda p: p.name.encode("utf-8"))
-        return entries
+        """Complete regular candidate files visible now in `/output/candidates/`, sorted by byte name.
+        Symlinks and non-regular entries are never returned; if `candidates` itself is not a real directory, []."""
+        root_fd, cand_fd, _ = self._candidate_dir_fd()
+        try:
+            if cand_fd is None:
+                return []
+            names, _bad = _scan_regular(cand_fd)
+            return [self.output_dir / "candidates" / n for n in names]
+        finally:
+            for fd in (cand_fd, root_fd):
+                if fd is not None:
+                    os.close(fd)
+
+    def read_candidate(self, name: str, limit: int | None = None) -> bytes | None:
+        """Read one candidate by name, without following any symlink (use this instead of opening the Path)."""
+        if "/" in name or not _is_complete_output_name(name):
+            raise SandboxError(f"bad candidate name {name!r}")
+        root_fd, cand_fd, _ = self._candidate_dir_fd()
+        try:
+            return None if cand_fd is None else _read_regular_nofollow(cand_fd, name, limit)
+        finally:
+            for fd in (cand_fd, root_fd):
+                if fd is not None:
+                    os.close(fd)
 
     def snapshot(self, dest_dir: Path, *, allow_live: bool = False) -> SnapshotResult:
         """Atomically copy complete output files into `dest_dir` in byte-sorted order."""
@@ -506,43 +591,38 @@ class SandboxHandle:
         dest_cands = dest_dir / "candidates"
         dest_cands.mkdir(parents=True, exist_ok=True)
 
-        candidates: list[SnapshotFile] = []
-        for src in self.list_live_candidates():
-            dst = dest_cands / src.name
-            tmp = dest_cands / f".{src.name}.{uuid.uuid4().hex[:8]}.tmp"
-            shutil.copyfile(src, tmp)
+        def _store(data: bytes, dst: Path) -> SnapshotFile:
+            tmp = dst.parent / f".{dst.name}.{uuid.uuid4().hex[:8]}.tmp"
+            with open(tmp, "wb") as fh:
+                fh.write(data); fh.flush(); os.fsync(fh.fileno())
             os.replace(tmp, dst)
-            size_b, digest_hex = _sha256_file(dst)
-            candidates.append(
-                SnapshotFile(
-                    relpath=f"candidates/{src.name}",
-                    dest_path=dst,
-                    size_bytes=size_b,
-                    raw_sha256=digest_hex,
-                )
-            )
+            return SnapshotFile(relpath=str(dst.relative_to(dest_dir)), dest_path=dst, size_bytes=len(data),
+                                raw_sha256="sha256:" + hashlib.sha256(data).hexdigest())
 
+        candidates: list[SnapshotFile] = []
         other_files: list[SnapshotFile] = []
-        other_entries = [
-            p
-            for p in self.output_dir.iterdir()
-            if p.is_file() and not p.is_symlink() and _is_complete_output_name(p.name)
-        ]
-        other_entries.sort(key=lambda p: p.name.encode("utf-8"))
-        for src in other_entries:
-            dst = dest_dir / src.name
-            tmp = dest_dir / f".{src.name}.{uuid.uuid4().hex[:8]}.tmp"
-            shutil.copyfile(src, tmp)
-            os.replace(tmp, dst)
-            size_b, digest_hex = _sha256_file(dst)
-            other_files.append(
-                SnapshotFile(
-                    relpath=src.name,
-                    dest_path=dst,
-                    size_bytes=size_b,
-                    raw_sha256=digest_hex,
-                )
-            )
+        root_fd, cand_fd, rejected = self._candidate_dir_fd()
+        try:
+            if cand_fd is not None:
+                names, bad = _scan_regular(cand_fd)
+                rejected += [f"candidates/{n}" for n in bad]
+                for n in names:
+                    data = _read_regular_nofollow(cand_fd, n)
+                    if data is None:                     # swapped between scan and open
+                        rejected.append(f"candidates/{n}"); continue
+                    candidates.append(_store(data, dest_cands / n))
+            if root_fd is not None:
+                names, bad = _scan_regular(root_fd)
+                rejected += [n for n in bad if n != "candidates"]
+                for n in names:
+                    data = _read_regular_nofollow(root_fd, n)
+                    if data is None:
+                        rejected.append(n); continue
+                    other_files.append(_store(data, dest_dir / n))
+        finally:
+            for fd in (cand_fd, root_fd):
+                if fd is not None:
+                    os.close(fd)
 
         return SnapshotResult(
             snapshot_id=f"snap-{uuid.uuid4().hex[:16]}",
@@ -551,6 +631,7 @@ class SandboxHandle:
             container_paused=st.paused,
             candidates=candidates,
             other_files=other_files,
+            rejected=tuple(sorted(set(rejected))),
         )
 
     def read_logs(self, *, max_bytes: int = 65536) -> tuple[bytes, bytes]:

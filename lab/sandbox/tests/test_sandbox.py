@@ -466,5 +466,62 @@ for i in range(20):
             shutil.rmtree(run_dir, ignore_errors=True)
 
 
+    # --- WP2b: solver-controlled symlinks under /output must never be followed on the host -------------------
+    def _symlink_run(self, evil_py: str):
+        run_dir = self._make_run_dir()
+        host_secret = Path(tempfile.mkdtemp(prefix="wp2b-host-secret-"))
+        (host_secret / "stolen.json").write_text('{"secret":"HOST-SENTINEL-WP2B"}')
+        spec = SandboxSpec(entry=["python3", "-c", evil_py.replace("HOSTDIR", str(host_secret))],
+                           input_instance_path=G11_INSTANCE, input_rules_path=G11_RULES,
+                           output_dir=run_dir / "out", wall_seconds=20)
+        return run_dir, host_secret, spec
+
+    def test_candidates_dir_symlink_to_host_is_not_followed(self) -> None:
+        evil = ("import os,shutil,time;shutil.rmtree('/output/candidates',ignore_errors=True);"
+                "os.symlink('HOSTDIR','/output/candidates');time.sleep(30)")
+        run_dir, host_secret, spec = self._symlink_run(evil)
+        try:
+            with launch(spec) as h:
+                deadline = time.time() + 10
+                while not (run_dir / "out" / "candidates").is_symlink() and time.time() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue((run_dir / "out" / "candidates").is_symlink())
+                self.assertEqual(h.list_live_candidates(), [])
+                self.assertIsNone(h.read_candidate("stolen.json"))
+                h.pause(); h.confirm_paused()
+                snap = h.snapshot(run_dir / "snap")
+                self.assertEqual(snap.candidates, [])
+                self.assertIn("candidates", snap.rejected)
+                for f in (run_dir / "snap").rglob("*"):
+                    if f.is_file():
+                        self.assertNotIn(b"HOST-SENTINEL-WP2B", f.read_bytes())
+        finally:
+            shutil.rmtree(run_dir, ignore_errors=True); shutil.rmtree(host_secret, ignore_errors=True)
+
+    def test_file_symlink_in_candidates_is_rejected_and_regular_kept(self) -> None:
+        evil = ("import os,time;"
+                "open('/output/candidates/.ok.tmp','w').write('{\"ok\":1}');os.replace('/output/candidates/.ok.tmp','/output/candidates/ok.json');"
+                "os.symlink('HOSTDIR/stolen.json','/output/candidates/evil.json');"
+                "os.symlink('HOSTDIR/stolen.json','/output/also.json');time.sleep(30)")
+        run_dir, host_secret, spec = self._symlink_run(evil)
+        try:
+            with launch(spec) as h:
+                deadline = time.time() + 10
+                while not (run_dir / "out" / "candidates" / "evil.json").is_symlink() and time.time() < deadline:
+                    time.sleep(0.05)
+                self.assertEqual([p.name for p in h.list_live_candidates()], ["ok.json"])
+                self.assertIsNone(h.read_candidate("evil.json"))
+                self.assertEqual(h.read_candidate("ok.json"), b'{"ok":1}')
+                h.pause(); h.confirm_paused()
+                snap = h.snapshot(run_dir / "snap")
+                self.assertEqual([c.relpath for c in snap.candidates], ["candidates/ok.json"])
+                self.assertEqual(set(snap.rejected), {"candidates/evil.json", "also.json"})
+                for f in (run_dir / "snap").rglob("*"):
+                    if f.is_file():
+                        self.assertNotIn(b"HOST-SENTINEL-WP2B", f.read_bytes())
+        finally:
+            shutil.rmtree(run_dir, ignore_errors=True); shutil.rmtree(host_secret, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

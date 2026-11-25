@@ -224,3 +224,6 @@ class SnapshotResult:
     container_paused: bool
     candidates: list[SnapshotFile]
     other_files: list[SnapshotFile]
+    # Names refused because they were symlinks / non-regular files, or because `candidates` itself was not a real
+    # directory. A non-empty list means the solver tampered with /output; the Runner should record it.
+    rejected: tuple[str, ...] = ()

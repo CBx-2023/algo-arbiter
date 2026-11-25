@@ -136,3 +136,10 @@
 1. **WP8（Runner）接入**：直接调用 `lab.sandbox.launch(SandboxSpec(...))`，预算截止时按 `handle.pause() -> handle.confirm_paused() -> handle.snapshot(dest) -> handle.usage() -> handle.kill()` 编排，并将 `PauseConfirmation` 字段写入运行账本，按 `close_tolerance_ms = 100`（单并发）校验关闭窗口。
 2. **WP12（BGA）沙箱联调**：用 `solver_bundle_dir=<solvers/bga>` 挂载到 `/solver`（只读），在 `sapper-lab-solver:v1` 内实跑 BGA 并经 `ding_m0_ref.judge` 黑盒验收。
 3. **M1 并发压力复测**：在多容器并行（如 4–8 并发求解）下复测 30 次冻结延迟和 cgroup CPU 隔离度，为正式实验预登记最终 `close_tolerance_ms`。
+
+---
+
+## 6. WP2b 安全修复（Claude，验收时发现）
+- **问题**：`/output` 是对不受信容器可写的宿主绑定目录。求解器可以把 `/output/candidates` 换成指向**宿主绝对路径**的符号链接（链接在宿主侧解析），原实现的 `is_dir()` / `iterdir()` / `copyfile()` 会跟随这个链接。实测：宿主哨兵文件 `{"secret":"HOST-SENTINEL-1234"}` 出现在了实时列表和冻结后的快照里，也就是说，不受信代码可以把宿主上任意 `.json` 读进受信侧。
+- **修复**：宿主对 `/output` 的所有读取都改为基于 `O_DIRECTORY|O_NOFOLLOW` 打开的目录描述符；每个文件用 `O_NOFOLLOW` 相对目录描述符打开，`fstat` 确认 `S_ISREG` 后，从描述符读取内容。新增 `SandboxHandle.read_candidate(name, limit)` 安全读取接口。**Runner 实时捕获必须用它，不能自己去打开 Path。** `SnapshotResult` 新增 `rejected`：记录被拒的名字；`candidates` 本身不是真实目录时记为 `"candidates"`。
+- **回归测试**（真实容器）：目录级链接 → 列表为空、快照为空、`"candidates"` 记入 rejected、宿主哨兵内容不出现在任何快照文件中；文件级链接 → 被拒，正常候选照常保留，`read_candidate` 对链接返回 None。沙箱测试套件 10/10 通过。
