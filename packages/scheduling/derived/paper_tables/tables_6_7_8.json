@@ -1,0 +1,7032 @@
+{
+  "schema": "fsp-bpm-lb-t/paper-tables@1",
+  "data_class": "paper_reported",
+  "usage_restriction": "external_diagnostic_only_not_for_generator_fitting",
+  "source": {
+    "citation": "Ding X, Hu S, Gong Z, Cao X, Peng Z, Shi X, Yang Y. Modeling and scheduling a triply-constrained flow shop in biomanufacturing. Journal of Manufacturing Systems 76 (2024) 333-350.",
+    "doi": "10.1016/j.jmsy.2024.06.006",
+    "pdf_sha256": "sha256:de4b6b507292a16c24b61db7b1db7a7e277cd3192a2deab4b8cc7315d448b99f",
+    "page_count": 18,
+    "journal_page_range": "333-350",
+    "contains_images_or_screenshots": false
+  },
+  "double_entry_reconciliation": {
+    "transcribers": [
+      {
+        "id": "A",
+        "method": "pypdf_layout_text_extraction",
+        "independent_isolation": true
+      },
+      {
+        "id": "B",
+        "method": "pypdf_visitor_xy_coordinate_reconstruction",
+        "independent_isolation": true
+      }
+    ],
+    "total_fields_compared": 789,
+    "table_cells_compared": 587,
+    "table_cell_discrepancies": 0,
+    "prose_discrepancies": 1,
+    "discrepancy_log": [
+      {
+        "field": "section_5_3_4_prose.reported_iterations.bga",
+        "transcriber_a": 100,
+        "transcriber_b": null,
+        "resolution": "recorded_100_with_explicit_section_5_2_provenance",
+        "provenance_note": "Re-reading PDF p. 14 (journal p. 346) §5.3.4 confirms §5.3.4 explicitly states iterations 200/200/100 only for IMOEA/D, MCO-GA, IGA; BGA max iterations A=100 is stated in §5.2 (PDF p. 11 / journal p. 343). Recorded with explicit section=5.2, pdf_page=11, journal_page=343."
+      }
+    ]
+  },
+  "table_6": {
+    "table_id": "Table 6",
+    "title": "Comparison experiment among BGA and other existing algorithms.",
+    "pdf_page": 12,
+    "journal_page": 344,
+    "unit": "minutes (mu, sigma) and percent (cv, makespan reduction)",
+    "columns": [
+      "imoead_mu",
+      "imoead_sigma",
+      "mcoga_mu",
+      "mcoga_sigma",
+      "iga_mu",
+      "iga_sigma",
+      "bga_mu",
+      "bga_sigma",
+      "bga_cv_pct",
+      "red_imoead_pct",
+      "red_mcoga_pct",
+      "red_iga_pct"
+    ],
+    "column_labels": {
+      "imoead_mu": "IMOEA/D:mu",
+      "imoead_sigma": "IMOEA/D:sigma",
+      "mcoga_mu": "MCO-GA:mu",
+      "mcoga_sigma": "MCO-GA:sigma",
+      "iga_mu": "IGA:mu",
+      "iga_sigma": "IGA:sigma",
+      "bga_mu": "BGA:mu",
+      "bga_sigma": "BGA:sigma",
+      "bga_cv_pct": "BGA:cv(%)",
+      "red_imoead_pct": "Makespan reduction:IMOEA/D(%)",
+      "red_mcoga_pct": "Makespan reduction:MCO-GA(%)",
+      "red_iga_pct": "Makespan reduction:IGA(%)"
+    },
+    "rows": [
+      {
+        "row_index": 1,
+        "config": "6x3x1",
+        "n": 6,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 42.22,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 1.05,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 41.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 41.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 41.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 2.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 2,
+        "config": "6x3x2",
+        "n": 6,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 72.29,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 2.45,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 69.19,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 0.17,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 69.1,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 69.09,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 0.03,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 4.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 0.14,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 0.01,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 3,
+        "config": "6x3x5",
+        "n": 6,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 153.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 3.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 137.01,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 2.17,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 135.3,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 2.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 133.36,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 1.46,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.1,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 13.34,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 2.66,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 1.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x3x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 4,
+        "config": "6x6x1",
+        "n": 6,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 80.26,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 3.36,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 73.03,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 1.13,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 73.16,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 1.12,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 72.08,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 1.53,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.12,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 10.19,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 1.3,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 1.48,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 5,
+        "config": "6x6x2",
+        "n": 6,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 125.64,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 3.33,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 106.97,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 3.81,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 104.99,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 2.65,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 101.98,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 2.47,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.42,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 18.83,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 4.66,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 6,
+        "config": "6x6x5",
+        "n": 6,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 263.09,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 7.39,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 225.48,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 4.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 216.37,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 5.41,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 209.49,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 2.77,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 20.37,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 7.09,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 3.18,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x6x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 7,
+        "config": "6x10x1",
+        "n": 6,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 115.63,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 7.17,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 96.77,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 3.96,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 97.58,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 2.97,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 93.18,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 3.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 3.68,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 19.42,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 3.71,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 4.51,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 8,
+        "config": "6x10x2",
+        "n": 6,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 166.12,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 5.38,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 134.5,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 4.88,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 130.38,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 4.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 126.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 2.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 23.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 6.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 3.03,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 9,
+        "config": "6x10x5",
+        "n": 6,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 402.18,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 12.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 342.02,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 9.58,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 322.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 9.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 308.78,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 6.11,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.98,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 23.22,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 9.72,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 4.36,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "6x10x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 10,
+        "config": "10x3x1",
+        "n": 10,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 74.64,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 0.56,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 73.71,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 0.45,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 74.11,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 0.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 73.54,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 0.31,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 0.42,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 1.47,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 0.23,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 0.77,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 11,
+        "config": "10x3x2",
+        "n": 10,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 103.6,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 4.31,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 101.86,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 4.09,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 93.6,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 4.52,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 89.67,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 1.18,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 13.45,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 11.97,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 4.2,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 12,
+        "config": "10x3x5",
+        "n": 10,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 212.58,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 3.86,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 193.86,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 2.3,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 192.29,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 1.95,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 187.17,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 2.63,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 11.95,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 3.45,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.66,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x3x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 13,
+        "config": "10x6x1",
+        "n": 10,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 101.41,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 4.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 89.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 3.86,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 84.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 3.12,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 83.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 2.22,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.67,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 17.95,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 6.73,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 1.19,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 14,
+        "config": "10x6x2",
+        "n": 10,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 162.03,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 8.84,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 145.89,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 6.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 133.59,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 7.06,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 129.93,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 3.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.64,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 19.81,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 10.94,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.74,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 15,
+        "config": "10x6x5",
+        "n": 10,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 417.69,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 12.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 354.73,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 9.54,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 335.85,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 8.67,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 319.49,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 4.69,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.47,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 23.51,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 9.93,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 4.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x6x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 16,
+        "config": "10x10x1",
+        "n": 10,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 172.82,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 8.49,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 146.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 5.6,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 137.16,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 5.75,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 133.51,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 5.55,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 4.16,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 22.75,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 8.82,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.66,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 17,
+        "config": "10x10x2",
+        "n": 10,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 263.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 8.37,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 226.5,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 10.04,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 199.16,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 4.74,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 197.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 7.54,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 3.82,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 25.13,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 12.93,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 0.98,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 18,
+        "config": "10x10x5",
+        "n": 10,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 616.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 14.54,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 569.5,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 16.57,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 506.97,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 17.82,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 473.82,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 15.38,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 3.25,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 23.12,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 16.8,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 6.54,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "10x10x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 19,
+        "config": "15x3x1",
+        "n": 15,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 89.33,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 1.08,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 88.9,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 1.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 87.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 0.21,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 87.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 0.38,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 0.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 2.25,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 1.78,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 0.13,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 20,
+        "config": "15x3x2",
+        "n": 15,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 130.27,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 5.23,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 121.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 6.6,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 114.68,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 3.48,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 110.65,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 3.46,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 3.13,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 15.06,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 9.08,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 3.51,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 21,
+        "config": "15x3x5",
+        "n": 15,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 331.37,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 7.85,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 305.56,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 7.8,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 302.14,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 5.35,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 292.78,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 4.27,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.46,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 11.65,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 4.18,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 3.1,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x3x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 22,
+        "config": "15x6x1",
+        "n": 15,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 161.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 8.86,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 140.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 6.09,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 134.39,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 7.16,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 130.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 5.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 4.07,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 18.96,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 7.11,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.75,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 23,
+        "config": "15x6x2",
+        "n": 15,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 237.29,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 8.84,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 219.94,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 4.13,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 200.22,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 5.59,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 194.39,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 4.73,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.44,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 18.08,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 11.62,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 2.91,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 24,
+        "config": "15x6x5",
+        "n": 15,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 587.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 10.24,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 523.88,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 7.8,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 488.58,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 13.92,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 462.94,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 10.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.22,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 21.19,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 11.63,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 5.25,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x6x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 25,
+        "config": "15x10x1",
+        "n": 15,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "imoead_mu": {
+            "value": 249.58,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 10.34,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 210.92,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 8.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 190.31,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 7.92,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 182.49,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 5.91,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 3.24,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 26.88,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 13.48,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 4.11,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x1",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 26,
+        "config": "15x10x2",
+        "n": 15,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "imoead_mu": {
+            "value": 407.27,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 14.0,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 353.77,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 15.43,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 318.78,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 6.17,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 308.24,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 4.56,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 1.48,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 24.32,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 12.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 3.31,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x2",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 27,
+        "config": "15x10x5",
+        "n": 15,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_mu": {
+            "value": 918.87,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "IMOEA/D:mu"
+            }
+          },
+          "imoead_sigma": {
+            "value": 26.9,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "IMOEA/D:sigma"
+            }
+          },
+          "mcoga_mu": {
+            "value": 874.06,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "MCO-GA:mu"
+            }
+          },
+          "mcoga_sigma": {
+            "value": 21.28,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "MCO-GA:sigma"
+            }
+          },
+          "iga_mu": {
+            "value": 788.4,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "IGA:mu"
+            }
+          },
+          "iga_sigma": {
+            "value": 24.34,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "IGA:sigma"
+            }
+          },
+          "bga_mu": {
+            "value": 719.36,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "BGA:mu"
+            }
+          },
+          "bga_sigma": {
+            "value": 20.9,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "BGA:sigma"
+            }
+          },
+          "bga_cv_pct": {
+            "value": 2.91,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "BGA:cv(%)"
+            }
+          },
+          "red_imoead_pct": {
+            "value": 21.71,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "Makespan reduction:IMOEA/D(%)"
+            }
+          },
+          "red_mcoga_pct": {
+            "value": 17.7,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "Makespan reduction:MCO-GA(%)"
+            }
+          },
+          "red_iga_pct": {
+            "value": 8.76,
+            "provenance": {
+              "pdf_page": 12,
+              "journal_page": 344,
+              "table": "Table 6",
+              "row": "15x10x5",
+              "col": "Makespan reduction:IGA(%)"
+            }
+          }
+        }
+      }
+    ],
+    "printed_average_row": {
+      "row_label": "Average",
+      "cells": {
+        "imoead_mu": {
+          "value": 246.61,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "IMOEA/D:mu"
+          }
+        },
+        "imoead_sigma": {
+          "value": 7.62,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "IMOEA/D:sigma"
+          }
+        },
+        "mcoga_mu": {
+          "value": 221.0,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "MCO-GA:mu"
+          }
+        },
+        "mcoga_sigma": {
+          "value": 6.23,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "MCO-GA:sigma"
+          }
+        },
+        "iga_mu": {
+          "value": 206.39,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "IGA:mu"
+          }
+        },
+        "iga_sigma": {
+          "value": 5.81,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "IGA:sigma"
+          }
+        },
+        "bga_mu": {
+          "value": 197.47,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "BGA:mu"
+          }
+        },
+        "bga_sigma": {
+          "value": 4.57,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "BGA:sigma"
+          }
+        },
+        "bga_cv_pct": {
+          "value": 2.13,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "BGA:cv(%)"
+          }
+        },
+        "red_imoead_pct": {
+          "value": 16.88,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "Makespan reduction:IMOEA/D(%)"
+          }
+        },
+        "red_mcoga_pct": {
+          "value": 7.65,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "Makespan reduction:MCO-GA(%)"
+          }
+        },
+        "red_iga_pct": {
+          "value": 3.01,
+          "provenance": {
+            "pdf_page": 12,
+            "journal_page": 344,
+            "table": "Table 6",
+            "row": "Average",
+            "col": "Makespan reduction:IGA(%)"
+          }
+        }
+      }
+    }
+  },
+  "table_7": {
+    "table_id": "Table 7",
+    "title": "The p-value of the paired t-test on the compared algorithms.",
+    "pdf_page": 13,
+    "journal_page": 345,
+    "columns": [
+      "imoead_vs_bga",
+      "mcoga_vs_bga",
+      "iga_vs_bga"
+    ],
+    "column_labels": {
+      "imoead_vs_bga": "(IMOEA/D, BGA)",
+      "mcoga_vs_bga": "(MCO-GA, BGA)",
+      "iga_vs_bga": "(IGA, BGA)"
+    },
+    "blank_cell_note": "Row 6x3x1 cells (MCO-GA, BGA) and (IGA, BGA) render a minus/dash glyph (uni2212.texminus via /F11 byte 0x00) representing missing p-values due to zero variance (§5.3.4 p. 346).",
+    "rows": [
+      {
+        "row_index": 1,
+        "config": "6x3x1",
+        "n": 6,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.01",
+            "relation": "lt",
+            "value": 0.01,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x3x1",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": null,
+            "relation": "blank",
+            "value": null,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x3x1",
+              "col": "(MCO-GA, BGA)"
+            },
+            "printed_symbol_note": "PDF font /F11 (/KWNXSL+TeX_CM_Maths_Symbols) emits byte 0x00 (uni2212.texminus, visual minus/dash placeholder) with omitted <00> in ToUnicode; §5.3.4 explains missing values result from zero variance."
+          },
+          "iga_vs_bga": {
+            "raw": null,
+            "relation": "blank",
+            "value": null,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x3x1",
+              "col": "(IGA, BGA)"
+            },
+            "printed_symbol_note": "PDF font /F11 (/KWNXSL+TeX_CM_Maths_Symbols) emits byte 0x00 (uni2212.texminus, visual minus/dash placeholder) with omitted <00> in ToUnicode; §5.3.4 explains missing values result from zero variance."
+          }
+        }
+      },
+      {
+        "row_index": 2,
+        "config": "10x3x1",
+        "n": 10,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x3x1",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "0.146",
+            "relation": "eq",
+            "value": 0.146,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x3x1",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "0.134",
+            "relation": "eq",
+            "value": 0.134,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x3x1",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 3,
+        "config": "15x3x1",
+        "n": 15,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x3x1",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.05",
+            "relation": "lt",
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x3x1",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "0.391",
+            "relation": "eq",
+            "value": 0.391,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x3x1",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 4,
+        "config": "6x6x2",
+        "n": 6,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x6x2",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.01",
+            "relation": "lt",
+            "value": 0.01,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x6x2",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.05",
+            "relation": "lt",
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x6x2",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 5,
+        "config": "10x6x2",
+        "n": 10,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x6x2",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x6x2",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.05",
+            "relation": "lt",
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x6x2",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 6,
+        "config": "15x6x2",
+        "n": 15,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x6x2",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x6x2",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.05",
+            "relation": "lt",
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x6x2",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 7,
+        "config": "6x10x5",
+        "n": 6,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x10x5",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x10x5",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.05",
+            "relation": "lt",
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "6x10x5",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 8,
+        "config": "10x10x5",
+        "n": 10,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x10x5",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x10x5",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.01",
+            "relation": "lt",
+            "value": 0.01,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "10x10x5",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 9,
+        "config": "15x10x5",
+        "n": 15,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "imoead_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x10x5",
+              "col": "(IMOEA/D, BGA)"
+            }
+          },
+          "mcoga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x10x5",
+              "col": "(MCO-GA, BGA)"
+            }
+          },
+          "iga_vs_bga": {
+            "raw": "< 0.001",
+            "relation": "lt",
+            "value": 0.001,
+            "provenance": {
+              "pdf_page": 13,
+              "journal_page": 345,
+              "table": "Table 7",
+              "row": "15x10x5",
+              "col": "(IGA, BGA)"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "table_8": {
+    "table_id": "Table 8",
+    "title": "Comparison experiment on batching capacity and type.",
+    "pdf_page": 14,
+    "journal_page": 346,
+    "unit": "minutes (mu, sigma)",
+    "columns": [
+      "c6_mu",
+      "c6_sigma",
+      "c12_mu",
+      "c12_sigma",
+      "c24_mu",
+      "c24_sigma",
+      "circle_mu",
+      "circle_sigma"
+    ],
+    "column_labels": {
+      "c6_mu": "c=6:mu",
+      "c6_sigma": "c=6:sigma",
+      "c12_mu": "c=12:mu",
+      "c12_sigma": "c=12:sigma",
+      "c24_mu": "c=24:mu",
+      "c24_sigma": "c=24:sigma",
+      "circle_mu": "circle layout:mu",
+      "circle_sigma": "circle layout:sigma"
+    },
+    "rows": [
+      {
+        "row_index": 1,
+        "config": "6x3x1",
+        "n": 6,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 81.3,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 41.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 47.51,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 0.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 41.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 2,
+        "config": "6x3x2",
+        "n": 6,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 97.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.93,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 69.09,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 0.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 81.33,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 0.52,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 69.07,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 0.05,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 3,
+        "config": "6x3x5",
+        "n": 6,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 133.62,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 2.28,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 133.36,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 1.46,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 156.9,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 2.2,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 134.02,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 2.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x3x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 4,
+        "config": "6x6x1",
+        "n": 6,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 82.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 72.08,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 1.53,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 78.51,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 0.4,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 71.31,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 1.17,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 5,
+        "config": "6x6x2",
+        "n": 6,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 103.06,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 2.73,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 101.98,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 2.47,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 107.61,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 3.11,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 101.92,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 1.72,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 6,
+        "config": "6x6x5",
+        "n": 6,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 188.82,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 3.41,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 209.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 2.77,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 249.8,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 8.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 207.4,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 3.81,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x6x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 7,
+        "config": "6x10x1",
+        "n": 6,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 106.39,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 3.64,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 93.18,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 3.43,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 98.83,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 1.53,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 92.09,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 2.47,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 8,
+        "config": "6x10x2",
+        "n": 6,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 133.39,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 3.01,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 126.43,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 2.89,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 148.13,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 4.06,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 127.37,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 1.71,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 9,
+        "config": "6x10x5",
+        "n": 6,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 309.28,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 6.24,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 308.78,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 6.11,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 328.06,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 3.38,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 304.75,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 7.7,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "6x10x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 10,
+        "config": "10x3x1",
+        "n": 10,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 132.9,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.0,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 73.54,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 0.31,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 44.12,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 0.41,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 72.58,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 0.27,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 11,
+        "config": "10x3x2",
+        "n": 10,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 142.46,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.67,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 89.67,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 1.18,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 94.06,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 2.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 90.12,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 3.69,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 12,
+        "config": "10x3x5",
+        "n": 10,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 198.31,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 4.68,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 187.17,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 2.63,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 196.72,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 8.84,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 188.28,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 2.92,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x3x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 13,
+        "config": "10x6x1",
+        "n": 10,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 121.72,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.4,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 83.21,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 2.22,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 77.92,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 2.56,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 83.07,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 0.87,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 14,
+        "config": "10x6x2",
+        "n": 10,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 146.55,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 3.64,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 129.93,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 3.43,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 135.14,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 3.63,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 130.37,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 4.05,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 15,
+        "config": "10x6x5",
+        "n": 10,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 307.24,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 5.24,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 319.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 4.69,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 362.64,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 10.45,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 316.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 12.41,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x6x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 16,
+        "config": "10x10x1",
+        "n": 10,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 172.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 5.63,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 133.51,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 5.55,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 134.68,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 6.44,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 131.24,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 3.3,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 17,
+        "config": "10x10x2",
+        "n": 10,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 217.04,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 5.69,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 197.21,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 7.54,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 201.07,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 7.64,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 195.45,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 6.44,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 18,
+        "config": "10x10x5",
+        "n": 10,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 467.35,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 11.59,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 473.82,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 15.38,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 551.75,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 16.76,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 474.5,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 9.16,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "10x10x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 19,
+        "config": "15x3x1",
+        "n": 15,
+        "m": 3,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 163.04,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 0.13,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 87.32,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 0.38,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 58.9,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 0.84,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 87.28,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 0.17,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 20,
+        "config": "15x3x2",
+        "n": 15,
+        "m": 3,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 167.87,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 5.14,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 110.65,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 3.46,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 106.8,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 3.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 112.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 3.13,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 21,
+        "config": "15x3x5",
+        "n": 15,
+        "m": 3,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 292.77,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 3.22,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 292.78,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 4.27,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 299.51,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 5.84,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 293.15,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 4.59,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x3x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 22,
+        "config": "15x6x1",
+        "n": 15,
+        "m": 6,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 179.32,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 2.65,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 130.7,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 5.32,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 127.85,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 5.62,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 131.54,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 4.98,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 23,
+        "config": "15x6x2",
+        "n": 15,
+        "m": 6,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 215.64,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 6.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 194.39,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 4.73,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 192.32,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 4.03,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 191.44,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 5.25,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 24,
+        "config": "15x6x5",
+        "n": 15,
+        "m": 6,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 463.56,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 5.43,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 462.94,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 10.28,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 479.35,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 10.29,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 458.73,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 6.51,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x6x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 25,
+        "config": "15x10x1",
+        "n": 15,
+        "m": 10,
+        "L": 1,
+        "cells": {
+          "c6_mu": {
+            "value": 210.45,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 7.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 182.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 5.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 190.97,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 9.65,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 181.3,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 4.97,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x1",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 26,
+        "config": "15x10x2",
+        "n": 15,
+        "m": 10,
+        "L": 2,
+        "cells": {
+          "c6_mu": {
+            "value": 331.02,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 8.25,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 308.24,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 4.56,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 304.02,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 9.96,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 301.42,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 6.13,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x2",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      },
+      {
+        "row_index": 27,
+        "config": "15x10x5",
+        "n": 15,
+        "m": 10,
+        "L": 5,
+        "cells": {
+          "c6_mu": {
+            "value": 709.49,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=6:mu"
+            }
+          },
+          "c6_sigma": {
+            "value": 9.91,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=6:sigma"
+            }
+          },
+          "c12_mu": {
+            "value": 719.36,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=12:mu"
+            }
+          },
+          "c12_sigma": {
+            "value": 20.9,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=12:sigma"
+            }
+          },
+          "c24_mu": {
+            "value": 793.57,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=24:mu"
+            }
+          },
+          "c24_sigma": {
+            "value": 16.34,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "c=24:sigma"
+            }
+          },
+          "circle_mu": {
+            "value": 718.25,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "circle layout:mu"
+            }
+          },
+          "circle_sigma": {
+            "value": 14.71,
+            "provenance": {
+              "pdf_page": 14,
+              "journal_page": 346,
+              "table": "Table 8",
+              "row": "15x10x5",
+              "col": "circle layout:sigma"
+            }
+          }
+        }
+      }
+    ],
+    "printed_average_row": {
+      "row_label": "Average",
+      "cells": {
+        "c6_mu": {
+          "value": 217.61,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=6:mu"
+          }
+        },
+        "c6_sigma": {
+          "value": 4.05,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=6:sigma"
+          }
+        },
+        "c12_mu": {
+          "value": 197.47,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=12:mu"
+          }
+        },
+        "c12_sigma": {
+          "value": 4.57,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=12:sigma"
+          }
+        },
+        "c24_mu": {
+          "value": 209.19,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=24:mu"
+          }
+        },
+        "c24_sigma": {
+          "value": 5.48,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "c=24:sigma"
+          }
+        },
+        "circle_mu": {
+          "value": 196.52,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "circle layout:mu"
+          }
+        },
+        "circle_sigma": {
+          "value": 4.26,
+          "provenance": {
+            "pdf_page": 14,
+            "journal_page": 346,
+            "table": "Table 8",
+            "row": "Average",
+            "col": "circle layout:sigma"
+          }
+        }
+      }
+    }
+  },
+  "section_5_3_4_prose": {
+    "pdf_page": 14,
+    "journal_page": 346,
+    "reported_averages": {
+      "imoead_mu": {
+        "value": 246.26,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "average_objective.imoead_mu"
+        }
+      },
+      "mcoga_mu": {
+        "value": 220.65,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "average_objective.mcoga_mu"
+        }
+      },
+      "iga_mu": {
+        "value": 206.04,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "average_objective.iga_mu"
+        }
+      },
+      "bga_mu": {
+        "value": 197.12,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "average_objective.bga_mu"
+        }
+      }
+    },
+    "reported_reductions_pct": {
+      "vs_imoead": {
+        "value": 16.88,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "makespan_reduction_pct.vs_imoead"
+        }
+      },
+      "vs_mcoga": {
+        "value": 7.65,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "makespan_reduction_pct.vs_mcoga"
+        }
+      },
+      "vs_iga": {
+        "value": 3.01,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "makespan_reduction_pct.vs_iga"
+        }
+      },
+      "overall": {
+        "value": 9.18,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "makespan_reduction_pct.overall"
+        }
+      }
+    },
+    "reported_bga_avg_cv_pct": {
+      "value": 2.13,
+      "provenance": {
+        "pdf_page": 14,
+        "journal_page": 346,
+        "section": "5.3.4",
+        "field": "bga_average_cv_pct"
+      }
+    },
+    "reported_iterations": {
+      "imoead": {
+        "value": 200,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "iterations.IMOEA/D"
+        }
+      },
+      "mcoga": {
+        "value": 200,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "iterations.MCO-GA"
+        }
+      },
+      "iga": {
+        "value": 100,
+        "provenance": {
+          "pdf_page": 14,
+          "journal_page": 346,
+          "section": "5.3.4",
+          "field": "iterations.IGA"
+        }
+      },
+      "bga": {
+        "value": 100,
+        "provenance": {
+          "pdf_page": 11,
+          "journal_page": 343,
+          "section": "5.2",
+          "field": "iterations.BGA(A)"
+        }
+      }
+    }
+  },
+  "self_consistency_audit": {
+    "policy": "record_facts_only_never_modify_printed_paper_values",
+    "table_6_column_means_vs_printed_average": {
+      "imoead_mu": {
+        "recomputed_mean": 246.60963,
+        "recomputed_round2": 246.61,
+        "printed_average": 246.61,
+        "printed_minus_recomputed": 0.00037,
+        "matches_within_0_01": true
+      },
+      "imoead_sigma": {
+        "recomputed_mean": 7.623333,
+        "recomputed_round2": 7.62,
+        "printed_average": 7.62,
+        "printed_minus_recomputed": -0.003333,
+        "matches_within_0_01": true
+      },
+      "mcoga_mu": {
+        "recomputed_mean": 221.003333,
+        "recomputed_round2": 221.0,
+        "printed_average": 221.0,
+        "printed_minus_recomputed": -0.003333,
+        "matches_within_0_01": true
+      },
+      "mcoga_sigma": {
+        "recomputed_mean": 6.224444,
+        "recomputed_round2": 6.22,
+        "printed_average": 6.23,
+        "printed_minus_recomputed": 0.005556,
+        "matches_within_0_01": true
+      },
+      "iga_mu": {
+        "recomputed_mean": 206.393333,
+        "recomputed_round2": 206.39,
+        "printed_average": 206.39,
+        "printed_minus_recomputed": -0.003333,
+        "matches_within_0_01": true
+      },
+      "iga_sigma": {
+        "recomputed_mean": 5.807778,
+        "recomputed_round2": 5.81,
+        "printed_average": 5.81,
+        "printed_minus_recomputed": 0.002222,
+        "matches_within_0_01": true
+      },
+      "bga_mu": {
+        "recomputed_mean": 197.474444,
+        "recomputed_round2": 197.47,
+        "printed_average": 197.47,
+        "printed_minus_recomputed": -0.004444,
+        "matches_within_0_01": true
+      },
+      "bga_sigma": {
+        "recomputed_mean": 4.571481,
+        "recomputed_round2": 4.57,
+        "printed_average": 4.57,
+        "printed_minus_recomputed": -0.001481,
+        "matches_within_0_01": true
+      },
+      "bga_cv_pct": {
+        "recomputed_mean": 2.128889,
+        "recomputed_round2": 2.13,
+        "printed_average": 2.13,
+        "printed_minus_recomputed": 0.001111,
+        "matches_within_0_01": true
+      },
+      "red_imoead_pct": {
+        "recomputed_mean": 16.882222,
+        "recomputed_round2": 16.88,
+        "printed_average": 16.88,
+        "printed_minus_recomputed": -0.002222,
+        "matches_within_0_01": true
+      },
+      "red_mcoga_pct": {
+        "recomputed_mean": 7.649259,
+        "recomputed_round2": 7.65,
+        "printed_average": 7.65,
+        "printed_minus_recomputed": 0.000741,
+        "matches_within_0_01": true
+      },
+      "red_iga_pct": {
+        "recomputed_mean": 3.011481,
+        "recomputed_round2": 3.01,
+        "printed_average": 3.01,
+        "printed_minus_recomputed": -0.001481,
+        "matches_within_0_01": true
+      }
+    },
+    "design_6_3_item1_table6_vs_section_5_3_4_prose": {
+      "by_algorithm": {
+        "imoead_mu": {
+          "recomputed_27_rows": 246.6096,
+          "table_6_printed_average": 246.61,
+          "section_5_3_4_prose": 246.26,
+          "table_6_minus_prose": 0.35,
+          "recomputed_minus_prose": 0.3496
+        },
+        "mcoga_mu": {
+          "recomputed_27_rows": 221.0033,
+          "table_6_printed_average": 221.0,
+          "section_5_3_4_prose": 220.65,
+          "table_6_minus_prose": 0.35,
+          "recomputed_minus_prose": 0.3533
+        },
+        "iga_mu": {
+          "recomputed_27_rows": 206.3933,
+          "table_6_printed_average": 206.39,
+          "section_5_3_4_prose": 206.04,
+          "table_6_minus_prose": 0.35,
+          "recomputed_minus_prose": 0.3533
+        },
+        "bga_mu": {
+          "recomputed_27_rows": 197.4744,
+          "table_6_printed_average": 197.47,
+          "section_5_3_4_prose": 197.12,
+          "table_6_minus_prose": 0.35,
+          "recomputed_minus_prose": 0.3544
+        }
+      },
+      "all_four_printed_diffs_equal_0_35": true,
+      "table_6_bottom_matches_27_rows": true
+    },
+    "design_6_3_item3_9_18_pct_claim": {
+      "reported_overall_pct": 9.18,
+      "reported_pairwise_pct": [
+        16.88,
+        7.65,
+        3.01
+      ],
+      "unweighted_mean_of_reported_pairwise_pct": 9.18,
+      "unweighted_mean_of_recomputed_27_rows_pct": 9.180987,
+      "matches_unweighted_mean_of_three_baselines": true,
+      "strongest_baseline_name": "IGA",
+      "strongest_baseline_reduction_pct": 3.01
+    },
+    "table_6_row_derived_columns_check": {
+      "max_abs_cv_diff_pct": 0.0067,
+      "max_abs_reduction_diff_pct": 0.0049,
+      "anomalies_exceeding_0_015": []
+    },
+    "table_6_bga_vs_table_8_c12_cross_check": {
+      "all_27_rows_mu_sigma_identical": true,
+      "average_row_identical": true,
+      "mismatch_count": 0
+    },
+    "table_8_column_means_vs_printed_average": {
+      "c6_mu": {
+        "recomputed_mean": 217.61037,
+        "recomputed_round2": 217.61,
+        "printed_average": 217.61,
+        "printed_minus_recomputed": -0.00037,
+        "matches_within_0_01": true
+      },
+      "c6_sigma": {
+        "recomputed_mean": 4.05037,
+        "recomputed_round2": 4.05,
+        "printed_average": 4.05,
+        "printed_minus_recomputed": -0.00037,
+        "matches_within_0_01": true
+      },
+      "c12_mu": {
+        "recomputed_mean": 197.474444,
+        "recomputed_round2": 197.47,
+        "printed_average": 197.47,
+        "printed_minus_recomputed": -0.004444,
+        "matches_within_0_01": true
+      },
+      "c12_sigma": {
+        "recomputed_mean": 4.571481,
+        "recomputed_round2": 4.57,
+        "printed_average": 4.57,
+        "printed_minus_recomputed": -0.001481,
+        "matches_within_0_01": true
+      },
+      "c24_mu": {
+        "recomputed_mean": 209.187778,
+        "recomputed_round2": 209.19,
+        "printed_average": 209.19,
+        "printed_minus_recomputed": 0.002222,
+        "matches_within_0_01": true
+      },
+      "c24_sigma": {
+        "recomputed_mean": 5.484444,
+        "recomputed_round2": 5.48,
+        "printed_average": 5.48,
+        "printed_minus_recomputed": -0.004444,
+        "matches_within_0_01": true
+      },
+      "circle_mu": {
+        "recomputed_mean": 196.524815,
+        "recomputed_round2": 196.52,
+        "printed_average": 196.52,
+        "printed_minus_recomputed": -0.004815,
+        "matches_within_0_01": true
+      },
+      "circle_sigma": {
+        "recomputed_mean": 4.262593,
+        "recomputed_round2": 4.26,
+        "printed_average": 4.26,
+        "printed_minus_recomputed": -0.002593,
+        "matches_within_0_01": true
+      }
+    },
+    "design_6_4_table_8_external_diagnostics": {
+      "c24_worse_than_c12_total": 20,
+      "c24_better_than_c12_total": 7,
+      "c24_tie_c12_total": 0,
+      "total_configs": 27,
+      "overall_mean_diff_c24_minus_c12": 11.713333,
+      "overall_mean_diff_c6_minus_c12": 20.135926,
+      "overall_mean_diff_circle_minus_c12": -0.94963,
+      "by_L": {
+        "1": {
+          "count": 9,
+          "c24_worse_than_c12": 5,
+          "c24_better_than_c12": 4,
+          "c24_tie_c12": 0,
+          "c24_worse_configs": [
+            "6x3x1",
+            "6x6x1",
+            "6x10x1",
+            "10x10x1",
+            "15x10x1"
+          ],
+          "mean_diff_c24_minus_c12": -4.193333,
+          "mean_diff_c24_minus_c12_round2": -4.19,
+          "mean_diff_c6_minus_c12": 39.276667,
+          "mean_diff_c6_minus_c12_round2": 39.28,
+          "mean_diff_circle_minus_c12": -0.624444,
+          "mean_diff_circle_minus_c12_round2": -0.62
+        },
+        "2": {
+          "count": 9,
+          "c24_worse_than_c12": 6,
+          "c24_better_than_c12": 3,
+          "c24_tie_c12": 0,
+          "c24_worse_configs": [
+            "6x3x2",
+            "6x6x2",
+            "6x10x2",
+            "10x3x2",
+            "10x6x2",
+            "10x10x2"
+          ],
+          "mean_diff_c24_minus_c12": 4.765556,
+          "mean_diff_c24_minus_c12_round2": 4.77,
+          "mean_diff_c6_minus_c12": 25.214444,
+          "mean_diff_c6_minus_c12_round2": 25.21,
+          "mean_diff_circle_minus_c12": -0.882222,
+          "mean_diff_circle_minus_c12_round2": -0.88
+        },
+        "5": {
+          "count": 9,
+          "c24_worse_than_c12": 9,
+          "c24_better_than_c12": 0,
+          "c24_tie_c12": 0,
+          "c24_worse_configs": [
+            "6x3x5",
+            "6x6x5",
+            "6x10x5",
+            "10x3x5",
+            "10x6x5",
+            "10x10x5",
+            "15x3x5",
+            "15x6x5",
+            "15x10x5"
+          ],
+          "mean_diff_c24_minus_c12": 34.567778,
+          "mean_diff_c24_minus_c12_round2": 34.57,
+          "mean_diff_c6_minus_c12": -4.083333,
+          "mean_diff_c6_minus_c12_round2": -4.08,
+          "mean_diff_circle_minus_c12": -1.342222,
+          "mean_diff_circle_minus_c12_round2": -1.34
+        }
+      }
+    }
+  }
+}
