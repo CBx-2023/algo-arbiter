@@ -486,21 +486,24 @@ class Runner:
             rc = self.backend.poll(folder)
             use = self.backend.usage(folder)
             now = _now(plan)
-            cpu_hit = (
-                use.get("budget_exhausted") == "cpu"
-                or use["cpu_seconds"] >= m["budget"]["cpu_seconds"]
-            )
-            wall_hit = use["wall_seconds"] >= m["budget"]["wall_seconds"]
-            if now >= deadline:
-                kind, reason = "deadline", "killed_budget" if cpu_hit else "timeout"
-            elif cpu_hit or wall_hit:
-                kind, reason = "exit", "killed_budget"
+            cause = use.get("budget_exhausted")
+            if use.get("oom_killed") or cause == "memory":
+                reason, exhausted = "oom", "mem_mib"
+            elif cause == "output":
+                reason, exhausted = "killed_budget", "output_bytes"
+            elif cause == "cpu" or use["cpu_seconds"] >= m["budget"]["cpu_seconds"]:
+                reason, exhausted = "killed_budget", "cpu_seconds"
+            elif now >= deadline:
+                reason, exhausted = "timeout", "wall_seconds"
+            elif use["wall_seconds"] >= m["budget"]["wall_seconds"]:
+                reason, exhausted = "killed_budget", "wall_seconds"
             elif rc is not None:
-                kind, reason = "exit", "completed" if rc == 0 else "crashed"
+                reason, exhausted = ("completed" if rc == 0 else "crashed"), None
             else:
                 observe("live_capture", now)
                 time.sleep(min(0.015, max(0, (deadline - _now(plan)) / 1000)))
                 continue
+            kind = "deadline" if now >= deadline else "exit"
             # A live capture and exit observation can share a millisecond; establish strict order.
             if events and kind == "exit" and now <= events[-1]["captured_at_ms"]:
                 time.sleep(0.001)
@@ -512,11 +515,6 @@ class Runner:
                 original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
                 if deadline <= original_q <= now:
                     now = original_q
-            exhausted = (
-                "cpu_seconds"
-                if cpu_hit
-                else ("wall_seconds" if wall_hit or kind == "deadline" else None)
-            )
             request = dict(
                 **ident,
                 kind=kind,
@@ -529,7 +527,7 @@ class Runner:
             self._publish([("close-requests", request, key)])
         frozen_record = self._one("freeze-confirmations", rid, n)
         if frozen_record is None:
-            if request["reason"] == "killed_budget":
+            if request["reason"] in ("killed_budget", "oom"):
                 self.backend.kill(folder)
             elif request["kind"] == "deadline":
                 self.backend.pause(folder)
@@ -554,7 +552,7 @@ class Runner:
         confirmed = frozen_record["confirmed_ms"]
         if not self.backend.confirm_paused(folder):
             raise BackendError("frozen output is no longer stable")
-        if request["reason"] != "killed_budget":
+        if request["reason"] not in ("killed_budget", "oom"):
             observe("snapshot", confirmed)
         trigger = {
             k: request[k]
