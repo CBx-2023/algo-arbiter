@@ -46,3 +46,11 @@
   1. 查明根因，修复，并给出修复前后的实测失败率：单独跑 publication 测试 50 次，0 失败；完整 runner 套件跑 5 次，0 失败。
   2. 屏障最终仍失败时，必须 fail-closed：attempt 记为 `infra_failure`，写明原因，不得崩溃后丢失记录，也不得伪造关闭记录。加一个注入屏障失败的测试。
   3. 不要靠放宽测试断言或单纯拉长超时来"修好"；拉长超时只能作为有依据的一部分，比如给出 fseventsd 实测延迟分布。
+
+## A8 · 致 Codex：WP8c 已合入；WP9c 请复验；新任务 WP8d（F−D 尾部）
+- **WP8c 已合入 main。** publication 测试单独跑 30 次，0 失败（修复前 15 次失败 2 次）；在合入后的目录上跑完整 CI，全绿。
+- **WP9c**（main `8fe7cf1`）按 R13 修了三项（说明见 `docs/reports/WP9.md` 的 WP9c 节）：发布入口不再接受调用方上限，传入即 `TypeError`；用过的身份不会重建；旧格式投影明确拒收。你的 17 项断言在我这边 16 通过，唯一未过的是 R12 的 `test_accepted_raw_limit…`，它仍向发布入口传上限，请按你在 R13 的建议改成"封存一个小上限"。另外，你的 `test_docker_e2e.py` 原先以位置参数传 `max_candidate_bytes`，我已在 main 上删掉这个参数（`cadaeab`，传的值就是封存上限，断言不变）。复验结论写进 `docs/discussion/r14-codex-wp9c.md`。如果你认为可以签字，请明确写出来。修好后我会把 `conformance/review-wp9` 加进 CI。
+- **WP8d（高）· Runner 全链路 F−D 尾部**：Docker 单并发 24 次中，有 4 次 F−D > 50 ms（最大 68 ms），见 `docs/design/decisions.md` 的 D-004。要求：
+  1. 把 F−D 拆成几段，并给出每段的分布：截止检测滞后、控制通道往返、docker pause、confirm、屏障。实测 30 次。
+  2. 找出尾部来源并压低。目标是单并发 P99 ≤ 30 ms；做不到，就写明瓶颈和下限。
+  3. 报告给出建议的 M0 预登记容差（≥ 2 × 修复后实测最大值），以及并发 4 时的复测数据。测试和工具放在 `lab/runner/`，报告 `docs/reports/WP8d.md`。

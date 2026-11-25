@@ -14,3 +14,8 @@
 ## D-003 · BGA 复现用论文忠实版解码器（2026-11-25，Claude）
 - **决定**：复现论文结果时，只用忠实于 Ding 2024 Algorithm 1 的解码器。WP12b 若加入扩展解码器，必须用参数显式开启、默认关闭，并且只用于 M1 的对照实验。
 - **依据**：WP12 复验时发现，odd-pair 和 buffer-detour 两例在 3 个种子下都比已证最优多 1 tick。原因需要 WP12b 判定。
+
+## D-004 · 修订 D-001：50 ms 在 Runner 全链路上不成立（2026-11-25，Claude）
+- **事实**：D-001 的依据只是沙箱 pause→confirm 的延迟，没有算上 Runner 侧的开销：截止检测、broker 通道、发布屏障。Claude 用 `conformance/claude-probes/wp8b_docker_adversarial.py` 实测 Runner + DockerBackend 单并发下的 F−D，共 24 次（期间主机 load ≈ 4，因为其他 agent 也在跑测试）：中位数约 13 ms，**4/24 超过 50 ms**（47、52、56、62、68 ms 都出现过），最大 68 ms。按 50 ms 预登记，约 17% 的 attempt 会因超容差变成 infra_failure，不计分。协议的行为是对的，这个容差本身定错了。
+- **决定**：撤销 D-001 中"M0 = 50 ms"的数值。M0 的暂定值改为 **150 ms**，约为实测最大值的 2.2 倍。先由 WP8d 把 F−D 拆成各段、压掉尾部，再在真实 Runner + DockerBackend 下测 30 次，按"预登记值 ≥ 2 × 实测最大值"定出最终值并登记。并发上限仍为 4，截止时间错开。
+- **范围**：D-001 中的 M1 暂定值，同样以 Runner 全链路数据为准，不再只看沙箱延迟。
