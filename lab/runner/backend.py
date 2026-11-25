@@ -12,6 +12,7 @@ from functools import lru_cache
 import importlib.util
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -161,6 +162,9 @@ def _supervise(folder: Path):
     try:
         _save(ctl, "state.json", dict(phase="starting", **owner))
         deadline_ms = int(request["env"].get("LAB_DEADLINE_MS", "0"))
+        cpu_limit = float(request["env"].get("LAB_CPU_SECONDS", "inf"))
+        if math.isnan(cpu_limit) or cpu_limit <= 0:
+            raise BackendError("local CPU limit must be positive")
         epoch_ms = time.time_ns() // 1_000_000
         if deadline_ms and epoch_ms >= deadline_ms:
             raise BackendError("attempt deadline elapsed before launch")
@@ -202,10 +206,14 @@ def _supervise(folder: Path):
             facts.update(cpu_seconds=max(facts["cpu_seconds"], live_inclusive, sum(cpu_by_identity.values())),
                          wall_seconds=tick-started,
                          peak_rss_bytes=max(facts["peak_rss_bytes"], rss))
-            if tick - previous_save >= .025:
-                _save(ctl, "usage.json", facts, durable=False)
+            cpu_hit = facts["cpu_seconds"] >= cpu_limit
+            first_cpu_hit = cpu_hit and "budget_exhausted" not in facts
+            if cpu_hit:
+                facts["budget_exhausted"] = "cpu"
+            if first_cpu_hit or tick - previous_save >= .025:
+                _save(ctl, "usage.json", facts, durable=first_cpu_hit)
                 previous_save = tick
-            if (ctl / "kill").exists() or tick >= deadline + 30:
+            if cpu_hit or (ctl / "kill").exists() or tick >= deadline + 30:
                 _signal_owned_group(child.pid, signal.SIGKILL)
             elif (ctl / "pause").exists() or tick >= deadline:
                 if not sent_stop:
@@ -236,6 +244,8 @@ def _supervise(folder: Path):
         # lifetimes also include observed orphaned descendants. Never add both totals.
         facts["cpu_seconds"] = max(facts["cpu_seconds"], ru.ru_utime + ru.ru_stime)
         facts["wall_seconds"] = time.monotonic() - started
+        if facts["cpu_seconds"] >= cpu_limit:
+            facts["budget_exhausted"] = "cpu"
         rss_bytes = ru.ru_maxrss if sys.platform == "darwin" else ru.ru_maxrss * 1024
         facts["peak_rss_bytes"] = max(facts["peak_rss_bytes"], rss_bytes)
         _save(ctl, "usage.json", facts)

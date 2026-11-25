@@ -152,6 +152,25 @@ backend.LocalProcessBackend().launch(folder,json.loads(sys.argv[2]),json.loads(s
         until(lambda:self.b.usage(self.d)["cpu_seconds"]>=.075)
         self.assertIsNone(self.b.poll(self.d))
 
+    def test_orphaned_attempt_enforces_cpu_budget_and_records_reason(self):
+        env = {**self.env, "LAB_CPU_SECONDS": "1"}
+        command = [sys.executable, "-c", "while True: pass"]
+        script = """
+import json,os,signal,sys
+from pathlib import Path
+from lab.runner.backend import LocalProcessBackend
+LocalProcessBackend().launch(Path(sys.argv[1]),json.loads(sys.argv[2]),json.loads(sys.argv[3]))
+os.kill(os.getpid(),signal.SIGKILL)
+"""
+        controller = subprocess.run(
+            [sys.executable,"-Bc",script,str(self.d),json.dumps(command),json.dumps(env)],
+            cwd=ROOT,timeout=5)
+        self.assertEqual(controller.returncode, -signal.SIGKILL)
+        until(lambda:self.b.poll(self.d) is not None,timeout=7)
+        self.assertEqual(self.b.poll(self.d), -signal.SIGKILL)
+        self.assertEqual(self.b.usage(self.d)["budget_exhausted"], "cpu")
+        self.assertGreaterEqual(self.b.usage(self.d)["cpu_seconds"],1)
+
     def test_expired_launch_never_starts_solver(self):
         with self.assertRaisesRegex(BackendError, "elapsed before launch"):
             self.b.launch(self.d,[sys.executable,"-c","open('should-not-exist','w').close()"],
