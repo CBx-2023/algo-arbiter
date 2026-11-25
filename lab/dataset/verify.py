@@ -65,6 +65,22 @@ def conforms(schema, obj, label):
         raise DatasetError(f"{label}: {problem.json_path}: {problem.message}")
 
 
+
+def _first_difference(want, got, path=""):
+    """Human-readable path of the first difference, naming catalog entries by their `name`."""
+    if isinstance(want, dict) and isinstance(got, dict):
+        for k in sorted(set(want) | set(got)):
+            if want.get(k) != got.get(k):
+                return _first_difference(want.get(k), got.get(k), f"{path}.{k}" if path else k)
+    if isinstance(want, list) and isinstance(got, list):
+        for i, (a, b) in enumerate(zip(want, got)):
+            if a != b:
+                label = a.get("name") if isinstance(a, dict) and a.get("name") else (b.get("name") if isinstance(b, dict) and b.get("name") else i)
+                return _first_difference(a, b, f"{path}[{label}]")
+        if len(want) != len(got):
+            return f"{path} (length {len(want)} vs {len(got)})"
+    return path or "<root>"
+
 def verify(release, lock_file):
     lock = parse(file_bytes(lock_file), lock_file)
     require(isinstance(lock, dict) and lock.get("schema") == "lab/dataset-lock@1",
@@ -120,8 +136,10 @@ def verify(release, lock_file):
         require(isinstance(source_name, str) and source_name != name and source_name in lock["releases"],
                 f"{name}: unknown source release {source_name!r}")
         source_catalog = document(lock["releases"][source_name]["catalog"], f"releases/{source_name}/catalog.json")
-        require(source_catalog["release"] == source_name and catalog == dict(source_catalog, release=name),
-                f"{name}: reference-only release must retain the source catalog inputs and fixtures")
+        require(source_catalog["release"] == source_name, f"{name}: source catalog is not release {source_name!r}")
+        if catalog != dict(source_catalog, release=name):
+            require(False, f"{name}: reference-only release must retain the source catalog inputs and fixtures; "
+                           f"first difference at {_first_difference(dict(source_catalog, release=name), catalog)}")
     generator = document(catalog["generator"])
     require(isinstance(generator, dict) and generator.get("schema") == "lab/hand-authored@1"
             and generator.get("revision") == source_name, f"{catalog['generator']['path']}: invalid manual source revision")

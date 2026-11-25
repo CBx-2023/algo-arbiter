@@ -9,9 +9,9 @@ run scans the graph and writes exactly the notes that are missing there. So a cr
 ledger record heals on the next run, and projecting the same L0 into a different or restored-empty graph rebuilds
 all notes. `note-published` is an audit log keyed by (graph identity, note key). A note already in the graph whose
 identity fields differ from the outbox, or a key present more than once, is reported as a ProjectionError instead
-of being silently trusted. One writer per L0 at a time (fcntl lock in L0); use one L0 per target graph.
+of being silently trusted. One writer per target graph at a time (flock on the graph directory), then per L0.
 """
-import fcntl, hashlib, importlib.util, json
+import fcntl, hashlib, importlib.util, json, os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -40,22 +40,36 @@ def note_data(note):
 
 
 def graph_identity(store):
-    """Stable identity of one graph instance: its resolved root plus its project creation record. A graph re-created
-    (or restored empty) at the same path gets a new identity."""
+    """Identity of one graph instance, without writing anything into the graph: its resolved root, its project record,
+    and the identity of its facts directory (inode + creation time at sub-second resolution), which `init` creates
+    once and sapper never replaces (project.json itself is atomically replaced on every write, so it cannot serve). A graph re-created
+    at the same path, even within the same second, gets a new identity; a graph restored by copying files is a new
+    physical instance and is re-logged in full (the scan, not this id, decides what is missing). Earlier drafts used
+    only the project's created_at, which has one-second resolution and collided."""
     proj = json.loads(Path(store.project_file).read_text())
-    basis = json.dumps({"root": str(Path(store.root).resolve()), "created_at": proj.get("created_at"),
-                        "origin": proj.get("origin")}, sort_keys=True)
+    st = os.stat(Path(store.facts_dir), follow_symlinks=False)     # created once by `init`, never replaced
+    born = getattr(st, "st_birthtime", None)
+    born_ns = int(born * 1_000_000_000) if born is not None else st.st_ctime_ns
+    basis = json.dumps({"root": str(Path(store.root).resolve()), "created_at": proj.get("created_at"), "origin": proj.get("origin"),
+                        "inode": st.st_ino, "born_ns": born_ns}, sort_keys=True)
     return "graph-" + hashlib.sha256(basis.encode()).hexdigest()[:16]
 
 
 @contextmanager
-def _single_writer(l0_root: Path):
-    with open(Path(l0_root) / "notes.lock", "a+") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+def _single_writer(l0_root: Path, graph_root: Path):
+    """Serialize projections per target graph (flock on the graph directory itself, so two L0 copies cannot race on
+    one graph), then per L0 (its note-published log). Lock order is always graph, then L0."""
+    gfd = os.open(Path(graph_root), os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(gfd, fcntl.LOCK_EX)
+        with open(Path(l0_root) / "notes.lock", "a+") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+    finally:
+        fcntl.flock(gfd, fcntl.LOCK_UN); os.close(gfd)
 
 
 def note_description(note):
@@ -63,11 +77,13 @@ def note_description(note):
 
 
 def _clean(fact, want, description):
-    """True only for an exact identity-only note: same field set, same values, same description. Anything else
-    (e.g. a restored legacy note carrying lab.status / lab.objective or a score in its description) is not clean."""
+    """True only for an exact identity-only note written by the referee projection: kind, creator, description and data
+    exactly as the projection writes them, and no title, doc or source intent. Anything else (a restored legacy note,
+    a score in any text field, a spoofed creator) is not clean. Only `id` and `created_at` are free."""
     data = fact.get("data") or {}
-    return (set(data) == set(want) and all(str(data[k]) == str(v) for k, v in want.items())
-            and fact.get("description") == description)
+    return (fact.get("kind") == "note" and fact.get("creator") == CREATOR and fact.get("description") == description
+            and fact.get("title") is None and fact.get("doc") is None and fact.get("source_intent") is None
+            and set(data) == set(want) and all(str(data[k]) == str(v) for k, v in want.items()))
 
 
 def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=None):
@@ -76,7 +92,7 @@ def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=No
     store = sap.Store(Path(store_root))
     store.require()
     written = present = 0
-    with _single_writer(l0_root):
+    with _single_writer(l0_root, store_root):
         gid = graph_identity(store)
         in_graph = {}
         for f in store.list_facts():
