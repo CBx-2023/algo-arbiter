@@ -6,6 +6,7 @@ import hmac
 import json
 from pathlib import Path
 
+from lab.dataset.verify import pinned
 from packages.scheduling.generator.core import make_ding_m0_rules
 from packages.scheduling.generator.diagnostics import job_isomorphism_hash, structural_multiset_hash
 from packages.scheduling.generator.spec import InstanceConfig, canonical_digest, canonical_jcs
@@ -47,7 +48,8 @@ def freeze_plan(plan):
     hraw = (HOLD / "holdout_spec.json").read_bytes()
     spec = json.loads(hraw)
     gen = json.loads((HOLD / "generator_spec.json").read_bytes())
-    if (build_holdout_spec_v1(GeneratorSpecV1.from_dict(gen)) != spec
+    if (canonical_digest(gen) != spec["generator_spec_digest"]
+            or build_holdout_spec_v1(GeneratorSpecV1.from_dict(gen)) != spec
             or gen["transport"]["scope"] != "per_instance"
             or spec["anti_leakage_requirements"]["screen_against_partitions"] !=
             [str((GEN / p).relative_to(ROOT)) for p in PUBLIC]):
@@ -107,18 +109,13 @@ def _public_signatures(pins):
     signatures = set()
     for folder in PUBLIC:
         base = GEN / folder
-        raw = (base / "catalog.json").read_bytes()
-        if _sha(raw) != pins[folder]:
-            raise ValueError("public comparison catalog changed")
+        raw = pinned(base, {"path": "catalog.json", "sha256": pins[folder]})
         for entry in json.loads(raw)["entries"]:
             expected = entry["instance_digest"]
             path = f"instances/{expected[7:]}.json"
-            if (entry["path"] != path or not expected.startswith("sha256:") or len(expected) != 71
-                    or any(c not in "0123456789abcdef" for c in expected[7:])):
-                raise ValueError("unexpected public instance reference")
-            data = (base / path).read_bytes()
-            if _sha(data) != expected or entry["namespace"] == "holdout":
-                raise ValueError("invalid public comparison instance")
+            data = pinned(base, {"path": entry["path"], "sha256": expected}, path)
+            if entry["namespace"] == "holdout":
+                raise ValueError("invalid namespace in public comparison catalog")
             signatures.update(_signatures(json.loads(data), entry["substream_seeds_sha256"]))
     return signatures
 
