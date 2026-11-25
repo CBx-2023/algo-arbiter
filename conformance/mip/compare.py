@@ -207,8 +207,8 @@ def compare(row):
     if not upper_bounds:
         raise ValueError("No feasible upper bound for this case")
     best_upper = min(upper_bounds)
-    if mip["lower_bound"] is not None:
-        checks["mip_lower_le_feasible_upper"] = math.isfinite(mip["lower_bound"]) and mip["lower_bound"] <= best_upper + 1e-6
+    checks["mip_lower_le_feasible_upper"] = (mip["lower_bound"] is not None and math.isfinite(mip["lower_bound"])
+                                             and mip["lower_bound"] <= best_upper + 1e-6)
     if cp["best_bound"] is not None:
         checks["cp_lower_le_feasible_upper"] = math.isfinite(cp["best_bound"]) and cp["best_bound"] <= best_upper + 1e-6
     if mip["status"] == "optimal":
