@@ -1,0 +1,571 @@
+"""Trusted attempt coordinator; solver outputs are untrusted until a referee judges them."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from functools import lru_cache
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import platform
+import re
+import subprocess
+import tempfile
+import time
+
+from jsonschema import Draft202012Validator
+
+from lab.ledger import IntegrityError, Ledger
+from .backend import Backend, BackendError, LocalProcessBackend
+from .intake import SPEC_DIR, frozen, intake
+from .publication import capture
+
+
+class RunnerError(RuntimeError):
+    pass
+
+
+@lru_cache
+def validators():
+    return frozen.load_validators(SPEC_DIR / "schemas")
+
+
+@lru_cache
+def manifest_validator():
+    schema = json.loads(
+        (Path(__file__).parent / "schemas/manifest-v1.schema.json").read_bytes()
+    )
+    return Draft202012Validator(schema)
+
+
+def _path(name):
+    path = PurePosixPath(name)
+    if (
+        not name
+        or str(path) != name
+        or path.is_absolute()
+        or not path.parts
+        or len(path.parts) > 16
+        or any(part.startswith(".") for part in path.parts)
+    ):
+        raise ValueError(f"invalid artifact relative path {name!r}")
+    return path
+
+
+def _stage(path, data, mode=0o400):
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(data)
+            f.flush()
+            os.fchmod(f.fileno(), mode)
+            os.fsync(f.fileno())
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@lru_cache
+def _boot_id():
+    linux = Path("/proc/sys/kernel/random/boot_id")
+    if linux.is_file():
+        return linux.read_text().strip()
+    if platform.system() == "Darwin":
+        return subprocess.check_output(
+            ["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"], text=True
+        ).strip()
+    raise RunnerError("monotonic recovery requires a host boot identifier")
+
+
+def _ms():
+    return time.time_ns() // 1_000_000
+
+
+def _now(plan):
+    if plan["boot_id"] != _boot_id():
+        raise BackendError("host reboot: attempt clock/ownership cannot be recovered")
+    return plan["start_ms"] + (time.monotonic_ns() - plan["monotonic_ns"]) // 1_000_000
+
+
+class Runner:
+    """Local L0 orchestration. Only trusted code may call submit/run or select a backend."""
+
+    def __init__(self, l0_root, backend: Backend | None = None):
+        self.root = Path(l0_root).resolve()
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        root_stat = self.root.stat()
+        if root_stat.st_uid != os.getuid() or root_stat.st_mode & 0o077:
+            raise RunnerError("use a private L0 directory (current owner, mode 0700)")
+        self.ledger = Ledger(self.root / "ledger")
+        self.backend = LocalProcessBackend() if backend is None else backend
+        self.locks = self.root / "runner-locks"
+        self.locks.mkdir(mode=0o700, exist_ok=True)
+
+    def _at(self, stage):
+        """Private crash-injection seam."""
+
+    @contextmanager
+    def _lock(self, name, blocking=True):
+        with (self.locks / name).open("a+b") as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+            except BlockingIOError:
+                yield False
+                return
+            yield True
+
+    def _publish(self, rows):
+        if "conflict" in self.ledger.append_batch(rows):
+            raise IntegrityError(
+                "different bytes at an existing Runner publication key"
+            )
+
+    def register(self, instance, rules):
+        errors = frozen.register(instance, rules, validators())
+        if errors:
+            raise RunnerError(f"registration rejected: {errors}")
+        i, r = (self.ledger.put(frozen.jcs(obj)) for obj in (instance, rules))
+        self._publish([("registered", {"instance": i, "rules": r}, f"{i}/{r}")])
+        return i, r
+
+    def bundle(self, files):
+        """Seal a local development code bundle. Keys are relative paths, values are raw bytes."""
+        items = {}
+        for name, raw in files.items():
+            _path(name)
+            items[name] = self.ledger.put(raw)
+        return self.ledger.put(
+            frozen.jcs({"schema": "lab/runner-bundle@1", "files": items})
+        )
+
+    def submit(self, runspec):
+        frozen.strict_loads(frozen.jcs(runspec))
+        validators()["lab/runspec@4"].validate(runspec)
+        with self._lock("admission"):
+            registered = {
+                row["instance"]
+                for row in self.ledger.records("registered")
+                if row["rules"] == runspec["rules"]
+            }
+            inputs = {
+                i: frozen.strict_loads(self.ledger.get(i))
+                for i in runspec["instances"]
+                if i in registered
+            }
+            jobs = self.ledger.records("jobs")
+            runs = self.ledger.records("runs")
+            index = {
+                "keys": {j["idempotency_key"]: j["spec_digest"] for j in jobs},
+                "runs": {r["run_id"]: r["derivation"] for r in runs},
+            }
+            outcome = frozen.admit(index, runspec, inputs)
+            if outcome["errors"]:
+                return outcome
+            key = runspec["idempotency_key"]
+            spec_digest = index["keys"][key]
+            spec_data = {k: v for k, v in runspec.items() if k != "idempotency_key"}
+            if self.ledger.put(frozen.jcs(spec_data)) != spec_digest:
+                raise IntegrityError("spec digest mismatch")
+            new = set(outcome["new"])
+            rows = [("jobs", {"idempotency_key": key, "spec_digest": spec_digest}, key)]
+            for i in runspec["instances"]:
+                for seed in runspec["seeds"]:
+                    rid = frozen.child_run_id(runspec, i, seed)
+                    if rid in new:
+                        rows.append(
+                            (
+                                "runs",
+                                dict(
+                                    run_id=rid,
+                                    derivation=index["runs"][rid],
+                                    spec_digest=spec_digest,
+                                    instance=i,
+                                    seed=seed,
+                                ),
+                                rid,
+                            )
+                        )
+            self._publish(rows)
+            return outcome
+
+    def _for_attempt(self, stream, rid, attempt):
+        return [
+            row
+            for row in self.ledger.records(stream)
+            if (row["run_id"], row["attempt"]) == (rid, attempt)
+        ]
+
+    def _one(self, stream, rid, attempt):
+        return next(iter(self._for_attempt(stream, rid, attempt)), None)
+
+    def _prepare(self, folder, run, spec):
+        # The trusted submitter must supply a retrievable immutable problem package as
+        # well as canonical instance/rules. Verify exact input bytes before launch.
+        self.ledger.get(spec["package"])
+        resources = spec["artifact"]["resources"]
+        names = [_path(x["path"]) for x in resources]
+        if len(set(names)) != len(names):
+            raise RunnerError("duplicate resource mount")
+        bundle = frozen.strict_loads(self.ledger.get(spec["artifact"]["bundle"]))
+        if bundle.get("schema") != "lab/runner-bundle@1" or not isinstance(
+            bundle.get("files"), dict
+        ):
+            raise RunnerError("unsupported code bundle")
+        for subdir in ("work", "input/resources", "output/candidates"):
+            (folder / subdir).mkdir(mode=0o700, parents=True, exist_ok=True)
+        for name, digest in bundle["files"].items():
+            _stage(folder / "work" / _path(name), self.ledger.get(digest), 0o500)
+        for name, item in zip(names, resources):
+            _stage(folder / "input/resources" / name, self.ledger.get(item["digest"]))
+        for name, digest in (("instance", run["instance"]), ("rules", spec["rules"])):
+            _stage(folder / "input" / (name + ".json"), self.ledger.get(digest))
+        _stage(
+            folder / "input/params.json",
+            frozen.jcs(
+                dict(
+                    params=spec["params"],
+                    seed=run["seed"],
+                    run_id=run["run_id"],
+                    wall_seconds=spec["budget"]["wall_seconds"],
+                )
+            ),
+        )
+
+    def run(self, run_id, attempt=1):
+        """Execute or resume this attempt. Re-entry after completion returns the original outcome."""
+        self._check_id(run_id, attempt)
+        with self._lock(run_id):
+            return self._drive(run_id, attempt)
+
+    @staticmethod
+    def _check_id(rid, attempt):
+        if (
+            not re.fullmatch(r"r-[0-9a-f]{32}", rid)
+            or type(attempt) != int
+            or attempt < 1
+        ):
+            raise ValueError("invalid child run or attempt")
+
+    def recover(self):
+        """Resume interrupted attempts; never take over from a still-live coordinator."""
+        done = {
+            (x["run_id"], x["attempt"]) for x in self.ledger.records("runner-finished")
+        }
+        outcomes = []
+        for plan in self.ledger.records("attempt-plans"):
+            rid, n = plan["run_id"], plan["attempt"]
+            self._check_id(rid, n)
+            if (rid, n) in done:
+                continue
+            with self._lock(rid, blocking=False) as acquired:
+                if acquired:
+                    outcomes.append(self._drive(rid, n))
+        return outcomes
+
+    def _drive(self, rid, n):
+        key = f"{rid}/{n}"
+        ident = {"run_id": rid, "attempt": n}
+        folder = self.root / "attempts" / rid / str(n)
+        done = self._one("run-outcomes", rid, n)
+        if done:
+            if not self._one("runner-finished", rid, n):
+                self._cleanup(folder, ident, key)
+            return done
+        run = next((x for x in self.ledger.records("runs") if x["run_id"] == rid), None)
+        if not run:
+            raise RunnerError("child run was never admitted")
+        spec = frozen.strict_loads(self.ledger.get(run["spec_digest"]))
+        budget = spec["budget"]
+        plan = self._one("attempt-plans", rid, n)
+        if plan is None:
+            previous = [
+                x for x in self.ledger.records("attempt-plans") if x["run_id"] == rid
+            ]
+            if n != len(previous) + 1 or (
+                n > 1 and not self._one("runner-finished", rid, n - 1)
+            ):
+                raise RunnerError(
+                    "attempts must be sequential and the previous attempt finalized"
+                )
+            # Retries of this child never buy a new total wall-clock deadline.
+            start = _ms()
+            plan = dict(
+                **ident,
+                start_ms=start,
+                monotonic_ns=time.monotonic_ns(),
+                boot_id=_boot_id(),
+                total_deadline_ms=previous[0]["total_deadline_ms"]
+                if previous
+                else start + 1000 * budget["total_wall_seconds"],
+            )
+            self._publish([("attempt-plans", plan, key)])
+        manifest = self._one("manifests", rid, n)
+        try:
+            if manifest is None:
+                self._prepare(folder, run, spec)
+                sealed = _now(plan)
+                wall_start = (
+                    plan["start_ms"] if "load" in budget["counted_phases"] else sealed
+                )
+                deadline = min(
+                    plan["total_deadline_ms"],
+                    wall_start + budget["wall_seconds"] * 1000,
+                )
+                if n > 1:
+                    prior = self._one("manifests", rid, n - 1)
+                    if prior:
+                        deadline = min(deadline, prior["deadline_ms"])
+                manifest = dict(
+                    schema="lab/manifest-draft@1",
+                    **ident,
+                    instance=run["instance"],
+                    rules=spec["rules"],
+                    package=spec["package"],
+                    artifact=spec["artifact"],
+                    params=spec["params"],
+                    seed=run["seed"],
+                    budget=budget,
+                    protocol=spec["protocol"],
+                    spec_digest=run["spec_digest"],
+                    threads=budget["threads"],
+                    hardware={
+                        "system": platform.system(),
+                        "machine": platform.machine(),
+                        "cpu_count": os.cpu_count() or 1,
+                    },
+                    backend=type(self.backend).__name__,
+                    sealed_ms=sealed,
+                    deadline_ms=deadline,
+                    checker="sha256:"
+                    + hashlib.sha256(
+                        (SPEC_DIR / "ding_m0_ref.py").read_bytes()
+                    ).hexdigest(),
+                )
+                manifest_validator().validate(manifest)
+                self.ledger.put(frozen.jcs(manifest))
+                self._publish([("manifests", manifest, key)])
+            if manifest["backend"] != type(self.backend).__name__:
+                raise RunnerError("recovery requires the original backend")
+            # Read-only adapter input outside all solver mounts; the ledger is authoritative.
+            _stage(folder / "manifest.json", frozen.jcs(manifest))
+            deadline = manifest["deadline_ms"]
+            env = dict(
+                PATH=os.defpath,
+                LAB_DEADLINE_MS=str(deadline),
+                LAB_CPU_SECONDS=str(budget["cpu_seconds"]),
+                LAB_INPUT=str(folder / "input"),
+                LAB_OUTPUT=str(folder / "output"),
+                LAB_WORK=str(folder / "work"),
+                OMP_NUM_THREADS=str(manifest["threads"]),
+                OPENBLAS_NUM_THREADS=str(manifest["threads"]),
+            )
+            if _now(plan) < deadline and not self._one("close-requests", rid, n):
+                self._publish([("launch-intents", ident, key)])
+                self.backend.launch(folder, manifest["artifact"]["entry"], env)
+                self._at("launch_durable")
+            return self._monitor(folder, ident, key, plan, manifest)
+        except (BackendError, OSError) as exc:
+            # No fabricated F/deadline_snapshot if the backend cannot establish ownership/freeze.
+            outcome = dict(**ident, state="infra_failure", detail=str(exc), usage=None)
+            self._publish([("run-outcomes", outcome, key)])
+            self._cleanup(folder, ident, key)
+            return outcome
+
+    def _cleanup(self, folder, ident, key):
+        # No blind signaling: the backend must verify it owns this attempt's process group.
+        if self._one("launch-intents", ident["run_id"], ident["attempt"]):
+            try:
+                self.backend.kill(folder)
+            except (BackendError, OSError):
+                # Keep this attempt visible until a trusted owner reconciles the lease.
+                return
+        self._publish([("runner-finished", ident, key)])
+
+    def _monitor(self, folder, ident, key, plan, m):
+        rid, n = ident["run_id"], ident["attempt"]
+        deadline = m["deadline_ms"]
+        proto = m["protocol"]
+        stream = self._for_attempt("capture-events", rid, n)
+        events = [x["event"] for x in stream]
+        seen = {x["file"] for x in events}
+        request = self._one("close-requests", rid, n)
+
+        prefix_close = dict(
+            kind="deadline",
+            deadline_ms=deadline,
+            requested_ms=deadline,
+            confirmed_ms=deadline,
+            snapshot_id="prefix",
+        )
+        # A crash may fall between the durable event and its public receipt. Repair the
+        # entire live prefix FIRST, before a duplicate or later seq becomes visible.
+        prior_live = [e for e in events if e["basis"] == "live_capture"]
+        if prior_live:
+            prefix, _, problems = intake(rid, n, prior_live, proto, prefix_close)
+            if problems:
+                raise IntegrityError(str(problems))
+            self._publish(
+                [("receipts", v, key + "/" + v["capture_id"]) for v in prefix]
+            )
+
+        def observe(basis, query_time):
+            mode = proto["mode"]
+            if basis == "live_capture" and mode == "oneshot":
+                return
+            # backend.snapshot returns only published final names relative to output.
+            for rel in sorted(
+                self.backend.snapshot(folder, mode), key=lambda x: x.encode()
+            ):
+                name = PurePosixPath(rel).name
+                expected = (
+                    "solution.json" if mode == "oneshot" else f"candidates/{name}"
+                )
+                if (
+                    rel != expected
+                    or not name.endswith(".json")
+                    or name.startswith(".")
+                    or name in seen
+                ):
+                    continue
+                data, size, nread, complete = capture(
+                    folder, rel, proto["max_candidate_bytes"]
+                )
+                raw = self.ledger.put(data) if data is not None else None
+                t = _now(plan) if basis == "live_capture" else query_time
+                if basis == "live_capture" and t >= deadline:
+                    break
+                ev = dict(
+                    capture_id=f"c{len(events) + 1:012d}",
+                    basis=basis,
+                    file=name,
+                    captured_at_ms=t,
+                    complete=complete,
+                    bytes=size,
+                    bytes_read=nread,
+                    raw_sha256=raw,
+                )
+                events.append(ev)
+                seen.add(name)
+                self._publish(
+                    [
+                        (
+                            "capture-events",
+                            {**ident, "event": ev},
+                            key + "/" + ev["capture_id"],
+                        )
+                    ]
+                )
+                self._at("capture_durable")
+                if basis == "live_capture":
+                    # Every live event has a stable prefix; capture IDs order equal-clock captures.
+                    receipts, _, problems = intake(rid, n, events, proto, prefix_close)
+                    if problems:
+                        raise IntegrityError(str(problems))
+                    if receipts and receipts[-1]["capture_id"] == ev["capture_id"]:
+                        self._publish(
+                            [("receipts", receipts[-1], key + "/" + ev["capture_id"])]
+                        )
+                    self._at("live_durable")
+
+        while not request:
+            rc = self.backend.poll(folder)
+            use = self.backend.usage(folder)
+            now = _now(plan)
+            cpu_hit = (
+                use.get("budget_exhausted") == "cpu"
+                or use["cpu_seconds"] >= m["budget"]["cpu_seconds"]
+            )
+            wall_hit = use["wall_seconds"] >= m["budget"]["wall_seconds"]
+            if now >= deadline:
+                kind, reason = "deadline", "killed_budget" if cpu_hit else "timeout"
+            elif cpu_hit or wall_hit:
+                kind, reason = "exit", "killed_budget"
+            elif rc is not None:
+                kind, reason = "exit", "completed" if rc == 0 else "crashed"
+            else:
+                observe("live_capture", now)
+                time.sleep(min(0.015, max(0, (deadline - _now(plan)) / 1000)))
+                continue
+            # A live capture and exit observation can share a millisecond; establish strict order.
+            if events and kind == "exit" and now <= events[-1]["captured_at_ms"]:
+                time.sleep(0.001)
+                continue
+            # If the backend kept the original deadline while the driver was dead,
+            # recover the trusted request/confirmation pair. Never invent an earlier Q.
+            ns = use.get("pause_requested_monotonic_ns")
+            if kind == "deadline" and ns is not None:
+                original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
+                if deadline <= original_q <= now:
+                    now = original_q
+            exhausted = (
+                "cpu_seconds"
+                if cpu_hit
+                else ("wall_seconds" if wall_hit or kind == "deadline" else None)
+            )
+            request = dict(
+                **ident,
+                kind=kind,
+                reason=reason,
+                budget_exhausted=exhausted,
+                deadline_ms=deadline,
+                requested_ms=now,
+                snapshot_id=f"snap-{rid}-{n}",
+            )
+            self._publish([("close-requests", request, key)])
+        frozen_record = self._one("freeze-confirmations", rid, n)
+        if frozen_record is None:
+            if request["reason"] == "killed_budget":
+                self.backend.kill(folder)
+            elif request["kind"] == "deadline":
+                self.backend.pause(folder)
+            until = time.monotonic() + max(
+                0.5, proto["close_tolerance_ms"] / 1000 + 0.2
+            )
+            while not self.backend.confirm_paused(folder):
+                if time.monotonic() >= until:
+                    raise BackendError("could not confirm process group stopped")
+                time.sleep(0.002)
+            observed = _now(plan)
+            ns = self.backend.usage(folder).get("confirmed_monotonic_ns")
+            if ns is not None:
+                backend_f = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
+                # A group's earlier voluntary exit can precede Q. In that case this
+                # fresh host observation is its confirmation; do not backdate it.
+                if request["requested_ms"] <= backend_f <= observed:
+                    observed = backend_f
+            frozen_record = dict(**ident, confirmed_ms=observed)
+            self._publish([("freeze-confirmations", frozen_record, key)])
+        confirmed = frozen_record["confirmed_ms"]
+        if not self.backend.confirm_paused(folder):
+            raise BackendError("frozen output is no longer stable")
+        if request["reason"] != "killed_budget":
+            observe("snapshot", confirmed)
+        trigger = {
+            k: request[k]
+            for k in ("kind", "requested_ms", "deadline_ms", "snapshot_id")
+        }
+        trigger["confirmed_ms"] = confirmed
+        receipts, close, problems = intake(rid, n, events, proto, trigger)
+        if problems:
+            raise IntegrityError(str(problems))
+        state = request["reason"] if close["within_tolerance"] else "infra_failure"
+        outcome = dict(
+            **ident,
+            state=state,
+            reason=request["reason"],
+            budget_exhausted=request["budget_exhausted"],
+            usage=self.backend.usage(folder),
+        )
+        rows = [("receipts", v, key + "/" + v["capture_id"]) for v in receipts]
+        self._publish(
+            rows + [("attempt-close", close, key), ("run-outcomes", outcome, key)]
+        )
+        self._cleanup(folder, ident, key)
+        return outcome
