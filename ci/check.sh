@@ -26,12 +26,13 @@ LAB_OUT="$(mktemp -d)" run "$PY" -IB protocol.py
 grep -E "exact matches|vectors|chain" "$LOG" | tail -3
 echo "[5/5] dataset releases verify; unit tests of lab packages and exact solvers"
 cd "$ROOT"
-run "$PY" -B -m lab.dataset verify packages/scheduling/releases/tiny-v1 --lock packages/scheduling/releases.lock.json
+run "$PY" -B -m lab.dataset verify tiny-v1 --lock packages/scheduling/tiny-v1.lock.json
+run "$PY" -B -m lab.dataset verify tiny-v1.1 --lock packages/scheduling/releases.lock.json
 for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do
   before=$(grep -c "^Ran " "$LOG" || true); run "$PY" -B -m unittest discover -s "$d" -p "test*.py"
   printf "     %-20s %s\n" "$d" "$(grep "^Ran " "$LOG" | tail -1)"
 done
-grep -E "^OK tiny-v1" "$LOG" | tail -1
+grep -E "^OK tiny-v1" "$LOG" | tail -2
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
 echo "     exact solvers: enumerator + CP-SAT unit tests passed"
