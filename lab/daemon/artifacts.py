@@ -8,8 +8,6 @@ import stat
 import sys
 
 from lab.ledger import IntegrityError
-from lab.runner.core import _path
-from lab.runner.intake import frozen
 from .policy import ServiceError, digest
 
 
@@ -39,6 +37,8 @@ def host_path(value):
 
 
 def location(seat, requested):
+    from lab.runner.core import _path
+
     workspace = host_path(seat["workspace"])
     if not isinstance(requested, str) or not requested or "\0" in requested:
         raise ServiceError("invalid_path", "expected a workspace path")
@@ -71,6 +71,8 @@ def changed():
 
 def walk(workspace, selected, owner_uid, contents):
     """With contents={}, collect bytes. With None, verify names and metadata only."""
+    from lab.runner.core import _path
+
     stamps = {}
     total = 0
     entries = 0
@@ -136,6 +138,9 @@ def walk(workspace, selected, owner_uid, contents):
 
 def snapshot(ledger, seat, path=".", *, owner_uid):
     """Return the CAS digest of a deterministic lab/runner-bundle@1 manifest."""
+    # Seat-only deployments may run before the Runner/spec mount is provisioned.
+    from lab.runner.intake import frozen
+
     contents = {}
     try:
         workspace, selected = location(seat, path)
