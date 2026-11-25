@@ -113,6 +113,10 @@ def summarize(width, waves):
                 if key in matched:
                     raise ValueError(f"nonunique instance and seed under C{width}: {key}")
                 matched[key] = sample
+    span_seconds = (waves[-1]["end_ns"] - waves[0]["start_ns"]) / 1e9
+    for previous, current in zip(waves, waves[1:]):
+        if current["start_ns"] < previous["end_ns"]:
+            raise ValueError("raw waves must be chronological and nonoverlapping")
     normal = sum(s["state"] in ("timeout", "completed") for s in samples)
     delays = [s["lag_ms"] for s in samples if "lag_ms" in s]
     effective = width * sum(w["qualifying"] for w in geometries)
@@ -128,6 +132,8 @@ def summarize(width, waves):
     summary = {
         "runs": len(samples), "waves": len(waves), "sum_wave_seconds": wave_seconds,
         "runs_per_min": normal * 60 / wave_seconds, "all_attempts_per_min": len(samples) * 60 / wave_seconds,
+        "first_wave_start_to_last_end_seconds": span_seconds, "interwave_gap_seconds": span_seconds - wave_seconds,
+        "stage_runs_per_min": normal * 60 / span_seconds,
         "trusted_deadline_runs_per_min": trusted * 60 / wave_seconds,
         "wave_runs_per_min": stats(wave_rates), "states": dict(Counter(s["state"] for s in samples)),
         "deadline_closes": len(delays), "within_150_ms": trusted, "over_150_ms": len(delays) - trusted,
