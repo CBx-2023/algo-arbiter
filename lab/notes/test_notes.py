@@ -79,5 +79,15 @@ class NotesTest(unittest.TestCase):
         with self.assertRaises(ProjectionError):
             publish_notes(self.ref.ledger, self.l0, self.store_root, self.sap)
 
+    def test_restored_legacy_note_with_a_score_is_refused(self):
+        root = self.tmp / "legacy"; root.mkdir(); self.sap.Store(root).init("lab-test", "legacy graph")
+        note = self.ref.ledger.records("note-outbox")[0]
+        data = {"lab.note_key": note_key(note), "lab.run_id": note["run_id"], "lab.attempt": note["attempt"],
+                "lab.seq": note["candidate_seq"], "lab.verdict": note["verdict"], "lab.status": "valid", "lab.objective": "24"}
+        self.sap.Store(root).add_fact(description="verdict valid objective 24", creator="lab-referee", kind="note", data=data)
+        with self.assertRaises(ProjectionError):
+            publish_notes(self.ref.ledger, self.l0, root, self.sap)
+        self.assertNotIn(note_key(note), [r["note"] for r in self.ref.ledger.records("note-published")])
+
 if __name__ == "__main__":
     unittest.main()

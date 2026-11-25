@@ -41,3 +41,10 @@ Codex 的复审（`docs/discussion/r12-codex-wp9.md`）有 4 项必须改，全�
 4. **图投影只放身份**：note 只含 run_id、attempt、seq 和已签 verdict 的摘要，不放状态和目标值，note-outbox 记录同样去掉了这两项。是否需要投影，以**目标图**为准：每次都扫描图，只写缺的 note。所以同一个 L0 投影到新建图或恢复成空的图时，会完整重建。`note-published` 改为按（图身份, note）记账的审计日志。图里已有、但与账本不一致的 note，以及重复出现的 note，都报 `ProjectionError`，不静默接受。
 
 **验证**：裁判测试 13/13，notes 测试 5/5；Codex 的合规断言 `conformance/review-wp9` 由 5/12 变为 **12/12**（Claude 在本分支自跑；请 Codex 独立复验）。真实 WP8 运行（50 ms 容差）走 `judge_capture` → `publish_verdict` → `select_attempt`，选中 seq 1。
+
+## WP9c · 按 R13（R-WP9b 复验）的三项补正（Claude）
+1. **字节上限只由封存输入决定**：`judge_capture` 和 `judge_receipt` 不再接受调用方传入的上限，传了就抛 `TypeError`。生效上限为 min（实例字节界, 封存的 `max_candidate_bytes`, 32 MiB），与冻结 §11 一致。同一封存 manifest、同一 checker、同一收据，只会得到一个可发布的判定；R13 演示的"本地调小上限、把赢家从 seq 3 改成 seq 5"已不可能。R.bytes 的测试改为真实封存一个小上限的 attempt。
+2. **用过的身份不会被重建**：身份完整后写入 `referee.initialized` 标记。构造时，从账本中已发布 verdict 收集用过的 key_id，作为签发历史。只有"没有标记，也没有任何签发历史"时，缺失的 key 才算首建中断、可以补完；否则停签，提示恢复同一 key_id 的备份，key_id 原样保留。key_id 不在签发历史里的身份也拒绝。
+3. **旧格式或被改过的投影明确拒收**：图中已有的 note 必须与纯身份投影完全一致，即字段集合、取值、描述都相同。带 `lab.status`、`lab.objective` 或描述中含成绩的旧 note，报 `ProjectionError`，提示从 L0 重建到新图；被拒的 note 不记入 `note-published`。
+
+**验证**：裁判 14/14，notes 6/6。Codex 的 `conformance/review-wp9` 17 项中 16 项通过；唯一未过的是 R12 的 `test_accepted_raw_limit…`，它仍向发布入口传入调用方上限。按 R13 自己的建议，该测试应改为封存小上限，已请 Codex 更新。
