@@ -30,7 +30,7 @@ from lab.m0.acceptance import SOLVER, _odd_pair, _runspec  # noqa: E402
 from lab.notes import ProjectionError, load_sapper, publish_notes  # noqa: E402
 from lab.notes.adapter import graph_identity, note_data, note_description  # noqa: E402
 from lab.referee import Referee, RefereeError  # noqa: E402
-from lab.runner import Runner  # noqa: E402
+from lab.runner import Runner, RunnerError  # noqa: E402
 from lab.runner.docker_backend import DockerBackend  # noqa: E402
 
 PY = sys.executable
@@ -300,39 +300,69 @@ class TestC4RecoveryAndSinglePublication(_TempDirTestCase):
         self.assertEqual(len(Referee(l0).ledger.records("selections")), 1)
         self.assertTrue(Ledger(l0 / "ledger").verify())
 
-    def test_retry_attempt2_and_reentry_cannot_extend_sealed_deadline(self) -> None:
-        l0 = _make_l0(self.td)
+    def test_retry_attempt2_and_reentry_obey_d007_and_cannot_extend_deadline(self) -> None:
+        """D-007: attempt 1 re-entry is idempotent; timeout/completed refuse attempt 2 without writing ledger state;
+        an infra_failure retry within original budget cannot extend the sealed deadline."""
+        # Case A: timeout -> attempt 1 re-entry returns original outcome; attempt 2 is refused (no plan/manifest/launch).
+        l0_t = _make_l0(self.td, "l0-timeout")
         inst, rules, good, _, _ = _odd_pair()
-        runner = Runner(l0)
-        files = {
+        runner_t = Runner(l0_t)
+        files_t = {
             "solve.py": SOLVER,
             "good.json": good,
             "plan.json": json.dumps({"files": ["good.json"], "gap": 0.05, "tail": 10.0}).encode("utf-8"),
         }
-        spec = _runspec(runner, inst, rules, files, False, 2, "m0-ia:c4:no-extend")
-        spec["budget"]["total_wall_seconds"] = 10
-        rid = runner.submit(spec)["new"][0]
-        o1 = runner.run(rid, attempt=1)
+        spec_t = _runspec(runner_t, inst, rules, files_t, False, 2, "m0-ia:c4:d007-timeout")
+        spec_t["budget"]["total_wall_seconds"] = 10
+        rid_t = runner_t.submit(spec_t)["new"][0]
+        o1 = runner_t.run(rid_t, attempt=1)
         self.assertEqual(o1["state"], "timeout")
-        d1 = runner.ledger.records("manifests")[0]["deadline_ms"]
 
-        # Re-entering attempt 1 must return original outcome without re-running or changing deadline.
-        o1_again = runner.run(rid, attempt=1)
+        o1_again = runner_t.run(rid_t, attempt=1)
         self.assertEqual(o1_again, o1)
-        self.assertEqual(len(runner.ledger.records("manifests")), 1)
+        self.assertEqual(len(runner_t.ledger.records("manifests")), 1)
 
-        # Attempting attempt 2 after attempt 1's deadline elapsed must NOT extend deadline or launch solver.
-        o2 = runner.run(rid, attempt=2)
-        m2 = next(m for m in runner.ledger.records("manifests") if m["attempt"] == 2)
+        with self.assertRaises(RunnerError):
+            runner_t.run(rid_t, attempt=2)
+        self.assertEqual([x for x in runner_t.ledger.records("attempt-plans") if x["attempt"] == 2], [])
+        self.assertEqual([x for x in runner_t.ledger.records("manifests") if x["attempt"] == 2], [])
+        self.assertEqual([x for x in runner_t.ledger.records("launch-intents") if x["attempt"] == 2], [])
+
+        # Case B: completed (well before deadline) -> attempt 2 is also refused (no second selection for same run_id).
+        l0_c = _make_l0(self.td, "l0-completed")
+        runner_c = Runner(l0_c)
+        files_c = {
+            "solve.py": SOLVER,
+            "good.json": good,
+            "plan.json": json.dumps({"files": ["good.json"], "gap": 0.02, "tail": 0.05}).encode("utf-8"),
+        }
+        spec_c = _runspec(runner_c, inst, rules, files_c, False, 5, "m0-ia:c4:d007-completed")
+        spec_c["budget"]["total_wall_seconds"] = 15
+        rid_c = runner_c.submit(spec_c)["new"][0]
+        oc1 = runner_c.run(rid_c, attempt=1)
+        self.assertEqual(oc1["state"], "completed")
+        with self.assertRaises(RunnerError):
+            runner_c.run(rid_c, attempt=2)
+        self.assertEqual([x for x in runner_c.ledger.records("attempt-plans") if x["attempt"] == 2], [])
+        self.assertEqual([x for x in runner_c.ledger.records("manifests") if x["attempt"] == 2], [])
+
+        # Case C: infra_failure before absolute deadline -> attempt 2 allowed but deadline never extends past attempt 1.
+        l0_i = _make_l0(self.td, "l0-infra")
+        runner_i = Runner(l0_i)
+        spec_i = _runspec(runner_i, inst, rules, {"solve.py": SOLVER}, False, 5, "m0-ia:c4:d007-infra")
+        spec_i["artifact"]["entry"] = ["/nonexistent-m0-ia-binary"]
+        spec_i["budget"]["total_wall_seconds"] = 15
+        rid_i = runner_i.submit(spec_i)["new"][0]
+        oi1 = runner_i.run(rid_i, attempt=1)
+        self.assertEqual(oi1["state"], "infra_failure")
+        d1 = runner_i.ledger.records("manifests")[0]["deadline_ms"]
+        oi2 = runner_i.run(rid_i, attempt=2)
+        self.assertEqual(oi2["state"], "infra_failure")
+        m2 = next(m for m in runner_i.ledger.records("manifests") if m["attempt"] == 2)
         self.assertLessEqual(m2["deadline_ms"], d1)
-        self.assertEqual(o2["state"], "infra_failure")
-        self.assertEqual(
-            [x for x in runner.ledger.records("launch-intents") if x["attempt"] == 2],
-            [],
-        )
 
     def test_mixed_local_and_docker_interrupted_runs_must_both_recover(self) -> None:
-        """FINDING: Runner.recover() aborts on backend mismatch, blocking recovery in mixed-backend L0."""
+        """Regression (r16 F3): Runner.recover() recovers its own backend and reports foreign attempts read-only."""
         l0 = _make_l0(self.td)
         inst, rules, good, _, _ = _odd_pair()
         files = {
@@ -366,8 +396,13 @@ class TestC4RecoveryAndSinglePublication(_TempDirTestCase):
 
         try:
             p_lo = _cli("run", "recover", "--l0", l0, "--backend", "local")
-            p_dk = _cli("run", "recover", "--l0", l0, "--backend", "docker")
             self.assertEqual(p_lo.returncode, 0, f"local recover aborted on docker plan: {p_lo.stderr}")
+            lo_rows = json.loads(p_lo.stdout)
+            self.assertTrue(
+                any(x.get("run_id") == rid_dk and x.get("state") == "pending_other_backend" for x in lo_rows),
+                lo_rows,
+            )
+            p_dk = _cli("run", "recover", "--l0", l0, "--backend", "docker")
             self.assertEqual(p_dk.returncode, 0, f"docker recover aborted on local plan: {p_dk.stderr}")
             closes = {c["run_id"] for c in r_lo.ledger.records("attempt-close")}
             self.assertEqual(closes, {rid_dk, rid_lo})
@@ -379,7 +414,7 @@ class TestC4RecoveryAndSinglePublication(_TempDirTestCase):
 
 
 class TestC4RefereeSignerLocking(_TempDirTestCase):
-    """FINDING: unpinned Referee(l0, signer=...) can publish mismatched signer verdict and brick selection."""
+    """Regression (r16 F4): pinned Referee signer refuses divergent signers and preserves attempt selectability."""
 
     def test_mismatched_referee_signer_cannot_poison_attempt_selection(self) -> None:
         l0 = _make_l0(self.td)
@@ -536,7 +571,7 @@ class TestC7NotesProjection(_TempDirTestCase):
             self.assertNotIn("objective", f.get("description", "").lower())
 
     def test_publish_notes_rejects_score_leak_in_title_doc_or_spoofed_creator(self) -> None:
-        """FINDING: adapter._clean ignores fact title, doc, creator, and source_intent -> allows score leak & spoofing."""
+        """Regression (r16 F1): adapter._clean rejects spoofed creator and non-null title/doc/source_intent."""
         l0, _ = self._prepare_judged_l0()
         sap = load_sapper()
         graph = self.td / "graph-spoof"
@@ -562,7 +597,7 @@ class TestC7NotesProjection(_TempDirTestCase):
             publish_notes(ledger, l0, graph, sap)
 
     def test_concurrent_projection_from_two_l0_handles_must_not_duplicate_notes(self) -> None:
-        """FINDING: _single_writer locks l0_root/notes.lock instead of target graph -> concurrent copies duplicate notes."""
+        """Regression (r16 F2): target-graph locking prevents concurrent L0 copies from duplicating notes."""
         l0a, _ = self._prepare_judged_l0()
         l0b = self.td / "l0b"
         shutil.copytree(l0a, l0b)
@@ -591,7 +626,7 @@ class TestC7NotesProjection(_TempDirTestCase):
         self.assertEqual(len(notes), 2)
 
     def test_rebuilt_graph_within_same_second_must_update_note_published_audit_ids(self) -> None:
-        """FINDING: graph_identity hashes 1-second created_at -> same-second rebuild leaves stale fact IDs in audit log."""
+        """Regression (r16 F7): sub-second facts_dir graph_identity separates same-second rebuilt graphs."""
         l0, _ = self._prepare_judged_l0()
         ledger = Ledger(l0 / "ledger")
         sap = load_sapper()
@@ -618,24 +653,32 @@ class TestC7NotesProjection(_TempDirTestCase):
 
 
 class TestCLIGateAndOperationalSafety(_TempDirTestCase):
-    """FINDINGS in `bin/lab` CLI and `lab m0 accept` gate semantics."""
+    """Regressions (r16 F5/F6) in `bin/lab` CLI and `lab m0 accept` gate semantics."""
 
     def test_cli_ledger_verify_on_missing_directory_must_fail_and_not_create_ledger(self) -> None:
-        """FINDING: `lab ledger verify --l0 <missing>` silently creates an empty ledger and exits 0."""
+        """Regression (r16 F5): read-only L0 CLI commands refuse missing ledgers without mutating disk."""
         ghost = self.td / "nonexistent-l0"
-        proc = _cli("ledger", "verify", "--l0", ghost)
-        self.assertNotEqual(
-            proc.returncode,
-            0,
-            f"ledger verify exited 0 on a nonexistent L0 directory: {proc.stdout}",
-        )
-        self.assertFalse(
-            (ghost / "ledger" / "FORMAT").exists(),
-            "read-only `lab ledger verify` mutated disk by creating a new ledger",
-        )
+        graph = self.td / "dummy-graph"
+        for argv in (
+            ("ledger", "verify", "--l0", ghost),
+            ("run", "start", "r-" + "0" * 32, "--l0", ghost, "--backend", "local"),
+            ("run", "recover", "--l0", ghost, "--backend", "local"),
+            ("judge", "r-" + "0" * 32, "--l0", ghost),
+            ("notes", "publish", "--l0", ghost, "--graph", graph),
+        ):
+            with self.subTest(argv=argv[:2]):
+                proc = _cli(*argv)
+                self.assertNotEqual(proc.returncode, 0, f"{argv} exited 0 on nonexistent L0: {proc.stdout}")
+                self.assertFalse(
+                    (ghost / "ledger" / "FORMAT").exists(),
+                    f"read-only command {argv[:2]} mutated disk by creating a new ledger",
+                )
+        # Also confirm `lab run start` / `lab run recover` require explicit --backend (no silent local default).
+        p_no_backend = _cli("run", "start", "r-" + "0" * 32, "--l0", ghost)
+        self.assertEqual(p_no_backend.returncode, 2, p_no_backend.stderr)
 
     def test_m0_accept_no_docker_skipping_c6_must_not_report_passed_true(self) -> None:
-        """FINDING: `lab m0 accept --no-docker` skips mandatory C6 yet returns passed=True and exit 0."""
+        """Regression (r16 F6): `lab m0 accept --no-docker` skips Docker checks & C6 and must never report passed=True."""
         out_dir = self.td / "m0-nodocker"
         proc = _cli("m0", "accept", "--no-docker", "--out", out_dir)
         data = json.loads(proc.stdout)
