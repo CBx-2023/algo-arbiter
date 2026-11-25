@@ -422,14 +422,20 @@ class Runner:
                 return
             # backend.snapshot returns only published final names relative to output.
             names = self.backend.snapshot(folder, mode)
-            rejected = sorted(set(self.backend.snapshot_rejections(folder)))
-            # These are diagnostics, never candidate contents; keep the frozen close untouched.
-            if rejected:
-                diagnostic = dict(**ident, kind="snapshot_rejected", basis=basis, paths=rejected)
-                fingerprint = frozen.digest(diagnostic)
-                if fingerprint not in diagnosed:
-                    self._publish([("run-diagnostics", diagnostic, key + "/" + fingerprint)])
-                    diagnosed.add(fingerprint)
+            # Publication provenance can lag a live rename notification. Classify
+            # final-name regular files only after the backend has drained frozen events.
+            if basis == "snapshot":
+                details = {d["path"]: d["reason"] for d in self.backend.snapshot_diagnostics(folder)}
+                for path in self.backend.snapshot_rejections(folder):
+                    details.setdefault(path, "unreadable")
+                rejected = sorted(details)
+                if rejected:
+                    diagnostic = dict(**ident, kind="snapshot_rejected", basis=basis, paths=rejected,
+                                      entries=[{"path": path, "reason": details[path]} for path in rejected])
+                    fingerprint = frozen.digest(diagnostic)
+                    if fingerprint not in diagnosed:
+                        self._publish([("run-diagnostics", diagnostic, key + "/" + fingerprint)])
+                        diagnosed.add(fingerprint)
             for rel in sorted(names, key=lambda x: x.encode()):
                 name = PurePosixPath(rel).name
                 expected = (
