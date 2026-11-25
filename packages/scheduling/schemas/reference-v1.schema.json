@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:dataset:reference-v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "lab/reference@1"
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "rules": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "unit": {
+      "const": "tick"
+    },
+    "feasible_upper": {
+      "type": "object",
+      "properties": {
+        "objective": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "schedule": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "objective",
+        "schedule"
+      ],
+      "additionalProperties": false
+    },
+    "lower_bounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "proof": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+              }
+            },
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "objective",
+          "name",
+          "proof"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "bks": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "objective": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "schedule": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "run_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "objective",
+            "schedule",
+            "run_id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "optimal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "objective": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "schedule": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "method": {
+              "enum": [
+                "enumeration",
+                "cp-sat",
+                "mip"
+              ]
+            },
+            "proof": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "objective",
+            "schedule",
+            "method",
+            "proof"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "paper_reported": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "objective": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "objective",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "instance",
+    "rules",
+    "unit",
+    "feasible_upper",
+    "lower_bounds",
+    "bks",
+    "optimal",
+    "paper_reported"
+  ],
+  "additionalProperties": false
+}

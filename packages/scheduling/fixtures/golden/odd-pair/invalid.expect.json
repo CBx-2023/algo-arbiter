@@ -1,0 +1,1 @@
+{"note":"Overlong batch: four units fit, but the duration exceeds max p.","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"C10.batch_duration","refs":[{"id":"B1","kind":"batch"}]}]}

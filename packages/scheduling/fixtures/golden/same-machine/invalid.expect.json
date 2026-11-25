@@ -1,0 +1,1 @@
+{"note":"J1 never clears M1, although the processing intervals do not overlap.","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"C4.zero_buffer","refs":[{"id":"T3","kind":"transport"},{"id":"J1.3","kind":"op"}],"resource":"M1","window":[5,null]}]}
