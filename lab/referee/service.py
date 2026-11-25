@@ -136,16 +136,49 @@ def load_or_create_key(l0_root: Path, used_key_ids=()):
         os.close(dfd)
 
 
+DEFAULT_SIGNER = "referee-m0"
+
+
+def pin_signer(l0_root: Path, requested=None, used_signers=()):
+    """The signer name is part of the signing identity: it is pinned in <L0>/keys/referee.signer on first use and can
+    never change afterwards (a different name would make every published verdict fail verification and brick
+    selection). An L0 created before pinning adopts its history's single signer (or the default if it has none)."""
+    kdir = Path(l0_root) / "keys"
+    dfd = os.open(kdir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        lfd = _open_lock(dfd)
+        try:
+            fcntl.flock(lfd, fcntl.LOCK_EX)
+            used = set(used_signers)
+            try:
+                pinned = _read_private(dfd, "referee.signer", 128).decode("ascii").strip()
+            except FileNotFoundError:
+                if len(used) > 1:
+                    raise RefereeError(f"this L0's history carries several signers {sorted(used)}; restore the pinned identity")
+                pinned = next(iter(used)) if used else (requested or DEFAULT_SIGNER)
+                _write_private(dfd, "referee.signer", (pinned + "\n").encode()); os.fsync(dfd)
+            if requested is not None and requested != pinned:
+                raise RefereeError(f"this L0's referee identity is pinned to signer {pinned!r}; refusing {requested!r}")
+            if used and used != {pinned}:
+                raise RefereeError(f"pinned signer {pinned!r} does not match the signing history {sorted(used)}")
+            return pinned
+        finally:
+            fcntl.flock(lfd, fcntl.LOCK_UN); os.close(lfd)
+    finally:
+        os.close(dfd)
+
+
 class Referee:
-    def __init__(self, l0_root, spec_dir: Path = SPEC, signer: str = "referee-m0"):
+    def __init__(self, l0_root, spec_dir: Path = SPEC, signer=None):
         self.l0 = Path(l0_root)
         self.ledger = Ledger(self.l0 / "ledger")
         self.ref = _load_reference(spec_dir)
         self.V = self.ref.load_validators(spec_dir / "schemas")
         self.checker = "sha256:" + hashlib.sha256((spec_dir / "ding_m0_ref.py").read_bytes()).hexdigest()
-        used = {(v.get("receipt") or {}).get("key_id") for v in self.ledger.records("verdicts")} - {None}
+        history = [v.get("receipt") or {} for v in self.ledger.records("verdicts")]
+        used = {r.get("key_id") for r in history} - {None}
         self.key_id, self._key = load_or_create_key(self.l0, used)
-        self.signer = signer
+        self.signer = pin_signer(self.l0, signer, {r.get("signer") for r in history} - {None})
 
     # ------------------------------------------------------------------ signing
     def _sign(self, verdict):

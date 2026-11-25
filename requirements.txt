@@ -1,0 +1,6 @@
+# Everything `ci/check.sh` and `bin/lab m0 accept` need (Python >= 3.10; 3.12 is what CI uses).
+jsonschema==4.26.0
+psutil==7.2.2          # lab/runner: LocalProcessBackend accounting
+ortools==9.15.6755     # conformance/cpsat and the tiny-v1.1 dual-solver verify
+pypdf==7.1.1           # packages/scheduling/generator: Fig. 8 inspector and its test
+# Optional, live Colab runs only: google-colab-cli==0.8.0 (runners/colab/requirements.txt)
