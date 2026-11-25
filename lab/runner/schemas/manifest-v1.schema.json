@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:runner:manifest-draft:1",
+  "title": "WP8 attempt manifest (DRAFT; outside frozen spec)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "package": {
+      "$ref": "#/$defs/digest"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle",
+        "entry",
+        "resources"
+      ],
+      "properties": {
+        "bundle": {
+          "$ref": "#/$defs/digest"
+        },
+        "entry": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[\\x21-\\x7e]+(?![\\s\\S])"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "digest"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}(/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}){0,15}(?![\\s\\S])"
+              },
+              "digest": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 256,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[\\x20-\\x7e]*(?![\\s\\S])"
+          }
+        ]
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "cpu_seconds",
+        "wall_seconds",
+        "total_wall_seconds",
+        "mem_mib",
+        "threads",
+        "counted_phases"
+      ],
+      "properties": {
+        "scope": {
+          "const": "per_child_run"
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_wall_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mem_mib": {
+          "type": "integer",
+          "minimum": 64
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "counted_phases": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "contains": {
+            "const": "solve"
+          },
+          "items": {
+            "enum": [
+              "load",
+              "warmup",
+              "solve"
+            ]
+          }
+        }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "selection",
+        "max_candidates",
+        "min_interval_ms",
+        "max_candidate_bytes",
+        "max_total_candidate_bytes",
+        "max_rejections",
+        "close_tolerance_ms"
+      ],
+      "properties": {
+        "close_tolerance_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "mode": {
+          "enum": [
+            "oneshot",
+            "anytime"
+          ]
+        },
+        "selection": {
+          "enum": [
+            "best_valid_before_deadline",
+            "last_valid_before_deadline"
+          ]
+        },
+        "max_candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "min_interval_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "max_candidate_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 33554432
+        },
+        "max_total_candidate_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 1073741824
+        },
+        "max_rejections": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "rules": {
+      "$ref": "#/$defs/digest"
+    },
+    "schema": {
+      "const": "lab/manifest-draft@1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^r-[a-f0-9]{32}(?![\\s\\S])"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "instance": {
+      "$ref": "#/$defs/digest"
+    },
+    "checker": {
+      "$ref": "#/$defs/digest"
+    },
+    "spec_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "threads": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "type": "string"
+        },
+        "machine": {
+          "type": "string"
+        },
+        "cpu_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "system",
+        "machine",
+        "cpu_count"
+      ]
+    },
+    "backend": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sealed_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deadline_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "artifact",
+    "attempt",
+    "backend",
+    "budget",
+    "checker",
+    "deadline_ms",
+    "hardware",
+    "instance",
+    "package",
+    "params",
+    "protocol",
+    "rules",
+    "run_id",
+    "schema",
+    "sealed_ms",
+    "seed",
+    "spec_digest",
+    "threads"
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    }
+  }
+}
