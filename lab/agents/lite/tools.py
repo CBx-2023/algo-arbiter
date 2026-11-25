@@ -119,6 +119,14 @@ class SeatTools:
         return dict(task=self.task_id, state=self.state, cases=list(self.cases), discovered=list(self.instances),
                     runs=self.runs.copy(), results=self.results.copy(), frozen=bool(self.frozen))
 
+    def transition(self, verb, head, key):
+        # Retries must carry the original sequence as well as the request key.
+        for event in head.get("events", []):
+            if (event["request_key"] == key and event["revision"] == self.coords["revision"]
+                    and event["attempt"] == self.coords["attempt"]):
+                return self.request(verb, **self.coords, expected_seq=event["seq"] - 1, request_key=key)
+        return self.request(verb, **self.coords, expected_seq=head["seq"], request_key=key)
+
     def use(self, action):
         fields(action, ("tool", "args"))
         tool, args = action["tool"], action["args"]
@@ -139,7 +147,7 @@ class SeatTools:
         if verb in ("dev.run", "dev.result") and case not in self.cases:
             raise ToolError("unknown_case")
         if verb in ("task.ack", "task.start"):
-            state = self.request(verb, **self.coords, expected_seq=head["seq"], request_key="lite-" + verb)
+            state = self.transition(verb, head, "lite-" + verb)
             self.state = state["state"]
             return {"state": self.state, "seq": state["seq"]}
         if verb == "input.list":
@@ -182,7 +190,7 @@ class SeatTools:
             return {"receipt": self.frozen, "artifact": result["artifact"]}
         if not self.frozen:
             raise ToolError("freeze_first")
-        result = self.request("task.done", **self.coords, expected_seq=head["seq"], request_key="lite-done")
+        result = self.transition("task.done", head, "lite-done")
         self.state = result["state"]
         self.delivered = self.state == "delivered"
         return {"state": self.state, "seq": result["seq"], "receipt": self.frozen}

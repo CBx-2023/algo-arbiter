@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from .tools import LAB_VERBS, SeatTools, ToolError
 
-MODEL = "deepseek-v4-flash"
+MODEL = "deepseek-flash"
 MAX_ANSWER = 64 * 1024
 INSTRUCTIONS = """You operate a scheduling research seat. Finish your one assigned card by choosing exactly one
 tool call per turn. Output only one JSON object, no prose or markdown. Tool format:
