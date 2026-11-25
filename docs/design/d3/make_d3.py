@@ -1,4 +1,4 @@
-"""Generate the D3 v0.4 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
+"""Generate the D3 v0.4.1 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
 v0.2 snapshot is commit 6f3dc03) and the verb table, write the examples, and self-check:
   * every positive example validates; every negative example is rejected (schema or cross-file rule);
   * the reference authorization function `authorize` admits the designated acceptor and refuses everyone else;
@@ -152,6 +152,12 @@ for s in ("issued", "acknowledged", "in_progress", "blocked", "delivered"):
 REISSUE_FROM = {"issued", "acknowledged", "in_progress", "blocked", "delivered", "budget_exhausted"}
 
 
+def reissue(e, last):
+    """A reissue is the start of a new segment: "-> issued" with a new attempt. "blocked -> issued" inside the same
+    attempt is an unblock back to an unacknowledged card (D3 §8), not a reissue (fixed in v0.4.1, found by Codex)."""
+    return last is not None and e["to"] == "issued" and e["from"] is not None and e["attempt"] != last["attempt"]
+
+
 def events_errors(events):
     """A task's event chain must be replayable from its first record on its own."""
     errs, last, resume, seen_requests = [], None, None, {}
@@ -166,7 +172,7 @@ def events_errors(events):
             if e["from"] != last["to"]:
                 errs.append(f"{tag}: starts from {e['from']}, the current state is {last['to']}")
             segment = (e["revision"], e["attempt"], e["card"]) == (last["revision"], last["attempt"], last["card"])
-            if e["to"] == "issued" and e["from"] is not None:                 # reissue: a new segment of the same chain
+            if reissue(e, last):                                              # reissue: a new segment of the same chain
                 if e["from"] not in REISSUE_FROM or e["actor"]["kind"] != "service":
                     errs.append(f"{tag}: reissue from {e['from']} by {e['actor']['kind']} is not allowed")
                 if e["attempt"] != last["attempt"] + 1 or e["revision"] < last["revision"]:
@@ -175,7 +181,7 @@ def events_errors(events):
                     errs.append(f"{tag}: the card digest changes exactly when the revision changes")
             elif not segment:
                 errs.append(f"{tag}: revision/attempt/card differ from the current segment without a reissue")
-        if not (e["to"] == "issued" and e["from"] is not None):
+        if not reissue(e, last):
             kinds = TRANSITIONS.get((e["from"], e["to"]))
             if kinds is None or e["actor"]["kind"] not in kinds:
                 errs.append(f"{tag}: transition {e['from']} -> {e['to']} by {e['actor']['kind']} is not allowed")
@@ -183,7 +189,7 @@ def events_errors(events):
             if e.get("resume_to") != e["from"]:
                 errs.append(f"{tag}: resume_to must record the state blocked from ({e['from']})")
             resume = e.get("resume_to")
-        if e["from"] == "blocked" and e["to"] in ("issued", "acknowledged", "in_progress") and not (e["to"] == "issued" and e["actor"]["kind"] == "service"):
+        if e["from"] == "blocked" and e["to"] in ("issued", "acknowledged", "in_progress") and not reissue(e, last):
             if e["to"] != resume:
                 errs.append(f"{tag}: unblock must return to {resume}, not {e['to']}")
         key = (e["task_id"], e["revision"], e["attempt"], e["actor"]["id"], e["request_key"])
@@ -394,6 +400,9 @@ CHAIN = [ev(1, None, "issued", "service", "lab-daemon", "issue/1"),
          ev(10, "in_progress", "delivered", "service", "lab-daemon", "deliver/10", revision=2, attempt=2, card=CARD2, evidence=RECEIPT),
          ev(11, "delivered", "accepted", "seat", "seat-aud-1", "accept-1", revision=2, attempt=2, card=CARD2, evidence="sha256:" + "d" * 64)]
 EX["task-events-example.json"] = CHAIN
+EX["task-events-unblock-unacknowledged.json"] = [
+    CHAIN[0], ev(2, "issued", "blocked", "seat", "seat-alg-1", "b-1", resume_to="issued", reason="inputs not mounted yet"),
+    ev(3, "blocked", "issued", "seat", "seat-alg-1", "u-1"), ev(4, "issued", "acknowledged", "seat", "seat-alg-1", "ack-1")]
 
 ADAPTERS = {o["name"]: o for o in EX.values() if isinstance(o, dict) and o.get("schema") == "lab/agent-adapter@2"}
 SEAT_BY_ID = {o["seat_id"]: o for o in SEATS.values()}
@@ -424,6 +433,8 @@ NEG = {  # each must be rejected, by schema or by a cross-file rule
 }
 EVNEG = {  # R15's three histories + segment rules
     "chain starting mid-way at seq 9 delivered -> accepted (R15)": [dict(CHAIN[10], seq=9)],
+    "unblock to issued claiming a new attempt without the service (not a reissue)": [CHAIN[0], ev(2, "issued", "blocked", "seat", "seat-alg-1", "b", resume_to="issued"),
+                                                                     ev(3, "blocked", "issued", "seat", "seat-alg-1", "u", attempt=2)],
     "issued -> blocked -> in_progress without acknowledgement (R15)": [CHAIN[0], ev(2, "issued", "blocked", "seat", "seat-alg-1", "b", resume_to="issued"),
                                                                      ev(3, "blocked", "in_progress", "seat", "seat-alg-1", "u")],
     "start reusing the ack's request key (R15)": [CHAIN[0], CHAIN[1], ev(3, "acknowledged", "in_progress", "seat", "seat-alg-1", "ack-1")],
