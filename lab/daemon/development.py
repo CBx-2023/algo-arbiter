@@ -143,7 +143,8 @@ class Development:
             if coords(job) == coords(card):
                 task_used += used
                 task_reserved += reserved
-        task_limit, seat_limit = card["budget"][meter], seat["budget"][meter]
+        task_limit = card["budget"][meter] if "dev.run" in card["allowed_verbs"] else 0
+        seat_limit = seat["budget"][meter]
         own_key = (seat["seat_id"], *coords(card))
         other_pledges = sum(max(0, cap[meter] - segment_usage.get(key, 0))
                             for key, cap in self.tasks.reservations.open_segments().items()

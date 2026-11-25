@@ -18,7 +18,7 @@ class SettlementTest(unittest.IsolatedAsyncioTestCase):
         tasks.reservations.open_segments.return_value = {}
         tasks.ledger = Ledger(Path(folder.name) / "l0")
         self.budget = {"dev_runs": 1, "wall_seconds": 1, "cpu_seconds": 1}
-        self.card = dict(task_id="T", revision=1, attempt=1, seat_id="S", budget=self.budget)
+        self.card = dict(task_id="T", revision=1, attempt=1, seat_id="S", budget=self.budget, allowed_verbs=["dev.run"])
         self.seat = dict(seat_id="S", budget=self.budget)
         tasks.head.return_value = dict(self.card, to="in_progress", card="sha256:" + "a" * 64)
         tasks.current_card.return_value = self.card

@@ -36,7 +36,9 @@ class ReservationTest(SocketFixture):
             return self.work(task_id=tid, deliverable="report", allowed_verbs=["task.ack","report.submit"],
                              budget=dict(capacity, dev_runs=50, cpu_seconds=500, wall_seconds=900, max_turns=2,
                                          tokens={"enforcement":"advisory", "limit":tokens}))
-        self.issue(report("Report-A", 65))
+        a = report("Report-A", 65)
+        self.issue(a)
+        self.assertEqual(self.show(a)["budget_usage"]["cpu_seconds"]["task_limit"], 0)
         self.assertEqual(self.reservations()[0]["limit"],
                          {"dev_runs":0,"cpu_seconds":0,"wall_seconds":0,"max_turns":2,"tokens":65})
         self.assertEqual(self.admin("card.issue", card=report("Report-B", 36))["error"], "insufficient_budget")
@@ -147,6 +149,27 @@ class ReservationTest(SocketFixture):
         self.stop_service()
         self.start_service()
         self.assertTrue(self.show(old)["closed"])
+
+    def test_pre_v051_reservation_keeps_its_recorded_pledge(self):
+        from types import SimpleNamespace
+        from lab.daemon.budgets import BudgetReservations, limits
+        old = self.work_with("Legacy-report", cpu_seconds=12, tokens={"limit": 64, "enforcement":"advisory"})
+        old.update(allowed_verbs=["task.ack","report.submit"], deliverable="report")
+        event = {"task_id": old["task_id"], "revision": 1, "attempt": 1, "seq": 1,
+                 "to": "issued", "card": digest(old)}
+        # The pre-v0.5.1 journal reserved all three development dimensions and
+        # reserved zero tokens for advisory cards. That existing pledge is immutable.
+        legacy_limit = dict(limits(old["budget"]), tokens=0)
+        row = dict(action="reserve",seat_id=old["seat_id"],task_id=old["task_id"],revision=1,
+                   attempt=1,seq=1,card=digest(old),event=digest(event),limit=legacy_limit)
+        pool = BudgetReservations(SimpleNamespace(ledger=SimpleNamespace(records=lambda _: [row]),
+                                  chains={old["task_id"]:[event]},cards={digest(old):old},decisions={}))
+        self.assertEqual(pool.open_segments()[(old["seat_id"],old["task_id"],1,1)], legacy_limit)
+        reissue = dict(event, seq=2, attempt=2)
+        release, reserve = pool.transitions([(reissue,{})], [])
+        self.assertEqual(release["limit"], legacy_limit)
+        self.assertEqual(reserve["limit"]["cpu_seconds"], 0)
+        self.assertEqual(reserve["limit"]["tokens"], 64)
 
     def test_unknown_external_model_usage_retains_previous_hard_allocation(self):
         self.register("seat-pi-1")
