@@ -109,11 +109,33 @@ class RefereeTest(unittest.TestCase):
         with self.assertRaises(RefereeError):
             self.ref.judge_receipt(inst, rules, dict(acc, attempt=2), manifest)
 
-    def test_oversize_candidate_is_resource_limit(self):
+    def test_oversize_candidate_is_resource_limit_only_via_the_sealed_protocol(self):
         inst, rules, manifest, receipts, _ = self._chain()
         acc = next(x for x in receipts if x["status"] == "accepted")
-        v = self.ref.judge_receipt(inst, rules, acc, manifest, max_candidate_bytes=64)
+        with self.assertRaises(TypeError):                                     # a caller cannot pick the limit
+            self.ref.judge_receipt(inst, rules, acc, manifest, max_candidate_bytes=64)
+        with self.assertRaises(TypeError):
+            self.ref.judge_capture(manifest["run_id"], manifest["attempt"], acc["capture_id"], max_candidate_bytes=64)
+        small = dict(rd(CH / "protocol.json"), max_candidate_bytes=64)          # an attempt SEALED with a small limit
+        m2 = dict(manifest, run_id="r-small", protocol=self.R.digest(small))
+        r2 = dict(acc, run_id="r-small")
+        self.register(m2, [r2], None, small, inst, rules)
+        v = self.ref.judge_capture("r-small", 1, r2["capture_id"])
         self.assertEqual((v["status"], v["schedule_canonical"], v["violations"][0]["code"]), ("resource_limit", None, "R.bytes"))
+
+    def test_lost_identity_with_signing_history_is_never_recreated(self):
+        inst, rules, manifest, receipts, _ = self._chain()
+        acc = next(x for x in receipts if x["status"] == "accepted")
+        self.ref.publish_verdict(self.ref.judge_receipt(inst, rules, acc, manifest))
+        keys = Path(self.tmp) / "keys"; kid = (keys / "referee.key_id").read_bytes()
+        (keys / "referee.key").unlink()
+        with self.assertRaises(RefereeError):
+            Referee(self.tmp)
+        self.assertFalse((keys / "referee.key").exists()); self.assertEqual((keys / "referee.key_id").read_bytes(), kid)
+        (keys / "referee.initialized").unlink(); (keys / "referee.key_id").unlink()   # backup lost everything but the ledger
+        with self.assertRaises(RefereeError):
+            Referee(self.tmp)
+        self.assertFalse((keys / "referee.key").exists())
 
     def test_all_golden_cases_through_the_service(self):
         """Small batch: every published judge-stage golden goes through ledger CAS -> referee -> signed verdict."""
@@ -192,7 +214,7 @@ class RefereeTest(unittest.TestCase):
                 with self.assertRaises(RefereeError):
                     load_or_create_key(d)
         d = Path(tempfile.mkdtemp(dir=self.tmp)); load_or_create_key(d)        # crash before the key was published:
-        (d / "keys" / "referee.key").unlink()                                   # nothing can have been signed yet,
+        (d / "keys" / "referee.key").unlink(); (d / "keys" / "referee.initialized").unlink()   # nothing signed yet,
         kid2, key2 = load_or_create_key(d)                                       # so initialization completes
         self.assertEqual(len(key2), 32)
 

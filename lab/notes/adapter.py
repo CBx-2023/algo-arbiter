@@ -58,8 +58,16 @@ def _single_writer(l0_root: Path):
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
-def _same(fact_data, want):
-    return all(str(fact_data.get(k)) == str(v) for k, v in want.items())
+def note_description(note):
+    return f"verdict receipt {note['verdict']} for {note['run_id']} attempt {note['attempt']} seq {note['candidate_seq']}"
+
+
+def _clean(fact, want, description):
+    """True only for an exact identity-only note: same field set, same values, same description. Anything else
+    (e.g. a restored legacy note carrying lab.status / lab.objective or a score in its description) is not clean."""
+    data = fact.get("data") or {}
+    return (set(data) == set(want) and all(str(data[k]) == str(v) for k, v in want.items())
+            and fact.get("description") == description)
 
 
 def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=None):
@@ -82,13 +90,12 @@ def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=No
             if len(facts) > 1:
                 raise ProjectionError(f"note {key} appears {len(facts)} times in graph {gid}")
             if facts:
-                if not _same(facts[0].get("data") or {}, want):
-                    raise ProjectionError(f"note {key} in graph {gid} does not match the ledger outbox")
+                if not _clean(facts[0], want, note_description(note)):
+                    raise ProjectionError(f"note {key} in graph {gid} is not a clean identity-only projection of the ledger "
+                                          "(legacy or altered note); rebuild the projection into a fresh graph from L0")
                 fid = facts[0]["id"]; present += 1
             else:
-                fact = store.add_fact(
-                    description=f"verdict receipt {note['verdict']} for {note['run_id']} attempt {note['attempt']} seq {note['candidate_seq']}",
-                    creator=CREATOR, kind="note", data=want)
+                fact = store.add_fact(description=note_description(note), creator=CREATOR, kind="note", data=want)
                 fid = fact["id"]; in_graph[key] = [fact]; written += 1
                 if _crash_after_fact == key:
                     raise RuntimeError("injected crash after add_fact, before the ledger record")

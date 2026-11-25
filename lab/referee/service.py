@@ -8,7 +8,8 @@ what production needs:
   (stream `attempt-close`) and the selection rule sealed in the manifest's protocol. Caller-supplied copies are
   accepted only if they are identical to those records;
 * candidate bytes come only from the ledger's content store; the byte limit is the sealed protocol's
-  `max_candidate_bytes` (optionally tightened by the caller) and is enforced BEFORE reading the whole object;
+  `max_candidate_bytes` (min'd with the instance byte bound and 32 MiB, never changeable by a caller) and is
+  enforced BEFORE reading the whole object;
 * every verdict is signed and then schema-checked; nothing is returned or published unless the check passes;
 * the signing identity (key + key_id) lives in L0, is created once under a lock, and is re-opened only if it is
   complete and private: an incomplete or foreign identity stops signing instead of silently rotating the key;
@@ -78,12 +79,17 @@ def _open_lock(dfd: int) -> int:
     raise RefereeError("cannot create the signing-identity lock")
 
 
-def load_or_create_key(l0_root: Path):
+def load_or_create_key(l0_root: Path, used_key_ids=()):
     """Signing identity in <L0>/keys/: referee.key (32 random bytes, 0600) + referee.key_id. Returns (key_id, key).
 
     Creation is serialized by a lock and ordered so that the key appears LAST: until referee.key exists nothing can
     have been signed, so a crash before that point is safely completed by the next start. Once the key exists, the
-    pair is only ever re-opened; anything incomplete, short, foreign-owned or readable by others raises."""
+    pair is only ever re-opened; anything incomplete, short, foreign-owned or readable by others raises.
+
+    `used_key_ids` is the signing history (key_ids found on published verdicts). A marker `referee.initialized` is
+    written once the identity is complete. A missing key is a safe-to-complete first start ONLY when there is neither
+    a marker nor any signing history; otherwise the identity was in use and is lost, and the referee stops (restore
+    the backup, keep the key_id). An identity whose key_id is absent from a non-empty history is refused too."""
     kdir = Path(l0_root) / "keys"
     kdir.mkdir(mode=0o700, parents=True, exist_ok=True)
     dfd = os.open(kdir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -99,7 +105,16 @@ def load_or_create_key(l0_root: Path):
                 exists = True
             except FileNotFoundError:
                 exists = False
-            if not exists:                                   # first start, or a crash before the key was published
+            used = set(used_key_ids)
+            try:
+                os.stat("referee.initialized", dir_fd=dfd, follow_symlinks=False)
+                initialized = True
+            except FileNotFoundError:
+                initialized = False
+            if not exists:
+                if initialized or used:
+                    raise RefereeError("the signing identity of this L0 was in use and its key is missing; restore the "
+                                       "matching backup (same key_id). A new identity is never created over a history.")
                 _write_private(dfd, "referee.key_id", ("referee-" + secrets.token_hex(6) + "\n").encode())
                 _write_private(dfd, "referee.key", secrets.token_bytes(KEY_BYTES))
                 os.fsync(dfd)
@@ -110,6 +125,10 @@ def load_or_create_key(l0_root: Path):
                 raise RefereeError("signing identity is incomplete (key without a valid key_id); restore it from backup") from exc
             if len(key) != KEY_BYTES or not KEY_ID.match(kid):
                 raise RefereeError("signing identity is incomplete or malformed; restore it from backup, do not rotate silently")
+            if used and kid not in used:
+                raise RefereeError(f"identity {kid} does not match this L0's signing history {sorted(used)}; restore the matching backup")
+            if not initialized:
+                _write_private(dfd, "referee.initialized", kid.encode() + b"\n"); os.fsync(dfd)
             return kid, key
         finally:
             fcntl.flock(lfd, fcntl.LOCK_UN); os.close(lfd)
@@ -124,7 +143,8 @@ class Referee:
         self.ref = _load_reference(spec_dir)
         self.V = self.ref.load_validators(spec_dir / "schemas")
         self.checker = "sha256:" + hashlib.sha256((spec_dir / "ding_m0_ref.py").read_bytes()).hexdigest()
-        self.key_id, self._key = load_or_create_key(self.l0)
+        used = {(v.get("receipt") or {}).get("key_id") for v in self.ledger.records("verdicts")} - {None}
+        self.key_id, self._key = load_or_create_key(self.l0, used)
         self.signer = signer
 
     # ------------------------------------------------------------------ signing
@@ -200,17 +220,18 @@ class Referee:
         return self.ledger.get(digest)                         # within the limit: full integrity-checked read
 
     # ------------------------------------------------------------------ judging
-    def judge_capture(self, run_id, attempt, capture_id, max_candidate_bytes=None):
+    def judge_capture(self, run_id, attempt, capture_id):
         """Production entry: everything is read from L0 by identity. Returns a signed (unpublished) verdict@3."""
         sealed = self.sealed_manifest(run_id, attempt)
         receipt = self.authoritative_receipt(run_id, attempt, capture_id=capture_id)
         instance = self.ref.strict_loads(self.ledger.get(sealed["instance"]))
         rules = self.ref.strict_loads(self.ledger.get(sealed["rules"]))
-        return self.judge_receipt(instance, rules, receipt, sealed, max_candidate_bytes)
+        return self.judge_receipt(instance, rules, receipt, sealed)
 
-    def judge_receipt(self, instance, rules, receipt, manifest, max_candidate_bytes=None):
-        """Judge one accepted receipt. The receipt and manifest must be identical to the L0 records; the byte limit is
-        the sealed protocol's, optionally tightened (never loosened) by max_candidate_bytes."""
+    def judge_receipt(self, instance, rules, receipt, manifest):
+        """Judge one accepted receipt. The receipt and manifest must be identical to the L0 records. The byte limit is
+        fixed by the sealed inputs alone (frozen §11: min(instance byte bound, sealed protocol limit, 32 MiB)); a caller
+        cannot change it, so one sealed manifest + one checker + one receipt yields exactly one publishable verdict."""
         if receipt.get("status") != "accepted":
             raise RefereeError(f"receipt seq {receipt.get('seq')} is {receipt.get('status')}, only accepted receipts are judged")
         sealed = self._sealed_and_matching(manifest, receipt.get("run_id"), receipt.get("attempt"))
@@ -219,11 +240,10 @@ class Referee:
             raise RefereeError(f"receipt seq {receipt.get('seq')} differs from the Runner's stored receipt")
         if self.ref.digest(instance) != sealed["instance"] or self.ref.digest(rules) != sealed["rules"]:
             raise RefereeError("instance/rules do not match the sealed manifest")
-        limit = self.protocol_of(sealed)["max_candidate_bytes"]
-        if max_candidate_bytes is not None:
-            limit = min(limit, max_candidate_bytes)
+        sealed_limit = self.protocol_of(sealed)["max_candidate_bytes"]
+        limit = min(self.ref.byte_bound(instance), self.ref.ABS_CAP, sealed_limit)
         raw = self._candidate_bytes(stored["raw_sha256"], stored["bytes"], limit)
-        out = self.ref.judge(instance, rules, raw, self.V, limit)
+        out = self.ref.judge(instance, rules, raw, self.V, sealed_limit)
         canonical = None
         if out["status"] != "resource_limit":                  # canonical digest only for structurally valid schedules
             try:
