@@ -65,9 +65,20 @@ def simulate_stratum(rng, fit, n, r, shift):
     ids = rng.integers(len(donor), size=(n, 1))
     seed = rng.integers(donor.shape[1], size=(n, r))
     pattern = donor[ids, seed]
+    simulated[pattern == 0] = 0  # preserve a genuine zero makespan outside the log fit
     simulated[np.isnan(pattern)] = np.nan
     simulated[np.isinf(pattern)] = np.inf
     return simulated
+
+
+def monte_carlo_interval(successes, reps):
+    """95% Wilson interval for simulation error, including zero or all rejections."""
+    z = 1.959963984540054
+    p = successes / reps
+    denom = 1 + z*z/reps
+    center = (p + z*z/(2*reps)) / denom
+    half = z * math.sqrt(p*(1-p)/reps + z*z/(4*reps*reps)) / denom
+    return [max(0, center-half), min(1, center+half)]
 
 
 def simulate_power(rows, config):
@@ -124,6 +135,7 @@ def simulate_power(rows, config):
                 "N": n, "R": r, "by_stratum": counts.copy(), "replicates": reps, "defined": defined,
                 "rejections": rejections, "rejections_in_expected_direction": directional,
                 "power": power, "mc_se": math.sqrt(power * (1 - power) / reps),
+                "mc_ci95": monte_carlo_interval(rejections, reps),
                 "linearized_variance_of_log_contrast": sum(
                     weights[h]**2 / counts[h] * (components[h]["between_log_variance"] +
                                                  components[h]["within_log_variance"] / r) for h in groups),

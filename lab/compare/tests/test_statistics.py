@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from lab.compare.power import allocation, fit_stratum, simulate_power
+from lab.compare.power import allocation, fit_stratum, monte_carlo_interval, simulate_power
 from lab.compare.stats import analyze, holm, paired_test, panel, sign_flip_p
 
 
@@ -99,6 +99,8 @@ class StatisticsTest(unittest.TestCase):
         out = simulate_power(rows, c)
         self.assertEqual(out, simulate_power(rows[::-1], c))
         self.assertEqual(out["status"], "ok")
+        self.assertGreater(monte_carlo_interval(0, 400)[1], 0)
+        self.assertLess(monte_carlo_interval(400, 400)[0], 1)
         self.assertEqual([r["R"] for r in out["scenarios"]], [2, 3])
         self.assertEqual(out["variance_components"]["tiny"]["within_df"], 2)
         self.assertGreater(out["variance_components"]["dev"]["within_log_variance"], 0)
