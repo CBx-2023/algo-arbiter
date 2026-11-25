@@ -36,7 +36,8 @@ done
 grep -E "^OK tiny-v1" "$LOG" | tail -2
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
-echo "     exact solvers: enumerator + CP-SAT unit tests passed"
+run "$PY" -B -m unittest conformance.mip.test_model
+echo "     exact solvers: enumerator + CP-SAT + MIP unit tests passed"
 run "$PY" -B -m unittest discover -s packages/scheduling/generator/tests -p "test*.py"
 printf "     %-20s %s\n" "generator" "$(grep "^Ran " "$LOG" | tail -1)"
 GEN="$(mktemp -d)/sample_54"

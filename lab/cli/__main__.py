@@ -56,7 +56,7 @@ def doctor():
     import importlib.util, shutil, subprocess
     root = Path(__file__).resolve().parents[2]
     checks = {"python>=3.10": sys.version_info >= (3, 10)}
-    for mod in ("jsonschema", "psutil", "ortools"):
+    for mod in ("jsonschema", "psutil", "ortools", "highspy"):
         checks[f"python package {mod}"] = importlib.util.find_spec(mod) is not None
     checks["sapper submodule (git submodule update --init deps/sapper)"] = (root / "deps/sapper/lib/sapper.py").is_file()
     docker = shutil.which("docker")
