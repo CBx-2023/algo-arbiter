@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 
 from lab.daemon.policy import digest
-from lab.daemon.tests.test_socket import SocketFixture
+from lab.daemon.tests.test_socket import SocketFixture, example
 from lab.daemon.workflow import COORDS, SERVICE, encoding, projection, receipt
 from lab.ledger import Ledger
 
@@ -56,8 +56,30 @@ class LifecycleTest(SocketFixture):
         while time.time_ns() // 1_000_000 < work["deadline_utc_ms"]:
             time.sleep(.02)
         self.assertEqual(self.do(work, "task.ack", expected_seq=1, request_key="late")["error"], "expired")
-        self.success(self.abandon(work))
+        self.assertEqual(self.abandon(work, expected_seq=1)["error"], "stale")
+        issuer_view = self.success(self.invoke("seat-pi-1", "task.show", task_id=work["task_id"], view="issuer"))
+        self.assertEqual((issuer_view["state"], issuer_view["closed"]), ("budget_exhausted", False))
+        def cancel(k):
+            return self.abandon(work, expected_seq=issuer_view["seq"], request_key=k)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            keys = ("cancel-a", "cancel-b")
+            responses = list(pool.map(cancel, keys))
+        self.assertEqual(sum(r["ok"] for r in responses), 1)
+        winner = next(i for i, response in enumerate(responses) if response["ok"])
+        self.assertEqual(self.success(cancel(keys[winner])), responses[winner]["result"])
+        self.assertEqual(responses[1-winner]["error"], "stale")
         self.assertTrue(self.show(work)["closed"])
+        self.assertEqual([e["to"] for e in self.show(work)["events"]], ["issued", "budget_exhausted", "abandoned"])
+
+    def test_reference_052_abandon_authorizations_and_chain(self):
+        chain = example("task-events-abandon-after-exhaustion")
+        self.assertEqual(self.success(self.admin("events.validate", events=chain)), {"valid": True, "count": 7})
+        work = self.work()
+        self.issue(work)
+        args = dict(self.address(work), reason="withdrawn", request_key="withdraw", expected_seq=1)
+        for sid in ("seat-aud-1", work["seat_id"]):
+            self.assertEqual(self.invoke(sid, "task.abandon", **args)["error"], "denied")
+        self.assertEqual(self.success(self.invoke("seat-pi-1", "task.abandon", **args))["state"], "abandoned")
 
     def test_simultaneous_decision_and_cancellation_commit_only_one(self):
         work = self.work()

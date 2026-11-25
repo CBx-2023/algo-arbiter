@@ -511,10 +511,10 @@ class TaskService:
             return previous["receipt"]
         if verb != "task.abandon":
             self.ensure_unexpired(self.current_card(card_head))
-        self.development.ensure_thawed(caller)
+            self.development.ensure_thawed(caller)
         if seq != head["seq"]:
             raise ServiceError("stale", "expected sequence no longer current")
-        if coords(card_head) in self.decisions or card_head["to"] in ("accepted", "rejected", "abandoned", "budget_exhausted"):
+        if self.closed(card_head) or (card_head["to"] == "budget_exhausted" and verb != "task.abandon"):
             raise ServiceError("closed", "task segment is closed")
         before = head["to"]
         actor = {"kind": "seat", "id": caller, "generation": seat["generation"]}
