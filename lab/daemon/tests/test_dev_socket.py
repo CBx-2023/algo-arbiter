@@ -134,12 +134,13 @@ class DevSocketTest(SocketFixture):
         work = self.start_card("T-metered", budget=budget)
         other = self.start_card("T-other")
         (self.workspace / "math_work.py").write_text(
+            "#!/usr/local/bin/python3\n"
             "import time\n"
             "until = time.process_time() + 1.6\n"
             "while time.process_time() < until:\n"
             "    sum(i*i for i in range(1000))\n"
         )
-        run_id = self.run_id(work, self.arguments("cpu", entry=["python3", "/solver/math_work.py"],
+        run_id = self.run_id(work, self.arguments("cpu", entry=["/solver/math_work.py"],
                                                   cpu_seconds=1, wall_seconds=8))
         result = self.terminal(work, run_id)
         self.assertEqual(result["budget_exhausted"], "cpu_seconds", result)

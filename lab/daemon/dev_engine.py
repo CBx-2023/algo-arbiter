@@ -84,9 +84,8 @@ def validate_run_options(source_ledger, bundle, entry, params, seed):
     # A binary or script with a shebang may be run directly from the bundle.
     # Require a path for direct execution so PATH cannot select a system binary.
     executable = entry[0]
-    if executable.startswith(("/solver/", "/work/", "./")):
-        member = executable.removeprefix("/solver/").removeprefix("/work/").removeprefix("./")
-        if member in files and executable in ("/solver/" + member, "/work/" + member, "./" + member):
+    for prefix in ("/solver/", "/work/", "./"):
+        if executable.startswith(prefix) and executable[len(prefix):] in files:
             return
     if executable != "python3":
         raise ServiceError("invalid_entry", "entry must name a workspace executable or Python module/script")
