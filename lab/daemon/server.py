@@ -238,6 +238,7 @@ class Server:
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, self.stop.set)
+        self.tasks.development.start(self.stop.set)
         try:
             for sid, cred in self.registry.credentials.items():
                 await self.bind(sid, cred["owner_uid"])
@@ -248,6 +249,7 @@ class Server:
                 listener.close()
                 await listener.wait_closed()
                 (self.sockets / (sid + ".sock")).unlink(missing_ok=True)
+            await self.tasks.development.drain()
 
 
 def main():

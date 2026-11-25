@@ -44,19 +44,7 @@ def check_exit(code):
         raise AssertionError(f"D3 reference vectors failed with status {code}")
 
 
-class DaemonSocketTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        # The generator rewrites schemas/examples and calls sys.exit. Load its
-        # *actual* named examples in isolation, leaving the source tree intact.
-        with tempfile.TemporaryDirectory() as tmp:
-            source = shutil.copy(DESIGN / "make_d3.py", tmp)
-            with contextlib.redirect_stdout(io.StringIO()), patch.object(sys, "exit", check_exit):
-                reference = runpy.run_path(source)
-        cls.negative_histories = reference["EVNEG"]
-        cls.reference_chain = reference["CHAIN"]
-        cls.negative_objects = reference["NEG"]
-
+class SocketFixture(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(dir="/tmp", prefix="d3-")
         self.addCleanup(tmp.cleanup)
@@ -175,6 +163,20 @@ class DaemonSocketTest(unittest.TestCase):
     def records(self, stream):
         return Ledger(self.state / "l0").records(stream)
 
+
+class DaemonSocketTest(SocketFixture):
+    @classmethod
+    def setUpClass(cls):
+        # The generator rewrites schemas/examples and calls sys.exit. Load its
+        # *actual* named examples in isolation, leaving the source tree intact.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = shutil.copy(DESIGN / "make_d3.py", tmp)
+            with contextlib.redirect_stdout(io.StringIO()), patch.object(sys, "exit", check_exit):
+                reference = runpy.run_path(source)
+        cls.negative_histories = reference["EVNEG"]
+        cls.reference_chain = reference["CHAIN"]
+        cls.negative_objects = reference["NEG"]
+
     def test_event_vectors_on_management_socket(self):
         original = self.records("task-events")
         self.assertEqual(self.success(self.admin("events.validate", events=self.reference_chain)),
@@ -285,7 +287,7 @@ class DaemonSocketTest(unittest.TestCase):
         time.sleep(max(0, seat["expires_utc_ms"] - now_ms()) / 1000 + .01)
         self.denied(self.invoke(seat["seat_id"], "task.list"))
 
-    def test_inputs_and_deferred_verbs_are_card_scoped(self):
+    def test_inputs_and_dev_verbs_are_card_scoped(self):
         self.bootstrap()
         card = self.work(allowed_verbs=self.rows["seat-alg-1"]["allowed_verbs"])
         self.issue(card)
@@ -298,19 +300,17 @@ class DaemonSocketTest(unittest.TestCase):
         self.denied(self.do(card, "input.path", kind="dataset", digest="sha256:"+"f"*64))
         for verb in ("dev.run", "dev.result", "dev.logs", "freeze", "report.submit"):
             with self.subTest(verb=verb):
-                self.assertEqual(self.do(card, verb).get("error"), "not_implemented")
                 self.denied(self.invoke(card["seat_id"], verb))
         before = self.show(card)
         self.do(card, "task.done", expected_seq=3, request_key="premature")
         self.assertEqual(self.show(card)["state"], before["state"])
 
-    def test_targeted_acceptance_and_deferred_verbs(self):
+    def test_targeted_acceptance_and_card_scoped_dev_run(self):
         self.bootstrap()
         work = self.work()
         self.issue(work)
-        # D3 authorize cases 8/9. M1-9a dispatches authorized dev.run to a stub.
-        allowed = self.do(work, "dev.run")
-        self.assertEqual(allowed.get("error"), "not_implemented")
+        # The positive dev.run case now executes on Docker in test_dev_socket.
+        # Without a task, the same algorithm seat must still be refused.
         self.denied(self.invoke(work["seat_id"], "dev.run"))
         self.register("seat-algorithm-container", seat_id="seat-alg-2", approval="A-0002")
         self.success(self.invoke("seat-alg-2", "task.list"))     # case 10
