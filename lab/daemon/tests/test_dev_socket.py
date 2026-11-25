@@ -129,6 +129,22 @@ class DevSocketTest(SocketFixture):
                 self.assertEqual((event["to"], event["reason"]), ("budget_exhausted", meter))
         self.assertEqual(self.records("dev-admissions"), [])
 
+    def test_reissue_releases_seat_budget_freeze(self):
+        limit = dict(self.work()["budget"], cpu_seconds=0)
+        exhausted = self.start_card("T-short", budget=limit)
+        other = self.start_card("T-second", deliverable="report",
+                                allowed_verbs=["task.ack", "task.start", "task.done", "report.submit"])
+        self.assertEqual(self.do(exhausted, "dev.run", **self.arguments("run"))["error"], "budget_exhausted")
+        submission = {"request_key": "deliver", "content": "same seat, separate task"}
+        self.assertEqual(self.do(other, "report.submit", **submission)["error"], "budget_exhausted")
+        self.assertEqual(self.records("task-deliveries"), [])
+        renewed = dict(exhausted, revision=2, attempt=2, budget=dict(limit, cpu_seconds=5))
+        self.issue(renewed)
+        self.assertEqual(self.show(renewed)["state"], "issued")
+        self.success(self.do(other, "report.submit", **submission))
+        self.success(self.do(renewed, "task.ack", expected_seq=5, request_key="reclaim"))
+        self.assertEqual(self.records("dev-admissions"), [])
+
     def test_run_freeze_done_read_accept_and_ownership(self):
         work = self.start_card()
         self.denied(self.do(work, "dev.run", **self.arguments("unknown", instance="sha256:" + "f"*64)))
@@ -181,14 +197,21 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(self.show(work)["state"], "accepted")
 
     def test_report_receipt_replays_and_can_be_read(self):
-        report = self.start_card("T-report", role="pi", seat_id="seat-pi-1", deliverable="report",
-                                 allowed_verbs=["report.submit", "task.ack", "task.start", "task.done"])
+        report = self.work(task_id="T-report", role="pi", seat_id="seat-pi-1", deliverable="report",
+                           allowed_verbs=["report.submit", "task.ack", "task.start", "task.done"])
+        self.issue(report)
+        self.success(self.do(report, "task.ack", expected_seq=1, request_key="ack"))
         content = "开发观察\nodd-pair = 10\n"
         request = dict(request_key="report#1", content=content)
+        self.assertEqual(self.do(report, "report.submit", **dict(request, request_key="ack"))["error"], "conflict")
         receipt = self.success(self.do(report, "report.submit", **request))
         self.assertEqual(receipt, self.success(self.do(report, "report.submit", **request)))
         self.denied(self.do(report, "report.submit", **dict(request, content=content+"更改")))
         self.assertEqual(len(self.records("task-deliveries")), 1)
+        self.assertEqual([e["to"] for e in self.show(report)["events"]],
+                         ["issued", "acknowledged", "in_progress"])
+        conflict = self.do(report, "task.done", expected_seq=3, request_key=request["request_key"])
+        self.assertEqual(conflict["error"], "conflict")
         self.success(self.do(report, "task.done", expected_seq=3, request_key="report-done"))
         review = self.review(report, receipt["receipt"])
         body = self.success(self.do(review, "deliverable.read"))["artifact_content"]
