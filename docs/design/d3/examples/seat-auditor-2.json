@@ -1,0 +1,41 @@
+{
+  "schema": "lab/seat@2",
+  "seat_id": "seat-aud-2",
+  "role": "auditor",
+  "adapter": "codex",
+  "model": "gpt-6.2-astra",
+  "side": "host",
+  "generation": 1,
+  "endpoint": "/var/lab/seats/seat-aud-2.sock",
+  "workspace": "/var/lab/seats/aud-2/work",
+  "inbox": "/var/lab/seats/aud-2/inbox",
+  "budget": {
+    "dev_runs": 0,
+    "cpu_seconds": 3600,
+    "wall_seconds": 7200,
+    "max_turns": 200,
+    "tokens": {
+      "limit": 500000,
+      "enforcement": "hard"
+    }
+  },
+  "allowed_verbs": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.start",
+    "task.block",
+    "task.unblock",
+    "task.done",
+    "input.list",
+    "input.path",
+    "deliverable.read",
+    "task.accept",
+    "task.reject",
+    "package.review",
+    "prereg.review",
+    "compare.sign",
+    "board"
+  ],
+  "approval": "A-0004"
+}

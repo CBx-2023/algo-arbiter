@@ -14,12 +14,18 @@
       "kind": "stream_json",
       "argv": [
         "agy",
+        "--disable-slash-commands",
+        "--settings",
+        "{seat_settings}",
+        "--model",
+        "{model}",
         "--input-format",
         "stream-json",
         "--output-format",
         "stream-json"
       ],
-      "turn_boundary": "stream-json turn end event (verified on agy 1.5.16 in R12)"
+      "turn_boundary": "stream-json turn end event",
+      "verified": "agy 1.5.16 (R12, agy)"
     },
     "tui_fallback": {
       "argv": [
@@ -31,8 +37,7 @@
   "unattended": {
     "flags": [
       "--disable-slash-commands",
-      "--settings",
-      "/seat/agy-settings.json"
+      "--settings"
     ],
     "isolation_env": [
       "HOME",
