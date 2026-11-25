@@ -6,7 +6,7 @@ import re
 from jsonschema import ValidationError
 
 from lab.dataset.verify import pinned, sha
-from .policy import ServiceError
+from .policy import ServiceError, digest
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "packages/scheduling"
@@ -130,6 +130,7 @@ def execute(l0, source_ledger, job, *, recovering=False):
         if not outcomes:
             return {"status": "failed", "reason": "interrupted_before_runner_attempt",
                     "runner_run_id": None, "verdict": "infra_failure", "objective": None,
+                    "selection_digest": None, "verdict_digest": None,
                     "usage": None, "logs": {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT}}
         outcome, = outcomes
         rid = outcome["run_id"]
@@ -152,6 +153,7 @@ def execute(l0, source_ledger, job, *, recovering=False):
         outcome = runner.run(rid)
 
     result = {"runner_run_id": rid, "runner_state": outcome["state"],
+              "selection_digest": None, "verdict_digest": None,
               "budget_exhausted": outcome.get("budget_exhausted"),
               "usage": None, "logs": _logs(runner.root / "attempts" / rid / "1")}
     if outcome.get("usage"):
@@ -171,12 +173,17 @@ def execute(l0, source_ledger, job, *, recovering=False):
         result["usage"]["wall_seconds"] = (close["confirmed_ms"] - plan["start_ms"]) / 1000
 
     # The referee derives verdicts and the signed selection from captured bytes.
-    judged = judge_run(l0, rid)
-    selection = judged["selection"]
+    judge_run(l0, rid)
+    selection, = runner.ledger.records("selections")
+    # Preserve the actual Referee publications in the daemon CAS as well as
+    # the per-run ledger. A freeze receipt can reference these exact bytes.
+    result["selection_digest"] = source_ledger.put(runner.ledger.get(digest(selection)))
     seq = selection["selected_seq"]
     # A rejected oneshot candidate may have an actual verdict but no winner.
-    observed = judged["verdicts"]
-    witness = observed.get(seq) if seq is not None else next(iter(observed.values()), None)
+    observed = runner.ledger.records("verdicts")
+    witness = next((v for v in observed if seq is None or v["candidate_seq"] == seq), None)
+    if witness is not None:
+        result["verdict_digest"] = source_ledger.put(runner.ledger.get(digest(witness)))
     verdict = witness["status"] if witness else selection["outcome"]
     status = "completed"
     if outcome["state"] == "infra_failure" or selection["outcome"] == "infra_failure":
