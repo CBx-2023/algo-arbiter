@@ -9,5 +9,16 @@
     "docker/commander/watchdog.sh:48,467 recomputes END_AT and overwrites .deadline on every start",
     "lib/sapper.py:3853 verify failure only adds a hint and does not retract the fact",
     "lib/kb.py concurrent writers can overwrite an entry with the same number"
-  ]
+  ],
+  "pending_upstream_fixes": {
+    "clone": "/Users/hihi/Projects/Search/sapper-lab-wt/wp6-sapper",
+    "branch": "lab/wp6-fixes",
+    "commits": {
+      "c85a6a7": "watchdog reads the entrypoint's absolute deadline; refuses to start after it",
+      "480e789": "explicit verify=false quarantines the fact and blocks dependent work",
+      "2efb94a": "KB entries published via os.link; no ID overwrite under concurrency"
+    },
+    "tests": "51/51 (48 existing + 3 regression), re-run by Claude",
+    "status": "not pushed; submodule stays at 7b75e6f until the owner decides upstream"
+  }
 }
