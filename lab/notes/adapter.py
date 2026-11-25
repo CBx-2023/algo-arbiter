@@ -1,17 +1,26 @@
-"""Publish referee notes from the ledger's note-outbox into a sapper fact graph, idempotently (WP10).
+"""Project referee notes from the ledger's note-outbox into a sapper fact graph, idempotently (WP10, revised WP9b).
 
-The graph is working memory, not evidence: a note carries only run/attempt/seq, the verdict digest, status and
-objective. Idempotency does not rely on sapper (add_fact always allocates a new ID): each fact carries a unique
-`lab.note_key`; before writing, the graph is scanned for that key; after writing, the ledger records it in
-`note-published`. A crash between the two steps is healed on the next run by the scan. One writer at a time
-(fcntl lock in L0).
+The graph is working memory, not evidence. Per the design (§3) a note carries ONLY identity and the receipt
+digest: run_id, attempt, candidate seq and the digest of the signed verdict. It never carries the status or the
+objective; whoever needs a score reads the authoritative verdict from L0 by that digest.
+
+Idempotency is decided by the TARGET GRAPH, not by the ledger: each fact carries a unique `lab.note_key`, and every
+run scans the graph and writes exactly the notes that are missing there. So a crash between the graph write and the
+ledger record heals on the next run, and projecting the same L0 into a different or restored-empty graph rebuilds
+all notes. `note-published` is an audit log keyed by (graph identity, note key). A note already in the graph whose
+identity fields differ from the outbox, or a key present more than once, is reported as a ProjectionError instead
+of being silently trusted. One writer per L0 at a time (fcntl lock in L0); use one L0 per target graph.
 """
-import fcntl, importlib.util
+import fcntl, hashlib, importlib.util, json
 from contextlib import contextmanager
 from pathlib import Path
 
 SAPPER = Path(__file__).resolve().parents[2] / "deps" / "sapper" / "lib" / "sapper.py"
 CREATOR = "lab-referee"
+
+
+class ProjectionError(RuntimeError):
+    pass
 
 
 def load_sapper(path: Path = SAPPER):
@@ -25,6 +34,20 @@ def note_key(note):
     return f"{note['run_id']}/{note['attempt']}/{note['candidate_seq']}/{note['verdict']}"
 
 
+def note_data(note):
+    return {"lab.note_key": note_key(note), "lab.run_id": note["run_id"], "lab.attempt": note["attempt"],
+            "lab.seq": note["candidate_seq"], "lab.verdict": note["verdict"]}
+
+
+def graph_identity(store):
+    """Stable identity of one graph instance: its resolved root plus its project creation record. A graph re-created
+    (or restored empty) at the same path gets a new identity."""
+    proj = json.loads(Path(store.project_file).read_text())
+    basis = json.dumps({"root": str(Path(store.root).resolve()), "created_at": proj.get("created_at"),
+                        "origin": proj.get("origin")}, sort_keys=True)
+    return "graph-" + hashlib.sha256(basis.encode()).hexdigest()[:16]
+
+
 @contextmanager
 def _single_writer(l0_root: Path):
     with open(Path(l0_root) / "notes.lock", "a+") as fh:
@@ -35,6 +58,10 @@ def _single_writer(l0_root: Path):
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
+def _same(fact_data, want):
+    return all(str(fact_data.get(k)) == str(v) for k, v in want.items())
+
+
 def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=None):
     """Returns (written, already_present). `_crash_after_fact` is a test hook: raise after the fact for this key."""
     sap = sapper or load_sapper()
@@ -42,30 +69,31 @@ def publish_notes(ledger, l0_root, store_root, sapper=None, _crash_after_fact=No
     store.require()
     written = present = 0
     with _single_writer(l0_root):
-        done = {r["key"] for r in ledger.records("note-published")}
+        gid = graph_identity(store)
         in_graph = {}
         for f in store.list_facts():
             k = (f.get("data") or {}).get("lab.note_key")
             if f.get("kind") == "note" and k:
-                in_graph[k] = f["id"]
+                in_graph.setdefault(k, []).append(f)
+        logged = {r["key"] for r in ledger.records("note-published")}
         for note in ledger.records("note-outbox"):
-            key = note_key(note)
-            if key in done:
-                present += 1
-                continue
-            fid = in_graph.get(key)
-            if fid is None:
+            key, want = note_key(note), note_data(note)
+            facts = in_graph.get(key, [])
+            if len(facts) > 1:
+                raise ProjectionError(f"note {key} appears {len(facts)} times in graph {gid}")
+            if facts:
+                if not _same(facts[0].get("data") or {}, want):
+                    raise ProjectionError(f"note {key} in graph {gid} does not match the ledger outbox")
+                fid = facts[0]["id"]; present += 1
+            else:
                 fact = store.add_fact(
-                    description=f"verdict {note['status']} objective {note['objective']} for {note['run_id']} attempt {note['attempt']} seq {note['candidate_seq']}",
-                    creator=CREATOR, kind="note",
-                    data={"lab.note_key": key, "lab.run_id": note["run_id"], "lab.attempt": note["attempt"],
-                          "lab.seq": note["candidate_seq"], "lab.verdict": note["verdict"], "lab.status": note["status"],
-                          "lab.objective": "" if note["objective"] is None else note["objective"]})
-                fid = fact["id"]; in_graph[key] = fid; written += 1
+                    description=f"verdict receipt {note['verdict']} for {note['run_id']} attempt {note['attempt']} seq {note['candidate_seq']}",
+                    creator=CREATOR, kind="note", data=want)
+                fid = fact["id"]; in_graph[key] = [fact]; written += 1
                 if _crash_after_fact == key:
                     raise RuntimeError("injected crash after add_fact, before the ledger record")
-            else:
-                present += 1
-            ledger.append("note-published", {"key": key, "fact": fid}, key)
-            done.add(key)
+            log_key = f"{gid}/{key}"
+            if log_key not in logged:
+                ledger.append("note-published", {"key": log_key, "graph": gid, "note": key, "fact": fid}, log_key)
+                logged.add(log_key)
     return written, present

@@ -29,3 +29,15 @@
 ## 待办
 - 本服务由裁判作者（Claude）实现，**M0 验收时需要 Codex 独立复审**。
 - 与 WP8（Runner）的对接：Runner 写 `receipts` / `attempt-close` / `manifests`，本服务按 run / attempt 读取；对接后做端到端测试。
+
+---
+
+## WP9b · 按独立复审 R-WP9 的修订（Claude）
+Codex 的复审（`docs/discussion/r12-codex-wp9.md`）有 4 项必须改，全部接受，冻结规范不改。
+
+1. **权威来源**：新增生产入口 `judge_capture(run_id, attempt, capture_id)` 和 `select_attempt(run_id, attempt)`，所有输入都按身份从 L0 读取：`manifests` 流里该 attempt 唯一的封存 manifest（它的 `checker` 必须等于本裁判的摘要）、`receipts` 流里 Runner 的收据（先过 candidate-receipt@3 校验）、`attempt-close` 流里唯一的关闭记录，以及 manifest.protocol 中封存的选取规则和字节上限（protocol 以摘要封存时，从 CAS 取回）。旧入口 `judge_receipt` 和 `select_and_publish` 保留签名，但调用方传入的副本必须与 L0 记录完全一致，否则拒绝；选取规则不能改，收据集合必须完整。`publish_verdict` 也会复查收据和 manifest。
+2. **字节上限在读取前生效**：先 stat CAS 对象，大小必须与收据一致；超限时最多只读 limit+1 字节，判为 R.bytes。上限取封存的 `max_candidate_bytes`，调用方只能收紧，不能放宽。
+3. **签名身份**：key 与 key_id 作为一个整体，在 keys/.lock 锁内创建，key 最后落盘，所以在 key 出现之前什么都签不了，中断后下次启动会补完初始化。key 存在之后只能原样打开：用 O_NOFOLLOW 打开，要求普通文件、属主为本用户、权限 0600、长度恰为 32 字节、key_id 格式合法，否则拒绝签名，并提示从备份恢复，**绝不静默换钥**。并发首次启动只会得到一个身份。（实测 macOS 在并发 O_CREAT 时偶尔返回 ENOENT，已加有界重试，30 次复跑 0 失败。）
+4. **图投影只放身份**：note 只含 run_id、attempt、seq 和已签 verdict 的摘要，不放状态和目标值，note-outbox 记录同样去掉了这两项。是否需要投影，以**目标图**为准：每次都扫描图，只写缺的 note。所以同一个 L0 投影到新建图或恢复成空的图时，会完整重建。`note-published` 改为按（图身份, note）记账的审计日志。图里已有、但与账本不一致的 note，以及重复出现的 note，都报 `ProjectionError`，不静默接受。
+
+**验证**：裁判测试 13/13，notes 测试 5/5；Codex 的合规断言 `conformance/review-wp9` 由 5/12 变为 **12/12**（Claude 在本分支自跑；请 Codex 独立复验）。真实 WP8 运行（50 ms 容差）走 `judge_capture` → `publish_verdict` → `select_attempt`，选中 seq 1。

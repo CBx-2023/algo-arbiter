@@ -1,7 +1,7 @@
-import json, os, shutil, stat, tempfile, unittest
+import json, multiprocessing, os, shutil, stat, tempfile, unittest
 from pathlib import Path
 
-from lab.referee import BindingError, Referee, RefereeError
+from lab.referee import BindingError, Referee, RefereeError, load_or_create_key
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "spec" / "schema-v3"
@@ -30,7 +30,19 @@ class RefereeTest(unittest.TestCase):
         self.assertEqual(problems, [])
         for f in (CH / "candidates").glob("*.json"):
             self.ref.ledger.put(f.read_bytes())
+        self.register(manifest, receipts, close_rec, rd(CH / "protocol.json"), inst, rules)
         return inst, rules, manifest, receipts, close_rec
+
+    def register(self, manifest, receipts, close_rec, protocol, inst, rules):
+        """What the Runner (WP8) writes before the referee is asked anything."""
+        L, k = self.ref.ledger, f"{manifest['run_id']}/{manifest['attempt']}"
+        for obj in (protocol, inst, rules):
+            L.put(self.R.jcs(obj))
+        L.append("manifests", manifest, k)
+        if close_rec is not None:
+            L.append("attempt-close", close_rec, k)
+        for r in receipts:
+            L.append("receipts", r, f"{k}/{r['capture_id']}")
 
     def test_chain_judgements_match_published_fixture(self):
         inst, rules, manifest, receipts, close_rec = self._chain()
@@ -105,7 +117,7 @@ class RefereeTest(unittest.TestCase):
 
     def test_all_golden_cases_through_the_service(self):
         """Small batch: every published judge-stage golden goes through ledger CAS -> referee -> signed verdict."""
-        n = 0
+        n, protocol = 0, rd(CH / "protocol.json")
         for d in sorted(CASES.iterdir()):
             exp = rd(d / "expect.json")
             if exp["stage"] != "judge":
@@ -113,9 +125,14 @@ class RefereeTest(unittest.TestCase):
             inst, rules, raw = rd(d / "instance.json"), rd(d / "rules.json"), (d / "schedule.json").read_bytes()
             n += 1
             digest = self.ref.ledger.put(raw)
-            manifest = {"run_id": "r-golden", "attempt": 1, "instance": self.R.digest(inst), "rules": self.R.digest(rules)}
-            receipt = {"run_id": "r-golden", "attempt": 1, "seq": n, "status": "accepted", "raw_sha256": digest, "bytes": len(raw)}
-            v = self.ref.judge_receipt(inst, rules, receipt, manifest)
+            run_id = f"r-golden-{n}"
+            manifest = {"run_id": run_id, "attempt": 1, "instance": self.R.digest(inst), "rules": self.R.digest(rules),
+                        "checker": self.ref.checker, "protocol": self.R.digest(protocol)}
+            receipt = {"schema": "lab/candidate-receipt@3", "run_id": run_id, "attempt": 1, "seq": 1, "capture_id": "c1",
+                       "file": "a.json", "basis": "live_capture", "captured_at_ms": 1795600001000, "status": "accepted",
+                       "raw_sha256": digest, "bytes": len(raw), "bytes_read": len(raw), "duplicate_of_seq": None}
+            self.register(manifest, [receipt], None, protocol, inst, rules)
+            v = self.ref.judge_capture(run_id, 1, "c1")
             got = sorted(json.dumps({"code": x["code"], "refs": x["refs"], "resource": x.get("resource"), "window": x.get("window")}, sort_keys=True) for x in v["violations"])
             want = sorted(json.dumps({"code": x["code"], "refs": x["refs"], "resource": x.get("resource"), "window": x.get("window")}, sort_keys=True) for x in exp["violations_exact"])
             self.assertEqual((v["status"], v["objective"], v["objective_matches_claim"], got),
@@ -123,6 +140,82 @@ class RefereeTest(unittest.TestCase):
             self.assertEqual(self.ref.publish_verdict(v), ["new", "new"])
         self.assertEqual(n, 32)
         self.assertEqual(len(self.ref.ledger.records("verdicts")), 32)
+
+
+    # ---------------------------------------------------------------- WP9b: authority, identity (R-WP9 findings)
+    def test_production_entry_points_reproduce_the_fixture(self):
+        inst, rules, manifest, receipts, close_rec = self._chain()
+        for r in receipts:
+            if r["status"] == "accepted":
+                v = self.ref.judge_capture(manifest["run_id"], manifest["attempt"], r["capture_id"])
+                self.assertEqual(v["objective"], rd(CH / f"verdict-{r['seq']}.json")["objective"])
+                self.ref.publish_verdict(v)
+        sel, st = self.ref.select_attempt(manifest["run_id"], manifest["attempt"])
+        self.assertEqual((sel["outcome"], sel["selected_seq"], st), (rd(CH / "selection.json")["outcome"], rd(CH / "selection.json")["selected_seq"], "new"))
+        self.assertEqual(self.ref.select_attempt(manifest["run_id"], manifest["attempt"])[1], "existing")
+
+    def test_unregistered_or_foreign_inputs_are_refused(self):
+        inst, rules, manifest, receipts, close_rec = self._chain()
+        acc = next(x for x in receipts if x["status"] == "accepted")
+        with self.assertRaises(RefereeError):                                   # receipt not as the Runner stored it
+            self.ref.judge_receipt(inst, rules, dict(acc, bytes_read=acc["bytes_read"] - 1), manifest)
+        fresh = Referee(tempfile.mkdtemp(dir=self.tmp))                          # empty L0: nothing sealed, nothing receipted
+        fresh.ledger.put((CH / "candidates" / "a.json").read_bytes()) if (CH / "candidates" / "a.json").exists() else None
+        with self.assertRaises(RefereeError):
+            fresh.judge_receipt(inst, rules, acc, manifest)
+        with self.assertRaises(RefereeError):
+            self.ref.select_and_publish(receipts, close_rec, manifest, "last_valid_before_deadline")   # not the sealed rule
+        with self.assertRaises(RefereeError):
+            self.ref.select_and_publish(receipts, dict(close_rec, snapshot_id="other"), manifest, "best_valid_before_deadline")
+        self.assertEqual(self.ref.ledger.records("selections"), [])
+
+    def test_sealed_checker_must_be_this_referee(self):
+        inst, rules, manifest, receipts, close_rec = self._chain()
+        L = self.ref.ledger
+        other = dict(manifest, run_id="r-other", checker="sha256:" + "1" * 64)
+        r = dict(next(x for x in receipts if x["status"] == "accepted"), run_id="r-other")
+        L.append("manifests", other, "r-other/1"); L.append("receipts", r, "r-other/1/" + r["capture_id"])
+        with self.assertRaises(RefereeError):
+            self.ref.judge_capture("r-other", 1, r["capture_id"])
+
+    def test_signing_identity_is_complete_or_refused(self):
+        keys = Path(self.tmp) / "keys"
+        kid = (keys / "referee.key_id").read_text().strip()
+        self.assertEqual(Referee(self.tmp).key_id, kid)                          # reopen: same identity
+        for damage in ("empty", "short", "no_id", "world_readable"):
+            with self.subTest(damage=damage):
+                d = Path(tempfile.mkdtemp(dir=self.tmp)); load_or_create_key(d); k = d / "keys" / "referee.key"
+                if damage == "empty": k.write_bytes(b"")
+                if damage == "short": k.write_bytes(b"x" * 31)
+                if damage == "no_id": (d / "keys" / "referee.key_id").unlink()
+                if damage == "world_readable": os.chmod(k, 0o644)
+                with self.assertRaises(RefereeError):
+                    load_or_create_key(d)
+        d = Path(tempfile.mkdtemp(dir=self.tmp)); load_or_create_key(d)        # crash before the key was published:
+        (d / "keys" / "referee.key").unlink()                                   # nothing can have been signed yet,
+        kid2, key2 = load_or_create_key(d)                                       # so initialization completes
+        self.assertEqual(len(key2), 32)
+
+    def test_concurrent_first_start_yields_one_identity(self):
+        d = Path(tempfile.mkdtemp(dir=self.tmp))
+        ctx = multiprocessing.get_context("spawn")
+        with ctx.Pool(4) as pool:
+            ids = pool.map(_first_start, [str(d)] * 4)
+        self.assertEqual(len(set(ids)), 1)
+
+    def test_conflicting_selection_is_not_returned_as_published(self):
+        inst, rules, manifest, receipts, close_rec = self._chain()
+        for r in receipts:
+            if r["status"] == "accepted":
+                self.ref.publish_verdict(self.ref.judge_receipt(inst, rules, r, manifest))
+        key = f"{manifest['run_id']}/{manifest['attempt']}/{self.ref.checker}"
+        self.ref.ledger.append("selections", {"stale": True}, key)
+        with self.assertRaises(RefereeError):
+            self.ref.select_attempt(manifest["run_id"], manifest["attempt"])
+
+
+def _first_start(d):
+    return load_or_create_key(Path(d))[0]
 
 
 if __name__ == "__main__":

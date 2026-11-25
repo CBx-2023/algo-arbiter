@@ -1,7 +1,7 @@
 import json, shutil, tempfile, unittest
 from pathlib import Path
 
-from lab.notes import load_sapper, note_key, publish_notes
+from lab.notes import ProjectionError, load_sapper, note_key, publish_notes
 from lab.referee import Referee
 
 SPEC = Path(__file__).resolve().parents[2] / "spec" / "schema-v3"
@@ -19,6 +19,10 @@ class NotesTest(unittest.TestCase):
         receipts, close_rec, _ = R.intake(man["run_id"], man["attempt"], rd(CH / "events.json"), rd(CH / "protocol.json"), rd(CH / "close-input.json"))
         for f in (CH / "candidates").glob("*.json"):
             self.ref.ledger.put(f.read_bytes())
+        L, k = self.ref.ledger, f"{man['run_id']}/{man['attempt']}"
+        L.put(R.jcs(rd(CH / "protocol.json"))); L.append("manifests", man, k); L.append("attempt-close", close_rec, k)
+        for r in receipts:
+            L.append("receipts", r, f"{k}/{r['capture_id']}")
         for r in receipts:
             if r["status"] == "accepted":
                 self.ref.publish_verdict(self.ref.judge_receipt(inst, rules, r, man))
@@ -48,14 +52,32 @@ class NotesTest(unittest.TestCase):
         self.assertEqual(len(self.notes()), 3)
         self.assertEqual(len({(f["data"] or {})["lab.note_key"] for f in self.notes()}), 3)
 
-    def test_note_content_mirrors_the_signed_verdicts(self):
+    def test_note_carries_identity_and_receipt_digest_only(self):
         publish_notes(self.ref.ledger, self.l0, self.store_root, self.sap)
-        by_seq = {int(f["data"]["lab.seq"]): f["data"] for f in self.notes()}
+        by_seq = {int(f["data"]["lab.seq"]): f for f in self.notes()}
         for seq, v in self.ref.published_verdicts("r-demo-chain", 1).items():
-            d = by_seq[seq]
-            self.assertEqual((d["lab.status"], d["lab.verdict"]), (v["status"], self.ref.ref.digest(v)))
-            self.assertEqual(str(d["lab.objective"]), "" if v["objective"] is None else str(v["objective"]))
+            f = by_seq[seq]
+            self.assertEqual(f["data"]["lab.verdict"], self.ref.ref.digest(v))
+            self.assertEqual(set(f["data"]), {"lab.note_key", "lab.run_id", "lab.attempt", "lab.seq", "lab.verdict"})
+            self.assertNotIn("objective", f["description"]); self.assertNotIn(str(v["status"]), f["description"])
 
+    def test_rebuild_into_a_new_or_restored_empty_graph(self):
+        publish_notes(self.ref.ledger, self.l0, self.store_root, self.sap)
+        for name in ("restored-a", "restored-b"):
+            root = self.tmp / name; root.mkdir()
+            self.sap.Store(root).init("lab-test", "restored graph")
+            self.assertEqual(publish_notes(self.ref.ledger, self.l0, root, self.sap), (3, 0))
+            self.assertEqual(len([f for f in self.sap.Store(root).list_facts() if f.get("kind") == "note"]), 3)
+        self.assertEqual(len(self.ref.ledger.records("note-published")), 9)       # 3 notes x 3 graphs
+
+    def test_mismatched_note_in_graph_is_reported(self):
+        publish_notes(self.ref.ledger, self.l0, self.store_root, self.sap)
+        fact = self.notes()[0]
+        path = self.sap.Store(self.store_root).facts_dir / f"{fact['id']}.json"
+        d = json.loads(path.read_text()); d["data"]["lab.verdict"] = "sha256:" + "0" * 64
+        path.write_text(json.dumps(d))
+        with self.assertRaises(ProjectionError):
+            publish_notes(self.ref.ledger, self.l0, self.store_root, self.sap)
 
 if __name__ == "__main__":
     unittest.main()
