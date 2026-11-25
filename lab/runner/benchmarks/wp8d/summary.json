@@ -1,0 +1,974 @@
+{
+  "baseline_c1": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:03:02.559310+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      4.9912109375,
+      4.40576171875,
+      4.2294921875
+    ],
+    "git_head": "2e0583259305e204e780ef9b0d7ac5dc27d86200",
+    "implementation_sha256": {
+      "core.py": "98acd8880ff758eeb17150556c91fb63fcc8fae6fa613c86e26a916edb081c8d",
+      "docker_backend.py": "80c108792c707b079b02a0d44a9be0d2a26399e365c0a6760fcb350c83bfd9b2",
+      "bench_deadline.py": "1a4759557cc80cd71c5134c7c9ec825343c16978efef8e078f7d6a83bad1c9cc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 30,
+    "concurrency": 1,
+    "stagger_ms": 250,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:04:43.597425+00:00",
+    "source_json_sha256": "fd63340be6e60e0e642c0590e406e4ac35967814d76b46615c9e4cd9dbe6c213",
+    "summary": {
+      "attempted": 30,
+      "with_close": 30,
+      "exception_count": 0,
+      "within_tolerance": 30,
+      "live_output_runs": 30,
+      "states": {
+        "timeout": 30
+      },
+      "observed_deadline_gaps_ms": [],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 7,
+      "over_50_ms": 3,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 30,
+          "p50": 18,
+          "p95": 64,
+          "p99": 66,
+          "max": 66
+        },
+        "Q_minus_D_ms": {
+          "n": 30,
+          "p50": 4,
+          "p95": 29,
+          "p99": 34,
+          "max": 34
+        },
+        "barrier_after_freeze_ms": {
+          "n": 30,
+          "p50": 5.469667,
+          "p95": 13.877333,
+          "p99": 14.405458,
+          "max": 14.405458
+        },
+        "broker_F_minus_D_ms": {
+          "n": 30,
+          "p50": 17.772291,
+          "p95": 31.566458,
+          "p99": 37.565917,
+          "max": 37.565917
+        },
+        "broker_before_docker_request_ms": {
+          "n": 30,
+          "p50": 0.896709,
+          "p95": 4.678958,
+          "p99": 6.795,
+          "max": 6.795
+        },
+        "docker_confirm_observation_ms": {
+          "n": 30,
+          "p50": 1.317542,
+          "p95": 1.689125,
+          "p99": 1.831375,
+          "max": 1.831375
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 30,
+          "p50": 1.512292,
+          "p95": 2.13975,
+          "p99": 2.72325,
+          "max": 2.72325
+        },
+        "docker_pause_call_ms": {
+          "n": 30,
+          "p50": 14.902208,
+          "p95": 26.207541,
+          "p99": 27.182791,
+          "max": 27.182791
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 30,
+          "p50": -0.34437499999999943,
+          "p95": 45.49375,
+          "p99": 48.227709000000004,
+          "max": 48.227709000000004
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 30,
+          "p50": 23.605125,
+          "p95": 41.36325,
+          "p99": 48.274792,
+          "max": 48.274792
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 30,
+          "p50": 42.037083,
+          "p95": 58.18875,
+          "p99": 61.9715,
+          "max": 61.9715
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 30,
+          "p50": 0.505666,
+          "p95": 1.123042,
+          "p99": 2.076042,
+          "max": 2.076042
+        },
+        "trigger_minus_D_ms": {
+          "n": 30,
+          "p50": 2.488458,
+          "p95": 4.30825,
+          "p99": 4.728792,
+          "max": 4.728792
+        }
+      }
+    },
+    "waves_c4": []
+  },
+  "pair_c1": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:05:08.873381+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      5.85791015625,
+      5.14013671875,
+      4.55419921875
+    ],
+    "git_head": "f37b79daec7a4626da787b786f3dc61c399318ed",
+    "implementation_sha256": {
+      "core.py": "3575f4d53d8bc2b199559e0c59c2e845af5d88493f23140995a080d223ee027a",
+      "docker_backend.py": "cf8c795fef363253947a676b9f6ff5efa04f1131b837a2668f596207221bf5d0",
+      "bench_deadline.py": "ab9ac32f2a2425946f3e4d74d8dbe9ec5cb7487cd8fd23758901e9e90e502ffc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 30,
+    "concurrency": 1,
+    "stagger_ms": 250,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:06:50.320655+00:00",
+    "source_json_sha256": "6f6abe14d10ff36b62dc9aeb07dc3bedf3b2f2f7fe5082eba02c9c656767fc0c",
+    "summary": {
+      "attempted": 30,
+      "with_close": 30,
+      "exception_count": 0,
+      "within_tolerance": 30,
+      "live_output_runs": 30,
+      "states": {
+        "timeout": 30
+      },
+      "observed_deadline_gaps_ms": [],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 1,
+      "over_50_ms": 0,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 30,
+          "p50": 13,
+          "p95": 28,
+          "p99": 39,
+          "max": 39
+        },
+        "Q_minus_D_ms": {
+          "n": 30,
+          "p50": 2,
+          "p95": 5,
+          "p99": 5,
+          "max": 5
+        },
+        "barrier_after_freeze_ms": {
+          "n": 30,
+          "p50": 11.29625,
+          "p95": 14.670125,
+          "p99": 15.298708,
+          "max": 15.298708
+        },
+        "broker_F_minus_D_ms": {
+          "n": 30,
+          "p50": 13.122458,
+          "p95": 28.227333,
+          "p99": 39.099708,
+          "max": 39.099708
+        },
+        "broker_before_docker_request_ms": {
+          "n": 30,
+          "p50": 0.0305,
+          "p95": 0.049083,
+          "p99": 0.062084,
+          "max": 0.062084
+        },
+        "docker_confirm_observation_ms": {
+          "n": 30,
+          "p50": 1.458333,
+          "p95": 1.779708,
+          "p99": 1.822792,
+          "max": 1.822792
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 30,
+          "p50": 1.585292,
+          "p95": 2.528375,
+          "p99": 2.638958,
+          "max": 2.638958
+        },
+        "docker_pause_call_ms": {
+          "n": 30,
+          "p50": 8.728167,
+          "p95": 25.988333,
+          "p99": 32.738083,
+          "max": 32.738083
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 30,
+          "p50": -0.5968750000000007,
+          "p95": -0.09970799999999969,
+          "p99": -0.0431670000000004,
+          "max": -0.0431670000000004
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 30,
+          "p50": 17.989708,
+          "p95": 95.075708,
+          "p99": 95.269417,
+          "max": 95.269417
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 30,
+          "p50": 7.356833,
+          "p95": 69.189083,
+          "p99": 73.450625,
+          "max": 73.450625
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 30,
+          "p50": 0.420459,
+          "p95": 17.71125,
+          "p99": 24.310333,
+          "max": 24.310333
+        },
+        "trigger_minus_D_ms": {
+          "n": 30,
+          "p50": 2.666292,
+          "p95": 5.031666,
+          "p99": 5.04225,
+          "max": 5.04225
+        }
+      }
+    },
+    "waves_c4": []
+  },
+  "pair_c4": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:06:50.428820+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      7.08154296875,
+      5.6533203125,
+      4.80810546875
+    ],
+    "git_head": "f37b79daec7a4626da787b786f3dc61c399318ed",
+    "implementation_sha256": {
+      "core.py": "3575f4d53d8bc2b199559e0c59c2e845af5d88493f23140995a080d223ee027a",
+      "docker_backend.py": "cf8c795fef363253947a676b9f6ff5efa04f1131b837a2668f596207221bf5d0",
+      "bench_deadline.py": "ab9ac32f2a2425946f3e4d74d8dbe9ec5cb7487cd8fd23758901e9e90e502ffc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 16,
+    "concurrency": 4,
+    "stagger_ms": 250,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:07:11.739421+00:00",
+    "source_json_sha256": "7bc04bf18f0f2a2d24a11781e47e2ab6816d0d65efdee9876343a817b6dccac5",
+    "summary": {
+      "attempted": 16,
+      "with_close": 16,
+      "exception_count": 0,
+      "within_tolerance": 16,
+      "live_output_runs": 16,
+      "states": {
+        "timeout": 16
+      },
+      "observed_deadline_gaps_ms": [
+        252,
+        295,
+        215,
+        255,
+        247,
+        251,
+        253,
+        252,
+        366,
+        247,
+        248,
+        249
+      ],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 11,
+      "over_50_ms": 3,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 16,
+          "p50": 37,
+          "p95": 61,
+          "p99": 61,
+          "max": 61
+        },
+        "Q_minus_D_ms": {
+          "n": 16,
+          "p50": 2,
+          "p95": 4,
+          "p99": 4,
+          "max": 4
+        },
+        "barrier_after_freeze_ms": {
+          "n": 16,
+          "p50": 20.992209,
+          "p95": 45.496666,
+          "p99": 45.496666,
+          "max": 45.496666
+        },
+        "broker_F_minus_D_ms": {
+          "n": 16,
+          "p50": 37.182458,
+          "p95": 61.108167,
+          "p99": 61.108167,
+          "max": 61.108167
+        },
+        "broker_before_docker_request_ms": {
+          "n": 16,
+          "p50": 0.032875,
+          "p95": 0.063791,
+          "p99": 0.063791,
+          "max": 0.063791
+        },
+        "docker_confirm_observation_ms": {
+          "n": 16,
+          "p50": 2.026958,
+          "p95": 2.278542,
+          "p99": 2.278542,
+          "max": 2.278542
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 16,
+          "p50": 2.482917,
+          "p95": 3.989541,
+          "p99": 3.989541,
+          "max": 3.989541
+        },
+        "docker_pause_call_ms": {
+          "n": 16,
+          "p50": 32.156375,
+          "p95": 56.494,
+          "p99": 56.494,
+          "max": 56.494
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 16,
+          "p50": -0.6867920000000005,
+          "p95": -0.10816700000000168,
+          "p99": -0.10816700000000168,
+          "max": -0.10816700000000168
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 16,
+          "p50": 97.336584,
+          "p95": 311.36025,
+          "p99": 311.36025,
+          "max": 311.36025
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 16,
+          "p50": 68.9025,
+          "p95": 273.087042,
+          "p99": 273.087042,
+          "max": 273.087042
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 16,
+          "p50": 0.445583,
+          "p95": 11.838958,
+          "p99": 11.838958,
+          "max": 11.838958
+        },
+        "trigger_minus_D_ms": {
+          "n": 16,
+          "p50": 2.56075,
+          "p95": 4.882625,
+          "p99": 4.882625,
+          "max": 4.882625
+        }
+      }
+    },
+    "waves_c4": [
+      {
+        "wave": 1,
+        "deadline_gaps_ms": [
+          252,
+          295,
+          215
+        ],
+        "all_first_live_before_first_D_ms": 1448
+      },
+      {
+        "wave": 2,
+        "deadline_gaps_ms": [
+          255,
+          247,
+          251
+        ],
+        "all_first_live_before_first_D_ms": 1388
+      },
+      {
+        "wave": 3,
+        "deadline_gaps_ms": [
+          253,
+          252,
+          366
+        ],
+        "all_first_live_before_first_D_ms": 579
+      },
+      {
+        "wave": 4,
+        "deadline_gaps_ms": [
+          247,
+          248,
+          249
+        ],
+        "all_first_live_before_first_D_ms": 401
+      }
+    ]
+  },
+  "final_c1": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:08:04.754573+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      6.8125,
+      6.09521484375,
+      5.060546875
+    ],
+    "git_head": "3b74213f37f439a6314fdfb479c25fd181bc4ef4",
+    "implementation_sha256": {
+      "core.py": "3575f4d53d8bc2b199559e0c59c2e845af5d88493f23140995a080d223ee027a",
+      "docker_backend.py": "99738b3e5ac8c217d8595cad90b1d2b43904c0c902c4ce5fe3aba1198ea00c4e",
+      "bench_deadline.py": "ab9ac32f2a2425946f3e4d74d8dbe9ec5cb7487cd8fd23758901e9e90e502ffc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 30,
+    "concurrency": 1,
+    "stagger_ms": 250,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:09:44.615664+00:00",
+    "source_json_sha256": "e27e4cb498a11faf3fb56dfef19cbaa9af40ee4f75b2633f1b83f7491bd23517",
+    "summary": {
+      "attempted": 30,
+      "with_close": 30,
+      "exception_count": 0,
+      "within_tolerance": 30,
+      "live_output_runs": 30,
+      "states": {
+        "timeout": 30
+      },
+      "observed_deadline_gaps_ms": [],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 0,
+      "over_50_ms": 0,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 30,
+          "p50": 17,
+          "p95": 26,
+          "p99": 26,
+          "max": 26
+        },
+        "Q_minus_D_ms": {
+          "n": 30,
+          "p50": 1,
+          "p95": 3,
+          "p99": 7,
+          "max": 7
+        },
+        "barrier_after_freeze_ms": {
+          "n": 30,
+          "p50": 11.112541,
+          "p95": 13.448375,
+          "p99": 13.640958,
+          "max": 13.640958
+        },
+        "broker_F_minus_D_ms": {
+          "n": 30,
+          "p50": 17.663541,
+          "p95": 26.872833,
+          "p99": 26.980042,
+          "max": 26.980042
+        },
+        "broker_before_docker_request_ms": {
+          "n": 30,
+          "p50": 0.024959,
+          "p95": 0.048083,
+          "p99": 0.057417,
+          "max": 0.057417
+        },
+        "docker_confirm_observation_ms": {
+          "n": 30,
+          "p50": 1.4205,
+          "p95": 1.841667,
+          "p99": 1.866375,
+          "max": 1.866375
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 30,
+          "p50": 1.446709,
+          "p95": 2.799125,
+          "p99": 3.163666,
+          "max": 3.163666
+        },
+        "docker_pause_call_ms": {
+          "n": 30,
+          "p50": 14.9955,
+          "p95": 20.863416,
+          "p99": 22.492167,
+          "max": 22.492167
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 30,
+          "p50": -0.5995000000000008,
+          "p95": -0.1880000000000006,
+          "p99": -0.13445799999999863,
+          "max": -0.13445799999999863
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 30,
+          "p50": 26.739916,
+          "p95": 59.414375,
+          "p99": 74.904833,
+          "max": 74.904833
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 30,
+          "p50": 7.433584,
+          "p95": 41.467416,
+          "p99": 53.743875,
+          "max": 53.743875
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 30,
+          "p50": 0.232167,
+          "p95": 4.515625,
+          "p99": 7.354834,
+          "max": 7.354834
+        },
+        "trigger_minus_D_ms": {
+          "n": 30,
+          "p50": 1.803791,
+          "p95": 3.011875,
+          "p99": 7.812875,
+          "max": 7.812875
+        }
+      }
+    },
+    "waves_c4": []
+  },
+  "final_c4": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:09:44.728685+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      6.04638671875,
+      6.07958984375,
+      5.17041015625
+    ],
+    "git_head": "3b74213f37f439a6314fdfb479c25fd181bc4ef4",
+    "implementation_sha256": {
+      "core.py": "3575f4d53d8bc2b199559e0c59c2e845af5d88493f23140995a080d223ee027a",
+      "docker_backend.py": "99738b3e5ac8c217d8595cad90b1d2b43904c0c902c4ce5fe3aba1198ea00c4e",
+      "bench_deadline.py": "ab9ac32f2a2425946f3e4d74d8dbe9ec5cb7487cd8fd23758901e9e90e502ffc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 16,
+    "concurrency": 4,
+    "stagger_ms": 250,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:10:01.295927+00:00",
+    "source_json_sha256": "26c07878948e268e9413739968cf42fe6bde0abbcaaf72029dca1c45030d7282",
+    "summary": {
+      "attempted": 16,
+      "with_close": 16,
+      "exception_count": 0,
+      "within_tolerance": 16,
+      "live_output_runs": 16,
+      "states": {
+        "timeout": 16
+      },
+      "observed_deadline_gaps_ms": [
+        250,
+        256,
+        247,
+        251,
+        251,
+        253,
+        250,
+        254,
+        249,
+        252,
+        252,
+        253
+      ],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 1,
+      "over_50_ms": 0,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 16,
+          "p50": 23,
+          "p95": 32,
+          "p99": 32,
+          "max": 32
+        },
+        "Q_minus_D_ms": {
+          "n": 16,
+          "p50": 0,
+          "p95": 3,
+          "p99": 3,
+          "max": 3
+        },
+        "barrier_after_freeze_ms": {
+          "n": 16,
+          "p50": 11.719209,
+          "p95": 14.352542,
+          "p99": 14.352542,
+          "max": 14.352542
+        },
+        "broker_F_minus_D_ms": {
+          "n": 16,
+          "p50": 23.045,
+          "p95": 32.026584,
+          "p99": 32.026584,
+          "max": 32.026584
+        },
+        "broker_before_docker_request_ms": {
+          "n": 16,
+          "p50": 0.042125,
+          "p95": 0.066666,
+          "p99": 0.066666,
+          "max": 0.066666
+        },
+        "docker_confirm_observation_ms": {
+          "n": 16,
+          "p50": 1.747041,
+          "p95": 2.633375,
+          "p99": 2.633375,
+          "max": 2.633375
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 16,
+          "p50": 2.19775,
+          "p95": 3.401125,
+          "p99": 3.401125,
+          "max": 3.401125
+        },
+        "docker_pause_call_ms": {
+          "n": 16,
+          "p50": 18.869958,
+          "p95": 28.945583,
+          "p99": 28.945583,
+          "max": 28.945583
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 16,
+          "p50": -0.5617079999999994,
+          "p95": -0.02366699999999966,
+          "p99": -0.02366699999999966,
+          "max": -0.02366699999999966
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 16,
+          "p50": 30.58375,
+          "p95": 69.287417,
+          "p99": 69.287417,
+          "max": 69.287417
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 16,
+          "p50": 10.96725,
+          "p95": 43.724709,
+          "p99": 43.724709,
+          "max": 43.724709
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 16,
+          "p50": 0.360333,
+          "p95": 31.284042,
+          "p99": 31.284042,
+          "max": 31.284042
+        },
+        "trigger_minus_D_ms": {
+          "n": 16,
+          "p50": 0.759209,
+          "p95": 3.007292,
+          "p99": 3.007292,
+          "max": 3.007292
+        }
+      }
+    },
+    "waves_c4": [
+      {
+        "wave": 1,
+        "deadline_gaps_ms": [
+          250,
+          256,
+          247
+        ],
+        "all_first_live_before_first_D_ms": 1550
+      },
+      {
+        "wave": 2,
+        "deadline_gaps_ms": [
+          251,
+          251,
+          253
+        ],
+        "all_first_live_before_first_D_ms": 1559
+      },
+      {
+        "wave": 3,
+        "deadline_gaps_ms": [
+          250,
+          254,
+          249
+        ],
+        "all_first_live_before_first_D_ms": 1528
+      },
+      {
+        "wave": 4,
+        "deadline_gaps_ms": [
+          252,
+          252,
+          253
+        ],
+        "all_first_live_before_first_D_ms": 1615
+      }
+    ]
+  },
+  "final_c4_75ms": {
+    "schema": "lab/wp8d-bench@1",
+    "start_utc": "2026-11-25T12:11:42.253923+00:00",
+    "python": "3.12.14",
+    "system": "macOS-26.5.1-arm64-arm-64bit",
+    "cpus": 18,
+    "initial_load": [
+      4.04638671875,
+      5.61865234375,
+      5.1279296875
+    ],
+    "git_head": "3b74213f37f439a6314fdfb479c25fd181bc4ef4",
+    "implementation_sha256": {
+      "core.py": "3575f4d53d8bc2b199559e0c59c2e845af5d88493f23140995a080d223ee027a",
+      "docker_backend.py": "99738b3e5ac8c217d8595cad90b1d2b43904c0c902c4ce5fe3aba1198ea00c4e",
+      "bench_deadline.py": "ab9ac32f2a2425946f3e4d74d8dbe9ec5cb7487cd8fd23758901e9e90e502ffc"
+    },
+    "solver_sha256": "a07ca5c3b616c32d5e7940cc159af54007fdb75ec157095da41553d8d011ec0b",
+    "runs": 16,
+    "concurrency": 4,
+    "stagger_ms": 75,
+    "clock": "host monotonic_ns; score from frozen attempt-close integer ms",
+    "deadline_seconds": 3,
+    "close_tolerance_ms": 150,
+    "ledger_topology": "fresh shared L0 per wave",
+    "image": "sapper-lab-solver:v1",
+    "end_utc": "2026-11-25T12:12:06.637257+00:00",
+    "source_json_sha256": "ee27e8214df2787954f9ac12749ffdb6452294bbc553f8b6c72f23f0177b0d12",
+    "summary": {
+      "attempted": 16,
+      "with_close": 16,
+      "exception_count": 0,
+      "within_tolerance": 16,
+      "live_output_runs": 16,
+      "states": {
+        "timeout": 16
+      },
+      "observed_deadline_gaps_ms": [
+        72,
+        155,
+        91,
+        75,
+        226,
+        161,
+        78,
+        110,
+        241,
+        76,
+        203,
+        97
+      ],
+      "deadline_gaps_below_50ms": 0,
+      "over_30_ms": 13,
+      "over_50_ms": 3,
+      "distributions_ms": {
+        "F_minus_D_ms": {
+          "n": 16,
+          "p50": 36,
+          "p95": 73,
+          "p99": 73,
+          "max": 73
+        },
+        "Q_minus_D_ms": {
+          "n": 16,
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 2
+        },
+        "barrier_after_freeze_ms": {
+          "n": 16,
+          "p50": 26.673083,
+          "p95": 40.605666,
+          "p99": 40.605666,
+          "max": 40.605666
+        },
+        "broker_F_minus_D_ms": {
+          "n": 16,
+          "p50": 36.525125,
+          "p95": 73.035959,
+          "p99": 73.035959,
+          "max": 73.035959
+        },
+        "broker_before_docker_request_ms": {
+          "n": 16,
+          "p50": 0.033958,
+          "p95": 0.050458,
+          "p99": 0.050458,
+          "max": 0.050458
+        },
+        "docker_confirm_observation_ms": {
+          "n": 16,
+          "p50": 1.773458,
+          "p95": 44.485709,
+          "p99": 44.485709,
+          "max": 44.485709
+        },
+        "docker_confirm_return_tail_ms": {
+          "n": 16,
+          "p50": 2.151791,
+          "p95": 8.017417,
+          "p99": 8.017417,
+          "max": 8.017417
+        },
+        "docker_pause_call_ms": {
+          "n": 16,
+          "p50": 30.500292,
+          "p95": 50.266,
+          "p99": 50.266,
+          "max": 50.266
+        },
+        "recorded_minus_native_delay_ms": {
+          "n": 16,
+          "p50": -0.3541669999999968,
+          "p95": -0.00045899999999932106,
+          "p99": -0.00045899999999932106,
+          "max": -0.00045899999999932106
+        },
+        "runner_detect_minus_D_ms": {
+          "n": 16,
+          "p50": 184.058,
+          "p95": 458.906833,
+          "p99": 458.906833,
+          "max": 458.906833
+        },
+        "runner_observation_after_native_F_ms": {
+          "n": 16,
+          "p50": 151.050291,
+          "p95": 415.767042,
+          "p99": 415.767042,
+          "max": 415.767042
+        },
+        "runner_pause_rpc_rtt_ms": {
+          "n": 16,
+          "p50": 0.400041,
+          "p95": 9.785541,
+          "p99": 9.785541,
+          "max": 9.785541
+        },
+        "trigger_minus_D_ms": {
+          "n": 16,
+          "p50": 1.92675,
+          "p95": 2.909333,
+          "p99": 2.909333,
+          "max": 2.909333
+        }
+      }
+    },
+    "waves_c4": [
+      {
+        "wave": 1,
+        "deadline_gaps_ms": [
+          72,
+          155,
+          91
+        ],
+        "all_first_live_before_first_D_ms": 1315
+      },
+      {
+        "wave": 2,
+        "deadline_gaps_ms": [
+          75,
+          226,
+          161
+        ],
+        "all_first_live_before_first_D_ms": 1344
+      },
+      {
+        "wave": 3,
+        "deadline_gaps_ms": [
+          78,
+          110,
+          241
+        ],
+        "all_first_live_before_first_D_ms": 1375
+      },
+      {
+        "wave": 4,
+        "deadline_gaps_ms": [
+          76,
+          203,
+          97
+        ],
+        "all_first_live_before_first_D_ms": 1281
+      }
+    ]
+  }
+}

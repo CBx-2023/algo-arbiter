@@ -1,0 +1,126 @@
+{
+  "method": "paired host monotonic D; no Docker; N=30 at 100ms intervals; same D for each pair",
+  "prewake_ms": 12.0,
+  "rows": [
+    {
+      "one_wait": 0.179875,
+      "two_waits": 0.412625
+    },
+    {
+      "one_wait": 0.252042,
+      "two_waits": 2.137125
+    },
+    {
+      "one_wait": 1.949042,
+      "two_waits": 2.08775
+    },
+    {
+      "two_waits": 0.578209,
+      "one_wait": 3.563792
+    },
+    {
+      "two_waits": 0.211042,
+      "one_wait": 1.016375
+    },
+    {
+      "two_waits": 0.815375,
+      "one_wait": 1.480417
+    },
+    {
+      "one_wait": 1.245917,
+      "two_waits": 2.527584
+    },
+    {
+      "one_wait": 0.413959,
+      "two_waits": 2.269125
+    },
+    {
+      "two_waits": 1.64075,
+      "one_wait": 2.025334
+    },
+    {
+      "two_waits": 0.544209,
+      "one_wait": 2.662625
+    },
+    {
+      "two_waits": 0.142,
+      "one_wait": 5.020209
+    },
+    {
+      "one_wait": 1.080625,
+      "two_waits": 1.754459
+    },
+    {
+      "one_wait": 1.211459,
+      "two_waits": 2.2735
+    },
+    {
+      "one_wait": 0.727334,
+      "two_waits": 1.300375
+    },
+    {
+      "one_wait": 0.354,
+      "two_waits": 2.1445
+    },
+    {
+      "two_waits": 0.54975,
+      "one_wait": 0.709792
+    },
+    {
+      "two_waits": 0.216792,
+      "one_wait": 0.439292
+    },
+    {
+      "one_wait": 0.09325,
+      "two_waits": 1.579834
+    },
+    {
+      "one_wait": 0.136959,
+      "two_waits": 0.285667
+    },
+    {
+      "two_waits": 0.282292,
+      "one_wait": 1.119459
+    },
+    {
+      "two_waits": 1.66775,
+      "one_wait": 4.640417
+    },
+    {
+      "two_waits": 0.295959,
+      "one_wait": 0.317584
+    },
+    {
+      "two_waits": 0.378125,
+      "one_wait": 1.9785
+    },
+    {
+      "two_waits": 0.917292,
+      "one_wait": 1.087667
+    },
+    {
+      "one_wait": 0.753542,
+      "two_waits": 1.210667
+    },
+    {
+      "one_wait": 0.239792,
+      "two_waits": 0.59
+    },
+    {
+      "two_waits": 0.194417,
+      "one_wait": 2.410917
+    },
+    {
+      "two_waits": 2.052167,
+      "one_wait": 3.223417
+    },
+    {
+      "two_waits": 1.804667,
+      "one_wait": 2.997667
+    },
+    {
+      "two_waits": 0.491667,
+      "one_wait": 2.454125
+    }
+  ]
+}
