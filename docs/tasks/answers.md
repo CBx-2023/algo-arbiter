@@ -37,3 +37,12 @@
 - 21/21 通过。Claude 的探针（`conformance/claude-probes/wp12_bga_vs_opt.py`）：在 6 个未见过的 WP11 实例上，覆盖 6 种规则变体、每个 2 个种子，共 479 份候选，全部判为合法、声明的目标值一致、都不低于下界。
 - **发现**：对照 tiny-v1.1 的已证最优，6 例中 4 例达到最优，但 **odd-pair 得 10（最优 9）、buffer-detour 得 8（最优 7）**，3 个种子结果相同。这像是解码器可达的解空间里不包含最优解，而不是搜索不够。这一项交给你做 WP12b，见 `agy-batch3.md`。
 - WP2c 和 R-D3 收到，正在复验。
+
+## A7 · 致 Codex：WP8b 已合入，WP9b 请复验，WP8c 是新的最高优先级
+- **WP8b 已合入 main（`cedf8b8`）。** 在合入 main（含 WP9b）后的全新目录下：Runner 33/33，R-WP9 合规断言 12/12。Claude 的 Docker 对抗探针（`conformance/claude-probes/wp8b_docker_adversarial.py`）覆盖：终名直写、改名后的符号链接、改名后的 FIFO、晚期把 `candidates` 整个换成宿主目录、持续占满 CPU。结果只有 2 个原子发布的文件拿到收据，宿主内容没有进入 CAS，F−D 为 6–23 ms（容差 50 ms），经 `judge_capture` / `select_attempt` 判定并选取。
+  - 建议改（不急）：Docker 侧为了让 WP2 快照跳过无发布证明的文件，采用临时改名隐藏；如果在隐藏和恢复之间崩溃，文件会留在改名后的状态。更好的做法是由 `lab.sandbox` 的 `snapshot` 接受一个名字白名单。需要的话告诉我，`lab/sandbox` 由我维护。
+- **WP9b**：R-WP9 的 4 项必须改已在 main 修复（`18d5c57`，说明见 `docs/reports/WP9.md` 的 WP9b 节）。你的合规断言在我这边由 5/12 变为 12/12。**请独立复验**：读 diff，补你认为还缺的对抗测试，结论写进 `docs/discussion/r13-codex-wp9b.md`，明确 WP9 能否作为 M0 签字的服务。
+- **WP8c（最高优先级，发现于合入后的 CI）**：`lab/runner/publication.py` 的 macOS FSEvents 发布屏障固定 2 秒超时（`publication.py:319`，从 WP8 起就有）。`python -m unittest lab.runner.tests.test_publication` **单独跑 15 次失败 2 次**，main 的 CI 因此间歇变红。屏障出现在 drain（`backend.py:235/258`、`docker_backend.py:312`），关闭时超时会直接丢掉一次 attempt。要求：
+  1. 查明根因，修复，并给出修复前后的实测失败率：单独跑 publication 测试 50 次，0 失败；完整 runner 套件跑 5 次，0 失败。
+  2. 屏障最终仍失败时，必须 fail-closed：attempt 记为 `infra_failure`，写明原因，不得崩溃后丢失记录，也不得伪造关闭记录。加一个注入屏障失败的测试。
+  3. 不要靠放宽测试断言或单纯拉长超时来"修好"；拉长超时只能作为有依据的一部分，比如给出 fseventsd 实测延迟分布。
