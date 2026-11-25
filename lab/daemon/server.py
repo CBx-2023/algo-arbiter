@@ -96,7 +96,7 @@ class Server:
         self.stop = asyncio.Event()
         self.serial = asyncio.Lock()
         self.verbs = {v for verbs in VERBS["by_role"].values() for v in verbs}
-        self.verbs.update({"seat.register", "seat.renew", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
+        self.verbs.update({"adapter.turn.admit", "seat.register", "seat.renew", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
 
     @staticmethod
     def socket_permissions(path, gid):
@@ -293,7 +293,7 @@ def main():
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--sockets", type=Path, required=True)
     parser.add_argument("--admin-token-file", type=Path, required=True)
-    parser.add_argument("--gateway-state", type=Path, help="read-only mount of the trusted model meter")
+    parser.add_argument("--gateway-state", type=Path, default=os.environ.get("LAB_GATEWAY_STATE"), help="read-only mount of the trusted model meter")
     parser.add_argument("--test-same-uid", action="store_true",
                         help="permit test seat registrations sharing the operator UID")
     args = parser.parse_args()

@@ -102,7 +102,7 @@ class SeatTools:
         if response.get("ok") is not True:
             code = response.get("error")
             allowed = {"denied", "expired", "unauthorized", "stale", "conflict", "closed", "runs_pending",
-                       "budget_exhausted", "budget_reserved", "invalid_request", "invalid_transition",
+                       "budget_exhausted", "dev_budget_exhausted", "budget_reserved", "invalid_request", "invalid_transition",
                        "workspace_changed", "workspace_unreadable", "invalid_entry", "invalid_path"}
             raise ToolError(code if code in allowed else "daemon_error")
         context = response.get("context")
@@ -115,8 +115,9 @@ class SeatTools:
             self.allowed = set(context["available_actions"])
         return response["result"]
 
-    def show(self):
-        head = self.request("task.show", task_id=self.task_id)
+    def show(self, *, turn_boundary=False):
+        params = {"view": "turn_boundary"} if turn_boundary else {}
+        head = self.request("task.show", task_id=self.task_id, **params)
         card = head["card"]
         coords = {k: card[k] for k in ("task_id", "revision", "attempt")}
         if coords["task_id"] != self.task_id or (self.coords and self.coords != coords):

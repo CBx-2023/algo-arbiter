@@ -239,6 +239,8 @@ class TaskService:
                 "available_actions": [v for v in actions if authorize(seat, v, card, target).startswith("allow")]}
 
     def admin(self, verb, params):
+        if verb == "adapter.turn.admit":
+            return self.model_usage.admit_local(self, params)
         if verb == "card.issue":
             fields(params, ("card",))
             return self.issue(params["card"])
@@ -379,10 +381,29 @@ class TaskService:
                 or (params["revision"], params["attempt"]) != (head["revision"], head["attempt"])):
             raise ServiceError("stale", "current card revision and attempt required")
 
-    @staticmethod
-    def ensure_unexpired(card):
+    def hard_exhaustion(self, head, meter):
+        if head["to"] not in ("issued", "acknowledged", "in_progress", "blocked"):
+            return
+        card = self.current_card(head)
+        change = self.plan(card, head["card"], "budget_exhausted", SERVICE, None, None,
+                           digest([*coords(head), meter]), reason=meter)
+        self.publish([change])
+
+    def ensure_unexpired(self, card):
         if card["deadline_utc_ms"] <= time.time_ns() // 1_000_000:
+            self.hard_exhaustion(self.head(card["task_id"]), "deadline_utc_ms")
             raise ServiceError("expired", "card has expired")
+
+    def model_boundary(self, head, seat):
+        card = self.current_card(head)
+        if head["to"] not in ("issued", "acknowledged", "in_progress", "blocked"):
+            return
+        self.ensure_unexpired(card)
+        with self.model_usage.locked_usage() as usage:
+            reason = self.model_usage.exhausted(usage, card, seat)
+            if reason:
+                self.hard_exhaustion(head, reason)
+
 
     def review_start(self, card, head, actor, params_hash):
         return self.plan(card, head["card"], "in_progress", actor, None, None, params_hash)
@@ -403,10 +424,14 @@ class TaskService:
                 head = self.head(params["task_id"])
                 self.check_issuer(seat, self.current_card(head))
                 return dict(receipt(head), closed=self.closed(head))
-            fields(params, ("task_id",))
+            boundary = params.get("view") == "turn_boundary"
+            fields(params, ("task_id", "view") if boundary else ("task_id",))
             head = self.head(params["task_id"])
             if self.current_card(head)["seat_id"] != seat["seat_id"]:
                 raise ServiceError("denied", "task unavailable")
+            if boundary:
+                self.model_boundary(head, seat)
+                head = self.head(head["task_id"])
             return self.show(head, seat)
         if verb == "task.abandon":
             head = self.head(params.get("task_id"))
