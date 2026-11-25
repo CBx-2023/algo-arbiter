@@ -155,7 +155,7 @@ for src in Path('/solver').iterdir():
         shutil.copytree(src, dst)
     else:
         shutil.copy2(src, dst)
-if tag:
+if tag != "-":
     root = Path('/output')
     (root / ('.ready-' + tag)).touch(exist_ok=False)
     go = root / ('.go-' + tag)
@@ -186,7 +186,7 @@ def _spec(folder, request):
         for x in manifest["artifact"]["resources"]
     }
     env = {} if gated else solver_env(folder, manifest, request.get("env", {}))
-    gate_tag = _gate_tag(request) if gated else ""
+    gate_tag = _gate_tag(request) if gated else "-"  # SandboxSpec requires every argv element to be nonempty
     return SandboxSpec(
         entry=["python3", "-I", "-S", "-c", _GATE, gate_tag, *request["argv"]],
         image=image,
