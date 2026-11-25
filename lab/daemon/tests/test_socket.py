@@ -24,6 +24,7 @@ import unittest
 from unittest.mock import patch
 
 from lab.daemon.client import call
+from lab.daemon.registry import Registry
 from lab.ledger import Ledger
 
 
@@ -229,6 +230,28 @@ class DaemonSocketTest(SocketFixture):
                 self.assertEqual(rejected["error"], expected[rule])
         self.assertFalse(self.records("cards"))
         self.assertEqual(len(self.records("seats")), 5)
+
+    def test_legacy_uid_only_record_keeps_admin_available_for_rotation(self):
+        self.stop_service()
+        ledger = Ledger(self.state / "l0")
+        old_directory = self.base / "old-home" / "sockets"
+        registry = Registry(ledger, old_directory, test_same_uid=True)
+        seat = example("seat-algorithm-container")
+        endpoint = self.sockets / (seat["seat_id"] + ".sock")
+        seat["endpoint"] = str(old_directory / endpoint.name)
+        approval, credential, old_token = registry.prepare(seat, now_ms() + 300_000)
+        for record in (approval, credential):
+            del record["socket_gid"]
+            record["owner_uid"] = os.geteuid() + 1
+        registry.register(seat, approval, credential)
+
+        self.start_service()
+        self.assertFalse(endpoint.exists())
+        self.assertEqual(stat.S_IMODE(self.operator_socket.stat().st_mode), 0o600)
+        replacement = self.register("seat-algorithm-container", generation=2, approval="Rotated")
+        self.assertTrue(endpoint.is_socket())
+        self.success(self.invoke(replacement["seat_id"], "task.list"))
+        self.denied(call(endpoint, old_token, "task.list", seat_id=seat["seat_id"], generation=1))
 
     def test_identity_projection_rotation_and_revocation(self):
         self.bootstrap()

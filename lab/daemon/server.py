@@ -9,11 +9,13 @@ import hmac
 import json
 import os
 from pathlib import Path
+import pwd
 import secrets
 import signal
 import socket
 import stat
 import struct
+import sys
 
 from lab.ledger import Ledger
 from .client import MAX_FRAME
@@ -40,8 +42,9 @@ def private_directory(path, *, mode):
     else:
         path.chmod(mode)
     info = path.lstat()
-    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-            or info.st_mode & (0o077 if mode == 0o700 else 0o022)):
+    permissions = stat.S_IMODE(info.st_mode)
+    unsafe = permissions != 0o711 if mode == 0o711 else bool(permissions & 0o077)
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or unsafe:
         raise ValueError(f"unsafe service directory: {path}")
 
 
@@ -94,7 +97,14 @@ class Server:
         self.verbs = {v for verbs in VERBS["by_role"].values() for v in verbs}
         self.verbs.update({"seat.register", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
 
-    async def bind(self, sid, uid):
+    @staticmethod
+    def socket_permissions(path, gid):
+        os.chmod(path, 0o600)
+        if gid is not None:
+            os.chown(path, -1, gid)
+            os.chmod(path, 0o660)
+
+    async def bind(self, sid, gid):
         path = self.sockets / (sid + ".sock")
         # Both daemon locks are held. Remove only leftover sockets in the
         # dedicated, daemon-owned namespace (SIGKILL leaves their names behind).
@@ -111,9 +121,7 @@ class Server:
             sock.close()
             raise
         try:
-            os.chmod(path, 0o600)
-            if uid != os.geteuid():
-                os.chown(path, uid, -1)
+            self.socket_permissions(path, gid)
             listener = await asyncio.start_unix_server(
                 lambda rd, wr: self.connection(sid, rd, wr), sock=sock, limit=MAX_FRAME)
             self.listeners[sid] = listener
@@ -123,31 +131,34 @@ class Server:
             raise
 
     async def register(self, params):
-        if not {"seat", "expires_utc_ms"} <= params.keys() <= {"seat", "expires_utc_ms", "owner_uid"}:
-            raise ServiceError("invalid_request", "expected seat, expiry and optional owner_uid")
+        if not {"seat", "expires_utc_ms"} <= params.keys() <= {"seat", "expires_utc_ms", "owner_uid", "socket_gid"}:
+            raise ServiceError("invalid_request", "expected seat, expiry and optional owner_uid/socket_gid")
         seat = params["seat"]
         approval, cred, token = self.registry.prepare(**params)
-        sid, uid = cred["seat_id"], cred["owner_uid"]
+        sid, gid = cred["seat_id"], cred["socket_gid"]
         path = self.sockets / (sid + ".sock")
-        previous = self.registry.credentials.get(sid)
+        new_listener = sid not in self.listeners
+        previous_gid = self.registry.credentials.get(sid, {}).get("socket_gid")
         try:
-            if previous is None:
-                await self.bind(sid, uid)
-            elif uid != previous["owner_uid"]:
-                os.chown(path, uid, -1)
+            if new_listener:
+                await self.bind(sid, gid)
+            elif gid != previous_gid:
+                self.socket_permissions(path, gid)
         except (OSError, ValueError) as exc:
-            raise ServiceError("invalid_endpoint", "cannot provision seat socket with requested owner") from exc
+            if not new_listener and gid != previous_gid:
+                self.socket_permissions(path, previous_gid)
+            raise ServiceError("invalid_endpoint", "cannot provision seat socket with requested group") from exc
         try:
             self.registry.register(seat, approval, cred)
         except BaseException:
-            if previous is None:
+            if new_listener:
                 self.listeners.pop(sid).close()
                 path.unlink(missing_ok=True)
-            elif uid != previous["owner_uid"]:
-                os.chown(path, previous["owner_uid"], -1)
+            elif gid != previous_gid:
+                self.socket_permissions(path, previous_gid)
             raise
         return dict(credential_id=cred["credential_id"], expires_utc_ms=cred["expires_utc_ms"],
-                    token=token, seat_id=sid, generation=cred["generation"], endpoint=str(path))
+                    token=token, seat_id=sid, generation=cred["generation"], socket_gid=gid, endpoint=str(path))
 
     async def dispatch(self, sid, uid, request, audit):
         verb, params = request.get("verb"), request.get("params")
@@ -241,8 +252,14 @@ class Server:
         self.tasks.development.start(self.stop.set)
         try:
             for sid, cred in self.registry.credentials.items():
-                await self.bind(sid, cred["owner_uid"])
-            await self.bind("admin", os.geteuid())
+                if not self.registry.endpoint_enabled(cred):
+                    # A v1 UID-only approval did not delegate a group. The
+                    # operator can register the next generation on admin.sock.
+                    print(f"{sid} generation {cred['generation']}: missing approved socket group; "
+                          "register the next generation to activate this endpoint", file=sys.stderr)
+                    continue
+                await self.bind(sid, cred.get("socket_gid"))
+            await self.bind("admin", None)
             await self.stop.wait()
         finally:
             for sid, listener in self.listeners.items():
@@ -262,8 +279,17 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     state, sockets = args.state.absolute(), args.sockets.absolute()
-    if state.resolve() == sockets.resolve():
+    shared_path = sockets.resolve()
+    if shared_path.is_relative_to(state.resolve()) or state.resolve().is_relative_to(shared_path):
         raise ValueError("specify separate state and socket directories")
+    if not args.test_same_uid:
+        homes = {Path.home().resolve()}
+        try:
+            homes.add(Path(pwd.getpwuid(os.geteuid()).pw_dir).resolve())
+        except KeyError:
+            pass  # a numeric container UID may lack a passwd entry
+        if any(shared_path.is_relative_to(home) for home in homes):
+            raise ValueError("place the shared socket directory outside the operator home")
     private_directory(state, mode=0o700)
     private_directory(sockets, mode=0o711)
     with ExitStack() as locks:
