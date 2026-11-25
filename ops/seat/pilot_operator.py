@@ -50,11 +50,41 @@ def catalog():
     return ref["sha256"], {r["name"]: r["instance"]["sha256"] for r in json.loads(data)["entries"]}
 
 
-def prepare(resume=False):
+def reissue_source(seats, cards, events, admissions, deliveries, generation):
+    """Only the observed attempt-1 negative result is eligible under D-010 addenda 3–4."""
+    if (set(seats) != {PI, ALGO, AUD, PEER} or len(cards) != 2 or admissions or deliveries
+            or {c["task_id"] for c in cards} != {TID, PEER_TASK}):
+        raise RuntimeError("reissue requires the original seats/cards and no development or delivery")
+    if (seats[ALGO]["generation"] != generation or seats[ALGO]["budget"]["max_turns"] != 24
+            or seats[ALGO]["budget"]["tokens"] != {"limit":200000,"enforcement":"hard"}):
+        raise RuntimeError("attempt-1 seat does not match its original meter and budget")
+    work, = (c for c in cards if c["task_id"] == TID)
+    peer, = (c for c in cards if c["task_id"] == PEER_TASK)
+    chain = [e for e in events if e["task_id"] == TID]
+    side = [e for e in events if e["task_id"] == PEER_TASK]
+    expected = [(1,None,"issued","service"),(2,"issued","acknowledged","seat"),
+                (3,"acknowledged","in_progress","seat")]
+    if (len(events) != 4 or len(side) != 1 or side[0]["to"] != "issued" or side[0]["card"] != digest(peer)
+            or (work["seat_id"],work["revision"],work["attempt"]) != (ALGO,1,1)
+            or work["budget"]["max_turns"] != 24 or work["budget"]["dev_runs"] != 3
+            or work["budget"]["tokens"] != {"limit":200000,"enforcement":"hard"}
+            or [(e["seq"],e["from"],e["to"],e["actor"]["kind"]) for e in chain] != expected
+            or any((e["attempt"],e["revision"],e["card"]) != (1,1,digest(work)) for e in chain)
+            or any((e["actor"]["id"],e["actor"]["generation"]) != (ALGO,generation) for e in chain[1:])):
+        raise RuntimeError("reissue requires the exact original work chain and unchanged card")
+    return work
+
+
+def prepare(resume=False, reissue_generation=None):
     ledger = Ledger(STATE / "l0")
     prior = {s["seat_id"]: s for s in ledger.records("seats")}
     cards = ledger.records("cards")
-    if resume:
+    reissue = reissue_generation is not None
+    existing = resume or reissue
+    if reissue:
+        work = reissue_source(prior, cards, ledger.records("task-events"), ledger.records("dev-admissions"),
+                              ledger.records("task-deliveries"), reissue_generation)
+    elif resume:
         events = ledger.records("task-events")
         if (set(prior) != {PI, ALGO, AUD, PEER} or len(events) != 2 or len(cards) != 2
                 or {e["task_id"] for e in events} != {TID, PEER_TASK}
@@ -64,7 +94,13 @@ def prepare(resume=False):
     elif cards or prior:
         raise RuntimeError("pilot requires an unused D3 authority")
     versions = {}
-    exp = min(c["deadline_utc_ms"] for c in cards) if resume else time.time_ns() // 1_000_000 + 55 * 60_000
+    now = time.time_ns() // 1_000_000
+    exp = now + 55 * 60_000
+    if existing:
+        approvals = {r["id"]:r for r in ledger.records("approvals")}
+        exp = min(*(c["deadline_utc_ms"] for c in cards), *(approvals[s["approval"]]["expires_utc_ms"] for s in prior.values()))
+        if exp <= now:
+            raise RuntimeError("original approval or card deadline has expired; reissue needs a new decision")
     allowed = ["task.list", "task.show", "task.ack", "task.start", "input.list", "input.path",
                "dev.run", "dev.result", "dev.logs", "freeze", "task.done"]
     for name, sid, uid, gid, tokenfile in [
@@ -73,12 +109,15 @@ def prepare(resume=False):
         ("seat-auditor-1", AUD, 21003, 22003, "auditor.token"),
         ("seat-algorithm-container", PEER, 21004, 22004, "peer-old.token"),
     ]:
-        seat = example(name)
-        gen = prior[sid]["generation"] + 1 if resume else 1
+        seat = dict(prior[sid]) if existing else example(name)
+        gen = prior[sid]["generation"] + 1 if existing else 1
         versions[sid] = gen
         seat.update(seat_id=sid, generation=gen, endpoint=str(SOCKETS / (sid + ".sock")),
                     approval=f"Approve-{sid}-{gen}")
-        if sid in (ALGO, PEER):
+        if reissue and sid == ALGO:
+            seat["approval"] = f"D010-A4-{ALGO}-{gen}"
+            seat["budget"] = dict(seat["budget"], max_turns=48)
+        if not existing and sid in (ALGO, PEER):
             seat.update(adapter="lab-lite-agent", model=MODEL, workspace="/seat-work" if sid == ALGO else "/peer-work",
                         allowed_verbs=allowed)
             seat["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60, max_turns=24,
@@ -94,7 +133,13 @@ def prepare(resume=False):
             current = admin("seat.register", seat=seat, expires_utc_ms=exp, owner_uid=uid, socket_gid=gid)
             with os.fdopen(os.open(OP / "peer.token", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
                 out.write(current["token"] + "\n")
-    if resume:
+    if reissue:
+        changed = dict(work, attempt=2)
+        rcpt = admin("card.issue", card=changed)
+        head = [e for e in ledger.records("task-events") if e["task_id"] == TID][-1]
+        if (rcpt["seq"], head["to"], head["attempt"], head["revision"], head["card"]) != (4,"issued",2,1,digest(work)):
+            raise RuntimeError("same-revision reissue did not preserve the authoritative card")
+    if existing:
         return versions
     card = example("task-card-example")
     card.update(task_id=TID, seat_id=ALGO, role="algorithm", issued_by=PI, hypothesis=None,
@@ -115,8 +160,11 @@ def review_card():
     events = [e for e in ledger.records("task-events") if e["task_id"] == TID]
     if events[-1]["to"] != "delivered":
         raise ValueError("agent did not deliver")
-    receipt = events[-1]["evidence"]
+    head = events[-1]
+    receipt = head["evidence"]
     [delivery] = [r for r in ledger.records("task-deliveries") if digest(r) == receipt]
+    if (delivery["task_id"],delivery["revision"],delivery["attempt"],delivery["card"]) != (TID,head["revision"],head["attempt"],head["card"]):
+        raise ValueError("delivery evidence outside the current work segment")
     manifest = json.loads(ledger.get(delivery["artifact"]))
     source = {"solvers/bga/" + p.name: digest_bytes(p.read_bytes()) for p in (ROOT/"solvers/bga").glob("*.py")}
     if manifest["files"] != source:
@@ -131,6 +179,7 @@ def review_card():
     for evidence in checks["runs"]:
         job = jobs[evidence["dev_run_id"]]
         if (job["task_id"] != TID or job["seat_id"] != ALGO or job["bundle"] != delivery["artifact"]
+                or (job["attempt"],job["revision"],job["card"]) != (head["attempt"],head["revision"],head["card"])
                 or job["instance"] != evidence["instance"] or job["params"].get("decoder") != "faithful"
                 or evidence["status"] != "completed" or evidence["verdict"] != "valid"):
             raise ValueError("development evidence outside the pilot")
@@ -150,11 +199,11 @@ def review_card():
         raise ValueError("pilot cases differ")
     card = example("task-card-acceptance-example")
     card.update(task_id=RID, seat_id=AUD, issued_by=PI, hypothesis=None, goal="Review the two verified tiny outcomes and frozen source.",
-                target={"task_id":TID, "revision":1, "attempt":1, "deliverer_seat":ALGO, "receipt":receipt},
+                target={"task_id":TID, "revision":head["revision"], "attempt":head["attempt"], "deliverer_seat":ALGO, "receipt":receipt},
                 deadline_utc_ms=time.time_ns()//1_000_000+600_000)
     admin("card.issue", card=card)
     return {"auditor_generation": next(s["generation"] for s in reversed(ledger.records("seats")) if s["seat_id"] == AUD),
-            "cases":verified,"frozen":delivery["artifact"],"checks":delivery["checks"],"receipt":receipt}
+            "target":card["target"], "cases":verified,"frozen":delivery["artifact"],"checks":delivery["checks"],"receipt":receipt}
 
 
 def digest_bytes(raw):
@@ -179,17 +228,23 @@ def accept(expected):
 
 def history():
     ledger = Ledger(STATE/"l0")
-    fields = ("task_id","seq","from","to","actor","evidence")
+    fields = ("task_id","revision","attempt","card","seq","from","to","actor","evidence")
     return [{k:r[k] for k in fields} for r in ledger.records("task-events") if r["task_id"] in (TID,RID)]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("prepare","resume-preflight","review-card","accept","history"))
+    parser.add_argument("action", choices=("prepare","resume-preflight","reissue-attempt-two","review-card","accept","history"))
     action = parser.parse_args().action
     if action == "accept":
         import sys
         answer = accept(json.load(sys.stdin))
+    elif action == "reissue-attempt-two":
+        import sys
+        prior_generation = json.load(sys.stdin)
+        if type(prior_generation) is not int or prior_generation < 1:
+            raise SystemExit("expected the verified original seat generation")
+        answer = prepare(reissue_generation=prior_generation)
     elif action == "resume-preflight":
         answer = prepare(resume=True)
     else:
