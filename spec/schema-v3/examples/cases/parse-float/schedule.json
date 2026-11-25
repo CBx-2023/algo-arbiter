@@ -1,0 +1,1 @@
+{"schema": "fsp-bpm-lb-t/schedule@3", "instance": "sha256:6a9521755a5193f549fdfbccfc86b26f79fbb6dcbb6b4484bb0e45911ef13d9a", "rules": "sha256:3eb0162be60e71f9b720c0a8d96eb9392e7abe0cf9f6928b706009a83321ec69", "transports": [], "processes": [], "batches": [], "virtual_units": [], "claimed_objective": 9.0}

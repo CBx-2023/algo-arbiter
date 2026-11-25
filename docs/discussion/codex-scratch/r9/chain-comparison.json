@@ -1,0 +1,17 @@
+{
+  "fieldwise_equal": {
+    "attempt-close": true,
+    "selection": true,
+    "receipt-1": true,
+    "receipt-2": true,
+    "receipt-3": true,
+    "receipt-4": true,
+    "receipt-5": true
+  },
+  "verdict_hmac": [
+    true,
+    true,
+    true
+  ],
+  "problems": []
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:attempt-close:1",
+  "title": "Attempt close record v1 (issued by the trusted runner)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "kind",
+    "deadline_ms",
+    "requested_ms",
+    "confirmed_ms",
+    "tolerance_ms",
+    "snapshot_id",
+    "within_tolerance",
+    "rejections_total",
+    "rejections_recorded"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/attempt-close@1"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "kind": {
+      "enum": [
+        "exit",
+        "deadline"
+      ]
+    },
+    "deadline_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requested_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "confirmed_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tolerance_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/id"
+    },
+    "within_tolerance": {
+      "type": "boolean"
+    },
+    "rejections_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rejections_recorded": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    }
+  }
+}

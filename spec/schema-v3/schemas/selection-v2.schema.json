@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:selection:2",
+  "title": "Run-level candidate selection v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "rule",
+    "close",
+    "candidates",
+    "outcome",
+    "selected_seq"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/selection@2"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rule": {
+      "enum": [
+        "best_valid_before_deadline",
+        "last_valid_before_deadline"
+      ]
+    },
+    "close": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seq",
+          "verdict",
+          "status",
+          "objective"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "verdict": {
+            "$ref": "#/$defs/digest"
+          },
+          "status": {
+            "enum": [
+              "valid",
+              "infeasible",
+              "invalid_format",
+              "resource_limit"
+            ]
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "outcome": {
+      "enum": [
+        "selected",
+        "no_valid_candidate",
+        "no_submission",
+        "infra_failure"
+      ]
+    },
+    "selected_seq": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "selected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_seq": {
+            "type": "integer"
+          },
+          "candidates": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "no_valid_candidate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_seq": {
+            "type": "null"
+          },
+          "candidates": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "no_submission",
+              "infra_failure"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_seq": {
+            "type": "null"
+          },
+          "candidates": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    }
+  }
+}

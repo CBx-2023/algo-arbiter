@@ -1,0 +1,1 @@
+{"note":"one namespace for all ids","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"invalid_format","violations_exact":[{"code":"S.dup_id","refs":[{"id":"J1","kind":"job"},{"id":"J1","kind":"virtual"}]}]}

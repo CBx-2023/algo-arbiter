@@ -1,0 +1,22 @@
+{
+  "attempt": 1,
+  "candidates": [
+    {
+      "objective": null,
+      "seq": 1,
+      "status": "infeasible",
+      "verdict": "sha256:8bc728bee62d3a53ea3c46ea9ddc0a9d9e6f3b3154382332bc2ffbe9e01a85b0"
+    },
+    {
+      "objective": 24,
+      "seq": 2,
+      "status": "valid",
+      "verdict": "sha256:67ed221d88d281c5523a41a30a93774ffae5b2dee2322c62dfbfb5c90038f938"
+    }
+  ],
+  "outcome": "selected",
+  "rule": "best_valid_before_deadline",
+  "run_id": "r-demo-g11",
+  "schema": "lab/selection@1",
+  "selected_seq": 999
+}

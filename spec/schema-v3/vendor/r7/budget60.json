@@ -1,0 +1,44 @@
+{
+  "artifact": {
+    "bundle": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "entry": "python -m bga.solve",
+    "resources": []
+  },
+  "budget": {
+    "counted_phases": [
+      "load",
+      "solve"
+    ],
+    "cpu_seconds": 60,
+    "mem_mib": 2048,
+    "scope": "per_child_run",
+    "threads": 1,
+    "wall_seconds": 90
+  },
+  "design": "cross",
+  "idempotency_key": "demo:bga-ding-replica:0001",
+  "instances": [
+    "sha256:e96c1dd260822e4c6df5ed989d91932d7d1747197afc486c1bb4f96dec304e31"
+  ],
+  "package": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "params": {
+    "iters": 100,
+    "lrt_ratio": "0.80",
+    "pop": 40,
+    "reset_threshold": "0.01"
+  },
+  "protocol": {
+    "max_candidate_bytes": 4194304,
+    "max_candidates": 64,
+    "min_interval_ms": 1000,
+    "mode": "anytime",
+    "selection": "best_valid_before_deadline"
+  },
+  "rules": "sha256:5fa98c7356fffc707a9bd624c7024440ed18df35c2c7a8c49cfb93a1d66a3678",
+  "schema": "lab/runspec@2",
+  "seeds": [
+    101,
+    102,
+    103
+  ]
+}

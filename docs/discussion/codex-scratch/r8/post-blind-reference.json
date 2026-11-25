@@ -1,0 +1,258 @@
+{
+  "batch-no-inbound": {
+    "status": "infeasible",
+    "objective": null,
+    "claimed_objective": 5,
+    "objective_matches_claim": null,
+    "violations": [
+      {
+        "code": "C5.batch_release",
+        "refs": [
+          {
+            "kind": "batch",
+            "id": "B1"
+          },
+          {
+            "kind": "batch",
+            "id": "B2"
+          }
+        ],
+        "message": "",
+        "resource": "M2",
+        "window": [
+          3,
+          null
+        ]
+      }
+    ]
+  },
+  "same-machine-unblock-shuffled": {
+    "status": "valid",
+    "objective": 7,
+    "claimed_objective": 7,
+    "objective_matches_claim": true,
+    "violations": []
+  },
+  "terminal-unblock-batch": {
+    "status": "valid",
+    "objective": 23,
+    "claimed_objective": 23,
+    "objective_matches_claim": true,
+    "violations": []
+  },
+  "triple-holder": {
+    "status": "infeasible",
+    "objective": null,
+    "claimed_objective": 2,
+    "objective_matches_claim": null,
+    "violations": [
+      {
+        "code": "C3.robot_overlap",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T1"
+          },
+          {
+            "kind": "transport",
+            "id": "T2"
+          }
+        ],
+        "message": "",
+        "resource": "R1",
+        "window": [
+          0,
+          1
+        ]
+      },
+      {
+        "code": "C3.robot_overlap",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T1"
+          },
+          {
+            "kind": "transport",
+            "id": "T3"
+          }
+        ],
+        "message": "",
+        "resource": "R1",
+        "window": [
+          0,
+          1
+        ]
+      },
+      {
+        "code": "C4.zero_buffer",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T2"
+          },
+          {
+            "kind": "op",
+            "id": "O1"
+          }
+        ],
+        "message": "",
+        "resource": "M1",
+        "window": [
+          0,
+          null
+        ]
+      },
+      {
+        "code": "C4.zero_buffer",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T3"
+          },
+          {
+            "kind": "op",
+            "id": "O1"
+          }
+        ],
+        "message": "",
+        "resource": "M1",
+        "window": [
+          0,
+          null
+        ]
+      }
+    ]
+  },
+  "triple-holder-permuted": {
+    "status": "infeasible",
+    "objective": null,
+    "claimed_objective": 2,
+    "objective_matches_claim": null,
+    "violations": [
+      {
+        "code": "C3.robot_overlap",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T1"
+          },
+          {
+            "kind": "transport",
+            "id": "T2"
+          }
+        ],
+        "message": "",
+        "resource": "R1",
+        "window": [
+          0,
+          1
+        ]
+      },
+      {
+        "code": "C3.robot_overlap",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T1"
+          },
+          {
+            "kind": "transport",
+            "id": "T3"
+          }
+        ],
+        "message": "",
+        "resource": "R1",
+        "window": [
+          0,
+          1
+        ]
+      },
+      {
+        "code": "C4.zero_buffer",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T2"
+          },
+          {
+            "kind": "op",
+            "id": "O1"
+          }
+        ],
+        "message": "",
+        "resource": "M1",
+        "window": [
+          0,
+          null
+        ]
+      },
+      {
+        "code": "C4.zero_buffer",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T3"
+          },
+          {
+            "kind": "op",
+            "id": "O1"
+          }
+        ],
+        "message": "",
+        "resource": "M1",
+        "window": [
+          0,
+          null
+        ]
+      }
+    ]
+  },
+  "unblock-between-batches": {
+    "status": "infeasible",
+    "objective": null,
+    "claimed_objective": 23,
+    "objective_matches_claim": null,
+    "violations": [
+      {
+        "code": "C5.batch_release",
+        "refs": [
+          {
+            "kind": "batch",
+            "id": "B1"
+          },
+          {
+            "kind": "batch",
+            "id": "B2"
+          },
+          {
+            "kind": "transport",
+            "id": "B"
+          }
+        ],
+        "message": "",
+        "resource": "M2",
+        "window": [
+          12,
+          16
+        ]
+      }
+    ]
+  },
+  "wrong-digest-and-overlaps": {
+    "status": "invalid_format",
+    "objective": null,
+    "claimed_objective": 2,
+    "objective_matches_claim": null,
+    "violations": [
+      {
+        "code": "S.ref",
+        "refs": [],
+        "message": "schedule.rules does not match the registered rules digest"
+      }
+    ]
+  },
+  "budget60": "r-dac92f1725203e653e6572ce5645bd3a",
+  "budget600": "r-29257bb1f9abc789f5867b19f042097b",
+  "retry-key": "r-dac92f1725203e653e6572ce5645bd3a"
+}

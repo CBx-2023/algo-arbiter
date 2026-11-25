@@ -1,0 +1,11 @@
+{
+  "attempt": 1,
+  "bytes": 661,
+  "deadline_ms": 1795600090000,
+  "raw_sha256": "sha256:8dbca65f7f4ad4d5a97b718d12df52f217d20b44227e3745122698c137ffda88",
+  "received_at_ms": 1795600090000,
+  "run_id": "demo-blocked",
+  "schema": "lab/candidate-receipt@1",
+  "seq": 1,
+  "status": "accepted"
+}

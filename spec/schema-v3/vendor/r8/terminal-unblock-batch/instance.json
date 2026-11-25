@@ -1,0 +1,73 @@
+{
+  "jobs": [
+    {
+      "id": "J1",
+      "qty": 2,
+      "route": [
+        {
+          "id": "J1.1",
+          "machine": "M2",
+          "p": 10
+        }
+      ]
+    },
+    {
+      "id": "J2",
+      "qty": 2,
+      "route": [
+        {
+          "id": "J2.1",
+          "machine": "M2",
+          "p": 10
+        }
+      ]
+    }
+  ],
+  "machines": [
+    {
+      "capacity_lots": 2,
+      "id": "M0",
+      "kind": "buffer"
+    },
+    {
+      "id": "M1",
+      "kind": "discrete"
+    },
+    {
+      "capacity": 2,
+      "id": "M2",
+      "kind": "batch",
+      "layout": "cross"
+    }
+  ],
+  "robot": {
+    "home": "M0",
+    "id": "R1"
+  },
+  "schema": "fsp-bpm-lb-t/instance@3",
+  "time_unit": "0.1min",
+  "transport": {
+    "matrix": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ],
+    "order": [
+      "M0",
+      "M1",
+      "M2"
+    ]
+  }
+}

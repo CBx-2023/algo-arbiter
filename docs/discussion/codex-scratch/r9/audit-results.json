@@ -1,0 +1,410 @@
+{
+  "early-unload": {
+    "independent": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C2.unblock",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "U"
+            },
+            {
+              "kind": "op",
+              "id": "J1.1"
+            }
+          ]
+        }
+      ]
+    },
+    "published": {
+      "status": "infeasible",
+      "objective": null,
+      "claimed_objective": 23,
+      "objective_matches_claim": null,
+      "violations": [
+        {
+          "code": "C2.unblock",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "U"
+            },
+            {
+              "kind": "op",
+              "id": "J1.1"
+            }
+          ],
+          "message": ""
+        }
+      ]
+    },
+    "match": true
+  },
+  "membership-order-reversed": {
+    "independent": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.batch_membership",
+          "refs": [
+            {
+              "kind": "op",
+              "id": "J1.2"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ]
+        }
+      ]
+    },
+    "published": {
+      "status": "invalid_format",
+      "objective": null,
+      "claimed_objective": 6,
+      "objective_matches_claim": null,
+      "violations": [
+        {
+          "code": "S.batch_membership",
+          "refs": [
+            {
+              "kind": "op",
+              "id": "J1.2"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ],
+          "message": "job already has an op in this batch"
+        }
+      ]
+    },
+    "match": true
+  },
+  "three-batch-holder": {
+    "independent": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B2"
+            },
+            {
+              "kind": "batch",
+              "id": "B3"
+            },
+            {
+              "kind": "transport",
+              "id": "TNew"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            23,
+            null
+          ]
+        }
+      ]
+    },
+    "published": {
+      "status": "infeasible",
+      "objective": null,
+      "claimed_objective": 34,
+      "objective_matches_claim": null,
+      "violations": [
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B2"
+            },
+            {
+              "kind": "batch",
+              "id": "B3"
+            },
+            {
+              "kind": "transport",
+              "id": "TNew"
+            }
+          ],
+          "message": "",
+          "resource": "M2",
+          "window": [
+            23,
+            null
+          ]
+        }
+      ]
+    },
+    "match": true
+  },
+  "proposed-10-equal-time": {
+    "rows": [
+      [
+        1,
+        "a.json",
+        "accepted",
+        null
+      ],
+      [
+        2,
+        "b.json",
+        "duplicate",
+        1
+      ],
+      [
+        3,
+        "c.json",
+        "rate_limited",
+        null
+      ]
+    ],
+    "issues": [],
+    "within": true,
+    "reference_issues": [],
+    "reference_within": true,
+    "equal": true
+  },
+  "same-capture-id-different-content": {
+    "rows": [
+      [
+        1,
+        "a.json",
+        "accepted",
+        null
+      ]
+    ],
+    "issues": [
+      "capture_id_conflict"
+    ],
+    "within": true,
+    "reference_issues": [],
+    "reference_within": true,
+    "equal": false
+  },
+  "close-tolerance-conflict": {
+    "rows": [
+      [
+        1,
+        "z.json",
+        "accepted",
+        null
+      ]
+    ],
+    "issues": [
+      "policy_tolerance_conflict"
+    ],
+    "within": false,
+    "reference_issues": [],
+    "reference_within": true,
+    "equal": false
+  },
+  "inverted-close": {
+    "rows": [],
+    "issues": [],
+    "within": false,
+    "reference_issues": [],
+    "reference_within": true,
+    "equal": false
+  },
+  "best_valid_before_deadline": {
+    "chosen": 3,
+    "equal": true
+  },
+  "last_valid_before_deadline": {
+    "chosen": 5,
+    "equal": true
+  },
+  "selection999": {
+    "independent_reject": true,
+    "reference_problems": [
+      "S.selection_mismatch: expected outcome=selected selected_seq=3"
+    ]
+  },
+  "misindexed-signed-verdict": {
+    "independent_reject": true,
+    "reference_selected": 5,
+    "reference_check": []
+  },
+  "absent-candidate-valid-schema-rejected": true,
+  "admission": {
+    "ids": [
+      "r-4326fd150f782be0edbcdfcf4eebca0a",
+      "r-51152b166e910e4d12effdd9c444febe",
+      "r-4326fd150f782be0edbcdfcf4eebca0a"
+    ],
+    "statuses": [
+      "new",
+      "reuse",
+      "P.idempotency_conflict"
+    ],
+    "reused_children": 3,
+    "collision": "P.run_id_collision",
+    "atomic": true,
+    "incompatible": "P.protocol_bytes",
+    "unknown": "P.instance_unregistered"
+  },
+  "chain_verdict_inputs": {
+    "1": {
+      "signature": true,
+      "raw_fixture": null
+    },
+    "3": {
+      "signature": true,
+      "raw_fixture": "g11-none",
+      "verdict_semantics_match": true
+    },
+    "5": {
+      "signature": true,
+      "raw_fixture": "wrong-claim-v3",
+      "verdict_semantics_match": true
+    }
+  },
+  "reference_admission_collision": {
+    "errors": [
+      [
+        "P.run_id_collision",
+        "r-81bdbfd3c84289a3ceebd97efa264f94"
+      ]
+    ],
+    "new": [],
+    "atomic": true
+  },
+  "discrete-early-release-overlap": {
+    "independent": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            2,
+            3
+          ]
+        },
+        {
+          "code": "C2.unblock",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "op",
+              "id": "J1.1"
+            }
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T3"
+            },
+            {
+              "kind": "transport",
+              "id": "T2"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    "published": {
+      "status": "infeasible",
+      "objective": null,
+      "claimed_objective": 7,
+      "objective_matches_claim": null,
+      "violations": [
+        {
+          "code": "C2.unblock",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "op",
+              "id": "J1.1"
+            }
+          ],
+          "message": ""
+        },
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "message": "",
+          "resource": "R1",
+          "window": [
+            2,
+            3
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T3"
+            },
+            {
+              "kind": "transport",
+              "id": "T2"
+            }
+          ],
+          "message": "",
+          "resource": "M1",
+          "window": [
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    "match": true
+  }
+}

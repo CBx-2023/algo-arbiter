@@ -1,0 +1,24 @@
+{
+  "attempt": 1,
+  "candidate_seq": null,
+  "checker": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "claimed_objective": 9,
+  "instance": "sha256:84c0dd6d1e05afa3449bb3e4d447d49eb7e0cb28eaf6da8408103f68b7155c6e",
+  "manifest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "objective": 9,
+  "objective_matches_claim": null,
+  "receipt": {
+    "alg": "HMAC-SHA256",
+    "covers": "jcs(verdict minus receipt)",
+    "key_id": "demo-key-not-secret",
+    "sig": "183b8b62a5337ca97368462cdcd9c6e1c076411fc3b9afe8a1937077ef549cb6",
+    "signer": "referee-demo"
+  },
+  "rules": "sha256:8a02c3220cd70f0be2450a623412f188219887ca3d2143d92ecfc4daaa3ba899",
+  "run_id": "demo-blocked",
+  "schedule_canonical": null,
+  "schedule_raw": null,
+  "schema": "lab/verdict@2",
+  "status": "valid",
+  "violations": []
+}

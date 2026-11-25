@@ -1,0 +1,1 @@
+{"note":"no in-place hand-over between batches in M0: B1 is never released; B2 has no inbound so refs are [holder, current]","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"C5.batch_release","refs":[{"id":"B1","kind":"batch"},{"id":"B2","kind":"batch"}],"resource":"M2","window":[3,null]}]}

@@ -1,0 +1,208 @@
+{
+  "same-tick-unblock-return": {
+    "status": "valid",
+    "objective": 7,
+    "violations": []
+  },
+  "zero-self-route": {
+    "status": "infeasible",
+    "objective": null,
+    "violations": [
+      {
+        "code": "C6.transport_time",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "C"
+          }
+        ]
+      }
+    ]
+  },
+  "terminal-unblock": {
+    "status": "infeasible",
+    "objective": null,
+    "violations": [
+      {
+        "code": "C2.unblock",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "B"
+          },
+          {
+            "kind": "op",
+            "id": "O1"
+          }
+        ]
+      }
+    ]
+  },
+  "batch-too-early": {
+    "status": "infeasible",
+    "objective": null,
+    "violations": [
+      {
+        "code": "C9.batch_sync",
+        "refs": [
+          {
+            "kind": "batch",
+            "id": "B1"
+          },
+          {
+            "kind": "transport",
+            "id": "T2"
+          }
+        ]
+      }
+    ]
+  },
+  "virtual-in-two-batches": {
+    "status": "infeasible",
+    "objective": null,
+    "violations": [
+      {
+        "code": "V.reuse",
+        "refs": [
+          {
+            "kind": "virtual",
+            "id": "V1"
+          },
+          {
+            "kind": "batch",
+            "id": "B2"
+          }
+        ]
+      },
+      {
+        "code": "V.unload_missing",
+        "refs": [
+          {
+            "kind": "virtual",
+            "id": "V1"
+          },
+          {
+            "kind": "batch",
+            "id": "B2"
+          }
+        ]
+      },
+      {
+        "code": "C5.batch_release",
+        "refs": [
+          {
+            "kind": "batch",
+            "id": "B2"
+          },
+          {
+            "kind": "batch",
+            "id": "B1"
+          }
+        ],
+        "resource": "M2",
+        "window": [
+          1,
+          14
+        ]
+      }
+    ]
+  },
+  "borrowed-route": {
+    "status": "invalid_format",
+    "objective": null,
+    "violations": [
+      {
+        "code": "S.ref",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T1"
+          }
+        ]
+      },
+      {
+        "code": "S.ref",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T3"
+          }
+        ]
+      },
+      {
+        "code": "S.ref",
+        "refs": [
+          {
+            "kind": "transport",
+            "id": "T4"
+          }
+        ]
+      },
+      {
+        "code": "S.coverage",
+        "refs": []
+      }
+    ]
+  },
+  "missing-route": {
+    "status": "invalid_format",
+    "objective": null,
+    "violations": [
+      {
+        "code": "S.coverage",
+        "refs": []
+      }
+    ]
+  },
+  "ambiguous-lot-id": {
+    "status": "invalid_format",
+    "objective": null,
+    "violations": [
+      {
+        "code": "S.dup_id",
+        "refs": []
+      }
+    ]
+  },
+  "initial-overflow": {
+    "status": "invalid_instance",
+    "objective": null,
+    "violations": [
+      {
+        "code": "I.initial_buffer",
+        "refs": []
+      }
+    ]
+  },
+  "wrong-claim": {
+    "status": "valid",
+    "objective": 24,
+    "violations": []
+  },
+  "valid-without-candidate": {
+    "schema_accepts": true
+  },
+  "accepted-at-deadline": {
+    "schema_accepts": true
+  },
+  "budget60": {
+    "schema_accepts": true
+  },
+  "budget600": {
+    "schema_accepts": true
+  },
+  "empty-counted-phases": {
+    "schema_accepts": true
+  },
+  "touching-real-reservations": {
+    "status": "valid",
+    "objective": 9,
+    "violations": []
+  },
+  "lone-surrogate": {
+    "schema_accepts": true
+  },
+  "terminal-newline-id": {
+    "schema_accepts": true
+  }
+}

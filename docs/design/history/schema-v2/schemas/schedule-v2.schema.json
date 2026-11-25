@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:fsp-bpm-lb-t:schedule:2",
+  "title": "FSP-BPM&LB&T schedule (solution) v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "instance",
+    "rules",
+    "transports",
+    "processes",
+    "batches",
+    "virtual_units",
+    "claimed_objective"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fsp-bpm-lb-t/schedule@2"
+    },
+    "instance": {
+      "$ref": "#/$defs/digest"
+    },
+    "rules": {
+      "$ref": "#/$defs/digest"
+    },
+    "transports": {
+      "type": "array",
+      "maxItems": 10000000,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "lot",
+              "from",
+              "to",
+              "start",
+              "end",
+              "purpose",
+              "op"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "lot": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "start": {
+                "$ref": "#/$defs/tick"
+              },
+              "end": {
+                "$ref": "#/$defs/tick"
+              },
+              "purpose": {
+                "const": "route"
+              },
+              "op": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "lot",
+              "from",
+              "to",
+              "start",
+              "end",
+              "purpose",
+              "after_op"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "lot": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "start": {
+                "$ref": "#/$defs/tick"
+              },
+              "end": {
+                "$ref": "#/$defs/tick"
+              },
+              "purpose": {
+                "const": "unblock"
+              },
+              "after_op": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "lot",
+              "from",
+              "to",
+              "start",
+              "end",
+              "purpose",
+              "batch"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "lot": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "start": {
+                "$ref": "#/$defs/tick"
+              },
+              "end": {
+                "$ref": "#/$defs/tick"
+              },
+              "purpose": {
+                "const": "balance_in"
+              },
+              "batch": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "lot",
+              "from",
+              "to",
+              "start",
+              "end",
+              "purpose",
+              "batch"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "lot": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "start": {
+                "$ref": "#/$defs/tick"
+              },
+              "end": {
+                "$ref": "#/$defs/tick"
+              },
+              "purpose": {
+                "const": "balance_out"
+              },
+              "batch": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "processes": {
+      "type": "array",
+      "maxItems": 10000000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "op": {
+            "$ref": "#/$defs/id"
+          },
+          "start": {
+            "$ref": "#/$defs/tick"
+          },
+          "end": {
+            "$ref": "#/$defs/tick"
+          },
+          "batch": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "machine",
+          "ops",
+          "virtual",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "machine": {
+            "$ref": "#/$defs/id"
+          },
+          "ops": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "virtual": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "start": {
+            "$ref": "#/$defs/tick"
+          },
+          "end": {
+            "$ref": "#/$defs/tick"
+          }
+        }
+      }
+    },
+    "virtual_units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "qty",
+          "batch"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "qty": {
+            "const": 1
+          },
+          "batch": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "claimed_objective": {
+      "$ref": "#/$defs/tick"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

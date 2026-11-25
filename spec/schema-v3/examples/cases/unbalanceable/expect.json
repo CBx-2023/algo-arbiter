@@ -1,0 +1,1 @@
+{"note":"cross, c=3, r=3: odd and r+1 > c","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"B.balance","refs":[{"id":"B1","kind":"batch"}]}]}

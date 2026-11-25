@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:provenance:2",
+  "title": "Provenance sidecar v2 (trusted fixtures only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "subject",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/provenance@2"
+    },
+    "subject": {
+      "$ref": "#/$defs/digest"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "field",
+          "tag",
+          "source"
+        ],
+        "properties": {
+          "ref": {
+            "$ref": "#/$defs/ref"
+          },
+          "field": {
+            "enum": [
+              "start",
+              "end",
+              "interval",
+              "whole"
+            ]
+          },
+          "tag": {
+            "enum": [
+              "reported",
+              "derived",
+              "inferred",
+              "constructed"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "job",
+            "op",
+            "transport",
+            "batch",
+            "virtual",
+            "machine"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    }
+  }
+}

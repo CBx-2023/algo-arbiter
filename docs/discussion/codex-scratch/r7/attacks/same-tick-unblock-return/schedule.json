@@ -1,0 +1,52 @@
+{
+  "batches": [],
+  "claimed_objective": 7,
+  "instance": "sha256:c03c0abc1c66cbd7daeb07bbefe51a445a6fb7e06f8911928335d080f877b142",
+  "processes": [
+    {
+      "op": "O1",
+      "start": 1,
+      "end": 3
+    },
+    {
+      "op": "O2",
+      "start": 5,
+      "end": 7
+    }
+  ],
+  "rules": "sha256:8a02c3220cd70f0be2450a623412f188219887ca3d2143d92ecfc4daaa3ba899",
+  "schema": "fsp-bpm-lb-t/schedule@2",
+  "transports": [
+    {
+      "id": "A",
+      "purpose": "route",
+      "op": "O1",
+      "lot": "J1",
+      "from": "M0",
+      "to": "M1",
+      "start": 0,
+      "end": 1
+    },
+    {
+      "id": "B",
+      "purpose": "unblock",
+      "after_op": "O1",
+      "lot": "J1",
+      "from": "M1",
+      "to": "M0",
+      "start": 3,
+      "end": 4
+    },
+    {
+      "id": "C",
+      "purpose": "route",
+      "op": "O2",
+      "lot": "J1",
+      "from": "M0",
+      "to": "M1",
+      "start": 4,
+      "end": 5
+    }
+  ],
+  "virtual_units": []
+}

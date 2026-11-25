@@ -1,0 +1,399 @@
+{
+  "delayed-freeze-complete-before-D": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "s1",
+        "file": "z.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003008,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003008,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 0,
+      "rejections_recorded": 0
+    },
+    "problems": []
+  },
+  "delayed-freeze-complete-after-D": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "s1",
+        "file": "z.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003008,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003008,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 0,
+      "rejections_recorded": 0
+    },
+    "problems": []
+  },
+  "delayed-freeze-out-of-tolerance": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "s1",
+        "file": "z.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003080,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003080,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": false,
+      "rejections_total": 0,
+      "rejections_recorded": 0
+    },
+    "problems": []
+  },
+  "duplicate-at-quota": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "a",
+        "file": "a.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000010,
+        "bytes": 984,
+        "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 2,
+        "capture_id": "b",
+        "file": "b.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000015,
+        "bytes": 984,
+        "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f",
+        "bytes_read": 984,
+        "status": "duplicate",
+        "duplicate_of_seq": 1
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 1,
+      "rejections_recorded": 1
+    },
+    "problems": []
+  },
+  "rate-limited-then-resubmitted": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "x",
+        "file": "x.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000000,
+        "bytes": 984,
+        "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 2,
+        "capture_id": "a",
+        "file": "a.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000050,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "rate_limited",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 3,
+        "capture_id": "a2",
+        "file": "a2.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000200,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 1,
+      "rejections_recorded": 1
+    },
+    "problems": []
+  },
+  "last-slot-snapshot-order": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "x",
+        "file": "x.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000000,
+        "bytes": 984,
+        "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 2,
+        "capture_id": "sa",
+        "file": "a.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003006,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 3,
+        "capture_id": "sb",
+        "file": "b.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003006,
+        "bytes": 983,
+        "raw_sha256": "sha256:509db77530c9d41197cda85e3d93e207d38e14b98a5b8c286463a48c71566452",
+        "bytes_read": 983,
+        "status": "over_quota",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 1,
+      "rejections_recorded": 1
+    },
+    "problems": []
+  },
+  "last-slot-snapshot-order-reversed-input": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "x",
+        "file": "x.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000000,
+        "bytes": 984,
+        "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 2,
+        "capture_id": "sa",
+        "file": "a.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003006,
+        "bytes": 984,
+        "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525",
+        "bytes_read": 984,
+        "status": "accepted",
+        "duplicate_of_seq": null
+      },
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 3,
+        "capture_id": "sb",
+        "file": "b.json",
+        "basis": "snapshot",
+        "captured_at_ms": 1795600003006,
+        "bytes": 983,
+        "raw_sha256": "sha256:509db77530c9d41197cda85e3d93e207d38e14b98a5b8c286463a48c71566452",
+        "bytes_read": 983,
+        "status": "over_quota",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 1,
+      "rejections_recorded": 1
+    },
+    "problems": []
+  },
+  "live-capture-at-close": {
+    "receipts": [],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 0,
+      "rejections_recorded": 0
+    },
+    "problems": [
+      "R.capture_after_close"
+    ]
+  },
+  "max-rejections": {
+    "receipts": [
+      {
+        "schema": "lab/candidate-receipt@3",
+        "run_id": "test",
+        "attempt": 1,
+        "seq": 1,
+        "capture_id": "u1",
+        "file": "u1.json",
+        "basis": "live_capture",
+        "captured_at_ms": 1795600000001,
+        "bytes": null,
+        "raw_sha256": null,
+        "bytes_read": 17,
+        "status": "unreadable",
+        "duplicate_of_seq": null
+      }
+    ],
+    "close": {
+      "schema": "lab/attempt-close@1",
+      "run_id": "test",
+      "attempt": 1,
+      "kind": "deadline",
+      "deadline_ms": 1795600003000,
+      "requested_ms": 1795600003000,
+      "confirmed_ms": 1795600003006,
+      "tolerance_ms": 50,
+      "snapshot_id": "snap-demo-1",
+      "within_tolerance": true,
+      "rejections_total": 3,
+      "rejections_recorded": 1
+    },
+    "problems": []
+  }
+}

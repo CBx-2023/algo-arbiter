@@ -1,0 +1,595 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:verdict:3",
+  "title": "Referee verdict v3 (one per judged candidate)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "candidate_seq",
+    "manifest",
+    "instance",
+    "rules",
+    "checker",
+    "schedule_raw",
+    "schedule_canonical",
+    "status",
+    "objective",
+    "claimed_objective",
+    "objective_matches_claim",
+    "violations",
+    "receipt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/verdict@3"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "candidate_seq": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "manifest": {
+      "$ref": "#/$defs/digest"
+    },
+    "instance": {
+      "$ref": "#/$defs/digest"
+    },
+    "rules": {
+      "$ref": "#/$defs/digest"
+    },
+    "checker": {
+      "$ref": "#/$defs/digest"
+    },
+    "schedule_raw": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schedule_canonical": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "valid",
+        "infeasible",
+        "invalid_format",
+        "resource_limit",
+        "no_submission"
+      ]
+    },
+    "objective": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claimed_objective": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "objective_matches_claim": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/violation"
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "key_id",
+        "signer",
+        "covers",
+        "sig"
+      ],
+      "properties": {
+        "alg": {
+          "const": "HMAC-SHA256"
+        },
+        "key_id": {
+          "$ref": "#/$defs/id"
+        },
+        "signer": {
+          "$ref": "#/$defs/id"
+        },
+        "covers": {
+          "const": "jcs(verdict with receipt.sig removed)"
+        },
+        "sig": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "valid"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidate_seq": {
+            "type": "integer"
+          },
+          "schedule_raw": {
+            "$ref": "#/$defs/digest"
+          },
+          "schedule_canonical": {
+            "$ref": "#/$defs/digest"
+          },
+          "objective": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "claimed_objective": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "objective_matches_claim": {
+            "type": "boolean"
+          },
+          "violations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "infeasible"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidate_seq": {
+            "type": "integer"
+          },
+          "schedule_raw": {
+            "$ref": "#/$defs/digest"
+          },
+          "schedule_canonical": {
+            "$ref": "#/$defs/digest"
+          },
+          "objective": {
+            "type": "null"
+          },
+          "claimed_objective": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "objective_matches_claim": {
+            "type": "null"
+          },
+          "violations": {
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "refs",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^(C[0-9]+|B|V)\\.[a-z0-9_]+(?![\\s\\S])"
+                },
+                "resource": {
+                  "$ref": "#/$defs/id"
+                },
+                "window": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": false
+                },
+                "refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/ref"
+                  }
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "invalid_format"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidate_seq": {
+            "type": "integer"
+          },
+          "schedule_raw": {
+            "$ref": "#/$defs/digest"
+          },
+          "objective": {
+            "type": "null"
+          },
+          "objective_matches_claim": {
+            "type": "null"
+          },
+          "violations": {
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "refs",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^S\\.[a-z0-9_]+(?![\\s\\S])"
+                },
+                "resource": {
+                  "$ref": "#/$defs/id"
+                },
+                "window": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": false
+                },
+                "refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/ref"
+                  }
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "resource_limit"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidate_seq": {
+            "type": "integer"
+          },
+          "schedule_raw": {
+            "$ref": "#/$defs/digest"
+          },
+          "schedule_canonical": {
+            "type": "null"
+          },
+          "objective": {
+            "type": "null"
+          },
+          "claimed_objective": {
+            "type": "null"
+          },
+          "objective_matches_claim": {
+            "type": "null"
+          },
+          "violations": {
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "refs",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^R\\.[a-z0-9_]+(?![\\s\\S])"
+                },
+                "resource": {
+                  "$ref": "#/$defs/id"
+                },
+                "window": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": false
+                },
+                "refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/ref"
+                  }
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "no_submission"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidate_seq": {
+            "type": "null"
+          },
+          "schedule_raw": {
+            "type": "null"
+          },
+          "schedule_canonical": {
+            "type": "null"
+          },
+          "objective": {
+            "type": "null"
+          },
+          "claimed_objective": {
+            "type": "null"
+          },
+          "objective_matches_claim": {
+            "type": "null"
+          },
+          "violations": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "job",
+            "op",
+            "transport",
+            "batch",
+            "virtual",
+            "machine"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "refs",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^(S|R|C[0-9]+|B|V)\\.[a-z0-9_]+(?![\\s\\S])"
+        },
+        "resource": {
+          "$ref": "#/$defs/id"
+        },
+        "window": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    }
+  }
+}

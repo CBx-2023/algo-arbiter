@@ -1,0 +1,52 @@
+[
+ {
+  "name": "ok-simple",
+  "input_hex": "7b2262223a312c2261223a5b322c315d7d",
+  "accept": true,
+  "jcs": "{\"a\":[2,1],\"b\":1}",
+  "sha256": "96cdeb5c78442219cb2cce1e0c5803b330d6a126f5e3eb79b1c9f3eb7e00e911"
+ },
+ {
+  "name": "ok-reordered-keys",
+  "input_hex": "7b2261223a5b322c315d2c2262223a317d",
+  "accept": true,
+  "jcs": "{\"a\":[2,1],\"b\":1}",
+  "sha256": "96cdeb5c78442219cb2cce1e0c5803b330d6a126f5e3eb79b1c9f3eb7e00e911"
+ },
+ {
+  "name": "reject-float",
+  "input_hex": "7b2270223a312e307d",
+  "accept": false,
+  "reason": "non-integer number token '1.0'"
+ },
+ {
+  "name": "reject-exp",
+  "input_hex": "7b2270223a3165307d",
+  "accept": false,
+  "reason": "non-integer number token '1e0'"
+ },
+ {
+  "name": "reject-negzero",
+  "input_hex": "7b2270223a2d307d",
+  "accept": false,
+  "reason": "negative zero"
+ },
+ {
+  "name": "reject-dupkey",
+  "input_hex": "7b2270223a312c2270223a327d",
+  "accept": false,
+  "reason": "duplicate key 'p'"
+ },
+ {
+  "name": "reject-bom",
+  "input_hex": "efbbbf7b2270223a317d",
+  "accept": false,
+  "reason": "UTF-8 BOM"
+ },
+ {
+  "name": "reject-nan",
+  "input_hex": "7b2270223a4e614e7d",
+  "accept": false,
+  "reason": "non-finite constant 'NaN'"
+ }
+]

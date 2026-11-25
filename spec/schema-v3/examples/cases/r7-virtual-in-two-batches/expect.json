@@ -1,0 +1,1 @@
+{"note":"","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"invalid_format","violations_exact":[{"code":"S.virtual_membership","refs":[{"id":"V1","kind":"virtual"},{"id":"B2","kind":"batch"}]}]}

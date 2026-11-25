@@ -1,0 +1,46 @@
+{
+  "batches": [
+    {
+      "end": 6,
+      "id": "B1",
+      "machine": "M2",
+      "ops": [
+        "J1.2",
+        "J1.1"
+      ],
+      "start": 1,
+      "virtual": []
+    }
+  ],
+  "claimed_objective": 6,
+  "instance": "sha256:708b9c4a633b2fd70b75c80cffefefba09978d9707599b9351f72cfc4c7a84e3",
+  "processes": [
+    {
+      "batch": "B1",
+      "end": 6,
+      "op": "J1.1",
+      "start": 1
+    },
+    {
+      "batch": "B1",
+      "end": 6,
+      "op": "J1.2",
+      "start": 1
+    }
+  ],
+  "rules": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+  "schema": "fsp-bpm-lb-t/schedule@3",
+  "transports": [
+    {
+      "end": 1,
+      "from": "M0",
+      "id": "T1",
+      "lot": "J1",
+      "op": "J1.1",
+      "purpose": "route",
+      "start": 0,
+      "to": "M2"
+    }
+  ],
+  "virtual_units": []
+}

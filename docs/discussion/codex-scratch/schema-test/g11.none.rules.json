@@ -1,0 +1,1 @@
+{"buffer_capacity":"n_jobs","capacity_check":"after_balance","empty_travel":"ignored","end_at_buffer":false,"id":"g11-none","objective":"makespan_real_jobs","schema":"fsp-bpm-lb-t/rules@1","transport_qty_mode":"none","virtual_balance":{"allowed":true,"qty":1,"unload":"none"}}

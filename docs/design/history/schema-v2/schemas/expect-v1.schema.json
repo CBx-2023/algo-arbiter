@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:expect:1",
+  "title": "Golden expectation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "objective",
+    "violations_include"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/expect@1"
+    },
+    "status": {
+      "enum": [
+        "valid",
+        "infeasible",
+        "invalid_format",
+        "unsupported",
+        "resource_limit",
+        "no_submission"
+      ]
+    },
+    "objective": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "violations_include": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "refs"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "resource": {
+            "$ref": "#/$defs/id"
+          },
+          "window": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "job",
+            "op",
+            "transport",
+            "process",
+            "batch",
+            "virtual",
+            "machine"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    }
+  }
+}

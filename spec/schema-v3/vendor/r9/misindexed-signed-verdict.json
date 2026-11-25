@@ -1,0 +1,9 @@
+{
+  "chain": "runtime/chain",
+  "given_by_seq": {
+    "1": "verdict-1.json",
+    "3": "verdict-1.json",
+    "5": "verdict-5.json"
+  },
+  "expected": "reject input binding before selection"
+}

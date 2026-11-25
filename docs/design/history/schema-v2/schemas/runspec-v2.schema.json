@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:runspec:2",
+  "title": "Run specification v2 (parent job)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "idempotency_key",
+    "package",
+    "rules",
+    "instances",
+    "artifact",
+    "params",
+    "seeds",
+    "design",
+    "protocol",
+    "budget"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/runspec@2"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{8,128}$"
+    },
+    "package": {
+      "$ref": "#/$defs/digest"
+    },
+    "rules": {
+      "$ref": "#/$defs/digest"
+    },
+    "instances": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/digest"
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle",
+        "entry",
+        "resources"
+      ],
+      "properties": {
+        "bundle": {
+          "$ref": "#/$defs/digest"
+        },
+        "entry": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "digest"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_./-]{1,200}$"
+              },
+              "digest": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 256,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 256
+          }
+        ]
+      }
+    },
+    "seeds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    },
+    "design": {
+      "const": "cross"
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "selection",
+        "max_candidates",
+        "min_interval_ms",
+        "max_candidate_bytes"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "oneshot",
+            "anytime"
+          ]
+        },
+        "selection": {
+          "enum": [
+            "best_valid_before_deadline",
+            "last_valid_before_deadline"
+          ]
+        },
+        "max_candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "min_interval_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_candidate_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 33554432
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "cpu_seconds",
+        "wall_seconds",
+        "mem_mib",
+        "threads",
+        "counted_phases"
+      ],
+      "properties": {
+        "scope": {
+          "const": "per_child_run"
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mem_mib": {
+          "type": "integer",
+          "minimum": 64
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "counted_phases": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "load",
+              "warmup",
+              "solve"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+make_schemas.py: 0
+wrote 10 schemas
+[]
+build_examples.py: 0
+OK  case appendix-a-units                 valid          obj=760 match=True 
+OK  case appendix-a-trip                  valid          obj=732 match=True 
+OK  case g11-none                         valid          obj=24 match=True 
+OK  case g11-trip                         valid          obj=25 match=True 
+OK  case g11-rebind                       infeasible     obj=None match=None C5.batch_release,V.unload_missing
+OK  case wrong-claim-v3                   valid          obj=24 match=False 
+OK  case zero-buffer-blocked              infeasible     obj=None match=None C4.zero_buffer
+OK  case circle-boundary                  valid          obj=12 match=True 
+OK  case unbalanceable                    infeasible     obj=None match=None B.balance
+OK  case unequal-p                        valid          obj=17 match=True 
+OK  case terminal-unblock-needed          valid          obj=7 match=True 
+OK  case no-transport-needed              valid          obj=6 match=True 
+OK  case too-many-events                  resource_limit obj=None match=None R.events
+OK  case parse-float                      invalid_format obj=None match=None S.parse
+OK  case r7-touching-real-reservations    valid          obj=9 match=True 
+OK  case r7-same-tick-unblock-return      valid          obj=7 match=True 
+OK  case r7-zero-self-route               invalid_format obj=None match=None S.route_extra,S.self_transport
+OK  case r7-terminal-unblock              valid          obj=3 match=True 
+OK  case r7-batch-too-early               infeasible     obj=None match=None C9.batch_sync
+OK  case r7-virtual-in-two-batches        invalid_format obj=None match=None S.virtual_membership
+OK  case r7-borrowed-route                invalid_format obj=None match=None S.owner,S.owner,S.owner
+OK  case r7-missing-route                 invalid_format obj=None match=None S.route_missing
+OK  case r7-ambiguous-lot-id              invalid_format obj=None match=None S.dup_id
+OK  case r7-wrong-claim                   valid          obj=24 match=False 
+OK  case r7-initial-overflow              registration ['I.initial_buffer']
+OK  case r8-unblock-between-batches       valid          obj=23 match=True 
+OK  case r8-terminal-unblock-batch        valid          obj=23 match=True 
+OK  case r8-batch-no-inbound              infeasible     obj=None match=None C5.batch_release
+OK  case r8-triple-holder                 infeasible     obj=None match=None C3.robot_overlap,C3.robot_overlap,C4.zero_buffer,C4.zero_buffer
+OK  case r8-same-machine-unblock-shuffled valid          obj=7 match=True 
+OK  case r8-wrong-digest-and-overlaps     invalid_format obj=None match=None S.ref
+OK  case r8-triple-holder-permuted        infeasible     obj=None match=None C3.robot_overlap,C3.robot_overlap,C4.zero_buffer,C4.zero_buffer
+OK  case same-job-twice-in-batch          invalid_format obj=None match=None S.batch_membership
+OK  chain intake: [(1, 'a.json', 'accepted', None), (2, 'b.json', 'duplicate', 1), (3, 'c.json', 'accepted', None), (4, 'd.json', 'rate_limited', None), (5, 'z.json', 'accepted', None)]
+OK  chain selection: outcome=selected selected_seq=3 (seq 3 and 5 tie at 24 -> smaller seq)
+OK  chain receipt 1 (accepted)
+OK  chain receipt 2 (duplicate)
+OK  chain receipt 3 (accepted)
+OK  chain receipt 4 (rate_limited)
+OK  chain receipt 5 (accepted)
+OK  chain verdict 1 (infeasible)
+OK  chain verdict 3 (valid)
+OK  chain verdict 5 (valid)
+OK  chain attempt-close
+OK  chain selection
+OK  chain selection re-derives from receipts + verdicts
+OK  chain verdict signatures verify (signed bytes include alg/key_id/signer)
+OK  unbound selected_seq passes the schema but is caught by the selection check: ['S.selection_mismatch: expected outcome=selected selected_seq=3']
+OK  protocol vector delayed-freeze-complete-before-D   [(1, 'z.json', 'accepted', None)] within=True problems=[]
+OK  protocol vector delayed-freeze-complete-after-D    [(1, 'z.json', 'accepted', None)] within=True problems=[]
+OK  protocol vector delayed-freeze-out-of-tolerance    [(1, 'z.json', 'accepted', None)] within=False problems=[]
+OK  out-of-tolerance attempt selects nothing: infra_failure
+OK  protocol vector duplicate-at-quota                 [(1, 'a.json', 'accepted', None), (2, 'b.json', 'duplicate', 1)] within=True problems=[]
+OK  protocol vector rate-limited-then-resubmitted      [(1, 'x.json', 'accepted', None), (2, 'a.json', 'rate_limited', None), (3, 'a2.json', 'accepted', None)] within=True problems=[]
+OK  protocol vector last-slot-snapshot-order           [(1, 'x.json', 'accepted', None), (2, 'a.json', 'accepted', None), (3, 'b.json', 'over_quota', None)] within=True problems=[]
+OK  protocol vector last-slot-snapshot-order-reversed-input [(1, 'x.json', 'accepted', None), (2, 'a.json', 'accepted', None), (3, 'b.json', 'over_quota', None)] within=True problems=[]
+OK  protocol vector live-capture-at-close              [] within=True problems=['R.capture_after_close']
+OK  protocol vector max-rejections                     [(1, 'u1.json', 'unreadable', None)] within=True problems=[]
+OK  max-rejections counters: total=3 recorded=1
+OK  runtime runspec@4
+OK  budget 60 vs 600 -> distinct run ids r-4326fd150f782be0edbcdfcf4eebca0a / r-51152b166e910e4d12effdd9c444febe
+OK  R8 tiny-protocol-budget rejected at expansion (never reported as R.bytes against the algorithm): [('P.protocol_bytes', 'sha256:26feea8290a867f5b5c6470fd1f1b3c9ddfd9d3fbaf1080d0614a26724e1ff37')]
+OK  admission: new=3; retry key with same spec reuses 3; same key + different spec -> ['P.idempotency_conflict']; short-id clash -> ['P.run_id_collision']
+OK  canonicalization vectors (17): [True, True, True, True]
+
+RESULT: ALL OK
+[]
+negative_tests.py: 0
+REJECTED  schedule: stale 'provenance' field
+REJECTED  schedule: route transport without op
+REJECTED  schedule: negative tick
+REJECTED  schedule: unknown purpose
+REJECTED  schedule: duplicate batch member
+REJECTED  schedule: id with trailing newline
+REJECTED  rules: legacy enum name
+REJECTED  rules: co_loading
+REJECTED  rules: unknown unload
+REJECTED  rules: terminal unblock switched off
+REJECTED  instance: v1 'balance' field
+REJECTED  instance: buffer without capacity_lots
+REJECTED  verdict: infeasible relabelled valid
+REJECTED  verdict: valid without candidate
+REJECTED  verdict: no_submission carrying a candidate
+REJECTED  verdict: invalid_format with a physical code
+REJECTED  verdict: untyped string refs
+REJECTED  verdict: run_id with trailing newline
+REJECTED  selection: selected without seq
+REJECTED  selection: no_submission with candidates
+REJECTED  selection: infra_failure with a selected seq
+REJECTED  selection: missing close digest
+REJECTED  receipt: accepted without digest
+REJECTED  receipt: unreadable with a digest
+REJECTED  receipt: duplicate without duplicate_of_seq
+REJECTED  receipt: v2 'eligible' field
+REJECTED  receipt: file name outside the candidates pattern
+REJECTED  attempt-close: unknown kind
+REJECTED  attempt-close: tolerance above 10 s
+REJECTED  runspec: empty counted_phases
+REJECTED  runspec: counted_phases without solve
+REJECTED  runspec: entry as a shell string
+REJECTED  runspec: resource path with '..'
+REJECTED  runspec: absolute resource path
+REJECTED  runspec: missing total_wall_seconds
+REJECTED  runspec: missing close_tolerance_ms
+REJECTED  runspec: lone surrogate in params
+REJECTED  R7 valid-without-candidate
+REJECTED  R8 valid-without-submission
+REJECTED  R8 newline-id
+REJECTED  R7 empty-counted-phases (converted to runspec@4)
+REJECTED  R8 empty-counted-phases (converted to runspec@4)
+REJECTED  strict parser: R7 lone-surrogate.json (lone surrogate in string)
+FLAGGED   receipt semantics: R7/R8 live capture at the deadline -> ['R.capture_after_close']
+FLAGGED   receipt semantics: snapshot receipt not at the confirmed freeze -> ['R.snapshot_time']
+FLAGGED   receipt semantics: accepted receipt with a partial read -> ['R.partial_bytes']
+
+RESULT: ALL OK
+[]

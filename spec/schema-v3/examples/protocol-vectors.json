@@ -1,0 +1,817 @@
+[
+ {
+  "name": "delayed-freeze-complete-before-D",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003008,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "s1",
+    "basis": "snapshot",
+    "file": "z.json",
+    "captured_at_ms": 1795600003008,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "z.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "file completed at D-2; boundary is the confirmed freeze (D+8) within the preregistered tolerance"
+ },
+ {
+  "name": "delayed-freeze-complete-after-D",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003008,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "s1",
+    "basis": "snapshot",
+    "file": "z.json",
+    "captured_at_ms": 1795600003008,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "z.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "file completed at D+4 (not observable): identical trusted events -> identical result, by the chosen rule"
+ },
+ {
+  "name": "delayed-freeze-out-of-tolerance",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003080,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "s1",
+    "basis": "snapshot",
+    "file": "z.json",
+    "captured_at_ms": 1795600003080,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "z.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": false,
+   "problems": []
+  },
+  "note": "freeze confirmed 80 ms after D > 50 ms tolerance -> the attempt is infra_failure, nothing is scored"
+ },
+ {
+  "name": "duplicate-at-quota",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 1,
+   "min_interval_ms": 100,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600000010,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   },
+   {
+    "capture_id": "b",
+    "basis": "live_capture",
+    "file": "b.json",
+    "captured_at_ms": 1795600000015,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   },
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600000010,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "a.json",
+     "accepted",
+     null
+    ],
+    [
+     2,
+     "b.json",
+     "duplicate",
+     1
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "R8: duplicate is checked before rate limit and quota; the restart replay of capture 'a' yields nothing"
+ },
+ {
+  "name": "rate-limited-then-resubmitted",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 2,
+   "min_interval_ms": 100,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "x",
+    "basis": "live_capture",
+    "file": "x.json",
+    "captured_at_ms": 1795600000000,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   },
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600000050,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   },
+   {
+    "capture_id": "a2",
+    "basis": "live_capture",
+    "file": "a2.json",
+    "captured_at_ms": 1795600000200,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "x.json",
+     "accepted",
+     null
+    ],
+    [
+     2,
+     "a.json",
+     "rate_limited",
+     null
+    ],
+    [
+     3,
+     "a2.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "dedup only against ACCEPTED content: a rate-limited payload may be accepted later"
+ },
+ {
+  "name": "last-slot-snapshot-order",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 2,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "x",
+    "basis": "live_capture",
+    "file": "x.json",
+    "captured_at_ms": 1795600000000,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   },
+   {
+    "capture_id": "sb",
+    "basis": "snapshot",
+    "file": "b.json",
+    "captured_at_ms": 1795600003006,
+    "complete": true,
+    "bytes": 983,
+    "bytes_read": 983,
+    "raw_sha256": "sha256:509db77530c9d41197cda85e3d93e207d38e14b98a5b8c286463a48c71566452"
+   },
+   {
+    "capture_id": "sa",
+    "basis": "snapshot",
+    "file": "a.json",
+    "captured_at_ms": 1795600003006,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "x.json",
+     "accepted",
+     null
+    ],
+    [
+     2,
+     "a.json",
+     "accepted",
+     null
+    ],
+    [
+     3,
+     "b.json",
+     "over_quota",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "snapshot files are ordered by file name, not by directory traversal"
+ },
+ {
+  "name": "last-slot-snapshot-order-reversed-input",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 2,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "sa",
+    "basis": "snapshot",
+    "file": "a.json",
+    "captured_at_ms": 1795600003006,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   },
+   {
+    "capture_id": "sb",
+    "basis": "snapshot",
+    "file": "b.json",
+    "captured_at_ms": 1795600003006,
+    "complete": true,
+    "bytes": 983,
+    "bytes_read": 983,
+    "raw_sha256": "sha256:509db77530c9d41197cda85e3d93e207d38e14b98a5b8c286463a48c71566452"
+   },
+   {
+    "capture_id": "x",
+    "basis": "live_capture",
+    "file": "x.json",
+    "captured_at_ms": 1795600000000,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:63c8a93982eb3651b983799d537b26b72b8ca64848d71688c85c3d94cfd3530f"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "x.json",
+     "accepted",
+     null
+    ],
+    [
+     2,
+     "a.json",
+     "accepted",
+     null
+    ],
+    [
+     3,
+     "b.json",
+     "over_quota",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": ""
+ },
+ {
+  "name": "live-capture-at-close",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "late",
+    "basis": "live_capture",
+    "file": "l.json",
+    "captured_at_ms": 1795600003000,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [],
+   "within_tolerance": true,
+   "problems": [
+    "R.capture_after_close"
+   ]
+  },
+  "note": "R7/R8 accepted-at-deadline: a live capture at or after the close request is a runner error, never a receipt"
+ },
+ {
+  "name": "max-rejections",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 1,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "u1",
+    "basis": "live_capture",
+    "file": "u1.json",
+    "captured_at_ms": 1795600000001,
+    "complete": false,
+    "bytes": null,
+    "bytes_read": 17,
+    "raw_sha256": null
+   },
+   {
+    "capture_id": "u2",
+    "basis": "live_capture",
+    "file": "u2.json",
+    "captured_at_ms": 1795600000002,
+    "complete": false,
+    "bytes": null,
+    "bytes_read": 17,
+    "raw_sha256": null
+   },
+   {
+    "capture_id": "u3",
+    "basis": "live_capture",
+    "file": "u3.json",
+    "captured_at_ms": 1795600000003,
+    "complete": false,
+    "bytes": null,
+    "bytes_read": 17,
+    "raw_sha256": null
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "u1.json",
+     "unreadable",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": ""
+ },
+ {
+  "name": "equal-time-replay-and-rejection-cap",
+  "protocol": {
+   "close_tolerance_ms": 50,
+   "max_candidate_bytes": 4194304,
+   "max_candidates": 1,
+   "max_rejections": 2,
+   "max_total_candidate_bytes": 67108864,
+   "min_interval_ms": 100,
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline"
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "c",
+    "basis": "live_capture",
+    "file": "c.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:ea78c003ee5891498f3c40d2dc20aab6016711b05bd70c1e636566cd96daf10a"
+   },
+   {
+    "capture_id": "b",
+    "basis": "live_capture",
+    "file": "b.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+   },
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+   },
+   {
+    "capture_id": "z",
+    "basis": "snapshot",
+    "file": "z.json",
+    "captured_at_ms": 1795600003006,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+   },
+   {
+    "capture_id": "b",
+    "basis": "live_capture",
+    "file": "b.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "a.json",
+     "accepted",
+     null
+    ],
+    [
+     2,
+     "b.json",
+     "duplicate",
+     1
+    ],
+    [
+     3,
+     "c.json",
+     "rate_limited",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": []
+  },
+  "note": "R9 proposed 10th: equal captured_at ordered by capture_id; snapshot duplicate exceeds max_rejections=2 and is only counted; replay of b ignored"
+ },
+ {
+  "name": "close-tolerance-conflict",
+  "protocol": {
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline",
+   "max_candidates": 64,
+   "min_interval_ms": 1000,
+   "max_candidate_bytes": 4194304,
+   "max_total_candidate_bytes": 67108864,
+   "max_rejections": 256,
+   "close_tolerance_ms": 50
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003080,
+   "tolerance_ms": 1000,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "s1",
+    "basis": "snapshot",
+    "file": "z.json",
+    "captured_at_ms": 1795600003080,
+    "complete": true,
+    "bytes": 984,
+    "bytes_read": 984,
+    "raw_sha256": "sha256:1c57867e1549b034c37aa9c0dca65bf94f991027d56776eee1caed570fb53525"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "z.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": false,
+   "problems": [
+    "R.close_tolerance_conflict"
+   ]
+  },
+  "note": "R9: a close record claiming 1000 ms cannot widen the preregistered 50 ms"
+ },
+ {
+  "name": "inverted-close",
+  "protocol": {
+   "close_tolerance_ms": 50,
+   "max_candidate_bytes": 4194304,
+   "max_candidates": 64,
+   "max_rejections": 256,
+   "max_total_candidate_bytes": 67108864,
+   "min_interval_ms": 1000,
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline"
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600002999,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [],
+  "expect": {
+   "receipts": [],
+   "within_tolerance": false,
+   "problems": [
+    "R.close_inverted"
+   ]
+  },
+  "note": "R9: confirmation before request"
+ },
+ {
+  "name": "premature-deadline-close",
+  "protocol": {
+   "close_tolerance_ms": 50,
+   "max_candidate_bytes": 4194304,
+   "max_candidates": 64,
+   "max_rejections": 256,
+   "max_total_candidate_bytes": 67108864,
+   "min_interval_ms": 1000,
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline"
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600002990,
+   "confirmed_ms": 1795600002995,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [],
+  "expect": {
+   "receipts": [],
+   "within_tolerance": false,
+   "problems": [
+    "R.close_premature"
+   ]
+  },
+  "note": "a deadline close requested before D cannot pose as an at-deadline snapshot"
+ },
+ {
+  "name": "capture-id-conflict",
+  "protocol": {
+   "close_tolerance_ms": 50,
+   "max_candidate_bytes": 4194304,
+   "max_candidates": 1,
+   "max_rejections": 2,
+   "max_total_candidate_bytes": 67108864,
+   "min_interval_ms": 100,
+   "mode": "anytime",
+   "selection": "best_valid_before_deadline"
+  },
+  "close": {
+   "kind": "deadline",
+   "deadline_ms": 1795600003000,
+   "requested_ms": 1795600003000,
+   "confirmed_ms": 1795600003006,
+   "tolerance_ms": 50,
+   "snapshot_id": "snap-demo-1"
+  },
+  "events": [
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+   },
+   {
+    "capture_id": "a",
+    "basis": "live_capture",
+    "file": "a.json",
+    "captured_at_ms": 1795600002000,
+    "complete": true,
+    "bytes": 1,
+    "bytes_read": 1,
+    "raw_sha256": "sha256:9abf9994927acc503ec87e4433239aee75bb937357616bf8cca0290a1f3aa60a"
+   }
+  ],
+  "expect": {
+   "receipts": [
+    [
+     1,
+     "a.json",
+     "accepted",
+     null
+    ]
+   ],
+   "within_tolerance": true,
+   "problems": [
+    "R.capture_id_conflict"
+   ]
+  },
+  "note": "R9: same capture_id with different content is an integrity error, not a new candidate and not a new seq"
+ }
+]

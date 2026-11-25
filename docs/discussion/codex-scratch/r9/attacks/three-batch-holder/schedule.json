@@ -1,0 +1,116 @@
+{
+  "batches": [
+    {
+      "end": 11,
+      "id": "B1",
+      "machine": "M2",
+      "ops": [
+        "J1.1"
+      ],
+      "start": 1,
+      "virtual": []
+    },
+    {
+      "end": 23,
+      "id": "B2",
+      "machine": "M2",
+      "ops": [
+        "J2.1"
+      ],
+      "start": 13,
+      "virtual": []
+    },
+    {
+      "id": "B3",
+      "machine": "M2",
+      "ops": [
+        "J3.1"
+      ],
+      "virtual": [],
+      "start": 24,
+      "end": 34
+    }
+  ],
+  "claimed_objective": 34,
+  "instance": "sha256:d36f713235d23538a701b454a8c1c99f72035b3d2023c6fc6a225dff8dbd9517",
+  "processes": [
+    {
+      "batch": "B1",
+      "end": 11,
+      "op": "J1.1",
+      "start": 1
+    },
+    {
+      "batch": "B2",
+      "end": 23,
+      "op": "J2.1",
+      "start": 13
+    },
+    {
+      "end": 18,
+      "op": "J1.2",
+      "start": 16
+    },
+    {
+      "op": "J3.1",
+      "batch": "B3",
+      "start": 24,
+      "end": 34
+    }
+  ],
+  "rules": "sha256:541238f615a7df66d27e81a7e115448d8f0f395eda2fa536a751ea442e5acd1b",
+  "schema": "fsp-bpm-lb-t/schedule@3",
+  "transports": [
+    {
+      "end": 1,
+      "from": "M0",
+      "id": "A",
+      "lot": "J1",
+      "op": "J1.1",
+      "purpose": "route",
+      "start": 0,
+      "to": "M2"
+    },
+    {
+      "after_op": "J1.1",
+      "end": 12,
+      "from": "M2",
+      "id": "U",
+      "lot": "J1",
+      "purpose": "unblock",
+      "start": 11,
+      "to": "M0"
+    },
+    {
+      "end": 13,
+      "from": "M0",
+      "id": "B",
+      "lot": "J2",
+      "op": "J2.1",
+      "purpose": "route",
+      "start": 12,
+      "to": "M2"
+    },
+    {
+      "end": 16,
+      "from": "M0",
+      "id": "C",
+      "lot": "J1",
+      "op": "J1.2",
+      "purpose": "route",
+      "start": 15,
+      "to": "M1"
+    },
+    {
+      "id": "TNew",
+      "purpose": "route",
+      "op": "J3.1",
+      "lot": "J3",
+      "from": "M0",
+      "to": "M2",
+      "start": 23,
+      "end": 24
+    }
+  ],
+  "virtual_units": []
+}

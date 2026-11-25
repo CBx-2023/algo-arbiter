@@ -1,0 +1,8 @@
+app.single events 83 raw/gzip 7749 1162 objective 732 issues []
+app.units events 83 raw/gzip 7749 1164 objective 760 issues []
+g11.none events 7 raw/gzip 1064 454 objective 24 issues []
+g11.single_transfer events 8 raw/gzip 1173 467 objective 25 issues []
+overlap events 6 raw/gzip 801 378 objective None issues [{'constraint': 'C4.zero_buffer', 'refs': ['J1.1', 'J2.1'], 'detail': 'M1: incoming trip starts at 2, previous outgoing trip ends at 7'}]
+blocked events 6 raw/gzip 801 379 objective None issues [{'constraint': 'C4.zero_buffer', 'refs': ['J1.1', 'J2.1'], 'detail': 'M1: incoming trip starts at 5, previous outgoing trip ends at 9'}]
+rebind g11.none -> single_transfer: [{'constraint': 'C5.batch_release', 'refs': ['B1', 'B2', 'V1'], 'detail': 'previous batch not cleared before incoming trip'}]
+app.units: 41/41 process ends match Table A.2

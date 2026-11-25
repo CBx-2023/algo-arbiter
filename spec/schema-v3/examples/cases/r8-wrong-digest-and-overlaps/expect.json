@@ -1,0 +1,1 @@
+{"note":"stage 4a stops before physics; digest mismatches are one S.ref with refs []","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"invalid_format","violations_exact":[{"code":"S.ref","refs":[]}]}

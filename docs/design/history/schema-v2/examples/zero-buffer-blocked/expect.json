@@ -1,0 +1,1 @@
+{"note":"processing intervals J1.1=[1,5) and J2.1=[6,8) do not overlap, but J2 heads to M1 at 5 while J1 only leaves at 9","objective":null,"schema":"lab/expect@1","status":"infeasible","violations_include":[{"code":"C4.zero_buffer","refs":[{"id":"T2","kind":"transport"},{"id":"T3","kind":"transport"}],"resource":"M1","window":[5,9]}]}

@@ -1,0 +1,82 @@
+make_schemas.py exit=0
+wrote 9 schemas
+[]
+build_examples.py exit=0
+OK  case appendix-a-units                 valid          obj=760 match=True 
+OK  case appendix-a-trip                  valid          obj=732 match=True 
+OK  case g11-none                         valid          obj=24 match=True 
+OK  case g11-trip                         valid          obj=25 match=True 
+OK  case g11-rebind                       infeasible     obj=None match=None C5.batch_release,V.unload_missing
+OK  case wrong-claim-v3                   valid          obj=24 match=False 
+OK  case zero-buffer-blocked              infeasible     obj=None match=None C4.zero_buffer
+OK  case circle-boundary                  valid          obj=12 match=True 
+OK  case unbalanceable                    infeasible     obj=None match=None B.balance
+OK  case unequal-p                        valid          obj=17 match=True 
+OK  case terminal-unblock-needed          valid          obj=7 match=True 
+OK  case no-transport-needed              valid          obj=6 match=True 
+OK  case too-many-events                  resource_limit obj=None match=None R.events
+OK  case parse-float                      invalid_format obj=None match=None S.parse
+OK  case r7-touching-real-reservations    valid          obj=9 match=True 
+OK  case r7-same-tick-unblock-return      valid          obj=7 match=True 
+OK  case r7-zero-self-route               invalid_format obj=None match=None S.route_extra,S.self_transport
+OK  case r7-terminal-unblock              valid          obj=3 match=True 
+OK  case r7-batch-too-early               infeasible     obj=None match=None C9.batch_sync
+OK  case r7-virtual-in-two-batches        invalid_format obj=None match=None S.virtual_membership
+OK  case r7-borrowed-route                invalid_format obj=None match=None S.owner,S.owner,S.owner
+OK  case r7-missing-route                 invalid_format obj=None match=None S.route_missing
+OK  case r7-ambiguous-lot-id              invalid_format obj=None match=None S.dup_id
+OK  case r7-wrong-claim                   valid          obj=24 match=False 
+OK  case r7-initial-overflow              registration ['I.initial_buffer']
+OK  runtime verdict-infeasible.json
+OK  runtime verdict-valid.json
+OK  runtime selection.json
+OK  runtime receipt-accepted.json
+OK  runtime receipt-deadline-snapshot.json
+OK  runtime receipt-unreadable.json
+OK  runtime runspec.json
+OK  receipt semantics receipt-accepted.json 
+OK  receipt semantics receipt-deadline-snapshot.json 
+OK  receipt semantics receipt-unreadable.json 
+OK  verdict signature verifies; covers receipt.signer/key_id
+OK  canonicalization vectors (17): [True, True, True, True]
+OK  run identity: budget 60 vs 600 -> r-dac92f1725203e653e6572ce5645bd3a / r-29257bb1f9abc789f5867b19f042097b; idempotency key not part of identity
+
+RESULT: ALL OK
+[]
+negative_tests.py exit=0
+REJECTED  schedule: stale 'provenance' field
+REJECTED  schedule: route transport without op
+REJECTED  schedule: negative tick
+REJECTED  schedule: unknown purpose
+REJECTED  schedule: duplicate batch member
+REJECTED  schedule: id with trailing newline
+REJECTED  rules: legacy enum name
+REJECTED  rules: co_loading
+REJECTED  rules: unknown unload
+REJECTED  rules: terminal unblock switched off
+REJECTED  instance: v1 'balance' field
+REJECTED  instance: buffer without capacity_lots
+REJECTED  verdict: infeasible relabelled valid
+REJECTED  verdict: valid without candidate (R7 valid-without-candidate)
+REJECTED  verdict: no_submission carrying a candidate
+REJECTED  verdict: invalid_format with a physical code
+REJECTED  verdict: untyped string refs
+REJECTED  verdict: run_id with trailing newline (R7 terminal-newline-id)
+REJECTED  selection: selected without seq
+REJECTED  selection: no_submission with candidates
+REJECTED  receipt: accepted but not eligible
+REJECTED  receipt: unreadable with a digest
+REJECTED  receipt: duplicate without duplicate_of_seq
+REJECTED  runspec: empty counted_phases (R7 empty-counted-phases)
+REJECTED  runspec: counted_phases without solve
+REJECTED  runspec: entry as a shell string
+REJECTED  runspec: resource path with '..'
+REJECTED  runspec: absolute resource path
+REJECTED  runspec: missing total_wall_seconds
+REJECTED  runspec: lone surrogate in params (R7 lone-surrogate)
+REJECTED  strict parser: R7 lone-surrogate.json (lone surrogate in string)
+FLAGGED   receipt semantics: R7 accepted-at-deadline -> ['R.receipt_late_live_capture']
+DISTINCT  run ids for R7 budget60/budget600: r-dac92f1725203e653e6572ce5645bd3a r-29257bb1f9abc789f5867b19f042097b
+
+RESULT: ALL OK
+[]

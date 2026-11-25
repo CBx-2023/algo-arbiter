@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:fsp-bpm-lb-t:rules:2",
+  "title": "FSP-BPM&LB&T rules v2 (profile ding-m0)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "profile",
+    "transport_time",
+    "co_loading",
+    "empty_travel",
+    "buffer",
+    "discrete",
+    "batch",
+    "process",
+    "completion",
+    "objective"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fsp-bpm-lb-t/rules@2"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "profile": {
+      "const": "ding-m0"
+    },
+    "transport_time": {
+      "enum": [
+        "per_trip",
+        "per_unit_at_batch"
+      ]
+    },
+    "co_loading": {
+      "const": false
+    },
+    "empty_travel": {
+      "const": "ignored"
+    },
+    "buffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occupancy_unit",
+        "in_transit_occupies",
+        "initial"
+      ],
+      "properties": {
+        "occupancy_unit": {
+          "const": "lot"
+        },
+        "in_transit_occupies": {
+          "const": false
+        },
+        "initial": {
+          "const": "all_real_lots_at_buffer_t0"
+        }
+      }
+    },
+    "discrete": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reservation"
+      ],
+      "properties": {
+        "reservation": {
+          "const": "inbound_start_to_outbound_end"
+        }
+      }
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration",
+        "release",
+        "capacity_applies_to",
+        "balance_predicate",
+        "virtual"
+      ],
+      "properties": {
+        "duration": {
+          "const": "max_member_p"
+        },
+        "release": {
+          "const": "after_all_members_leave"
+        },
+        "capacity_applies_to": {
+          "const": "loaded_qty"
+        },
+        "balance_predicate": {
+          "const": "ding2024_layout"
+        },
+        "virtual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "qty",
+            "supply_location",
+            "occupies_buffer",
+            "reuse",
+            "unload"
+          ],
+          "properties": {
+            "qty": {
+              "const": 1
+            },
+            "supply_location": {
+              "const": "buffer"
+            },
+            "occupies_buffer": {
+              "const": false
+            },
+            "reuse": {
+              "const": false
+            },
+            "unload": {
+              "enum": [
+                "none",
+                "trip_to_supply"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "process": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "duration"
+      ],
+      "properties": {
+        "start": {
+          "const": "at_or_after_arrival"
+        },
+        "duration": {
+          "const": "exact_p"
+        }
+      }
+    },
+    "completion": {
+      "const": "last_route_op_end"
+    },
+    "objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "scope",
+        "unit",
+        "direction"
+      ],
+      "properties": {
+        "name": {
+          "const": "makespan"
+        },
+        "scope": {
+          "const": "real_jobs"
+        },
+        "unit": {
+          "const": "tick"
+        },
+        "direction": {
+          "const": "min"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    }
+  }
+}

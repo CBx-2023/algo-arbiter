@@ -1,0 +1,190 @@
+{
+  "appendix-a-trip": {
+    "computed": {
+      "status": "valid",
+      "objective": 732,
+      "violations": []
+    },
+    "expected": {
+      "note": "Ding 2024 Appendix A under transport_time=per_trip; j=1..12 equal Table A.2, later ones shift by -2.8 min",
+      "objective": 732,
+      "schema": "lab/expect@1",
+      "status": "valid",
+      "violations_include": []
+    },
+    "matches": true
+  },
+  "appendix-a-units": {
+    "computed": {
+      "status": "valid",
+      "objective": 760,
+      "violations": []
+    },
+    "expected": {
+      "note": "Ding 2024 Appendix A under transport_time=per_unit_at_batch; all 41 completion times equal Table A.2",
+      "objective": 760,
+      "schema": "lab/expect@1",
+      "status": "valid",
+      "violations_include": []
+    },
+    "matches": true
+  },
+  "g11-none": {
+    "computed": {
+      "status": "valid",
+      "objective": 24,
+      "violations": []
+    },
+    "expected": {
+      "note": "",
+      "objective": 24,
+      "schema": "lab/expect@1",
+      "status": "valid",
+      "violations_include": []
+    },
+    "matches": true
+  },
+  "g11-rebind": {
+    "computed": {
+      "status": "infeasible",
+      "objective": null,
+      "violations": [
+        {
+          "code": "V.unload_missing",
+          "refs": [
+            {
+              "kind": "virtual",
+              "id": "V1"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ]
+        },
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B2"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            13,
+            null
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "note": "B1 is never released because V1 never leaves M2; T4 (J2 inbound) starts at 13",
+      "objective": null,
+      "schema": "lab/expect@1",
+      "status": "infeasible",
+      "violations_include": [
+        {
+          "code": "V.unload_missing",
+          "refs": [
+            {
+              "id": "V1",
+              "kind": "virtual"
+            },
+            {
+              "id": "B1",
+              "kind": "batch"
+            }
+          ]
+        },
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "id": "B1",
+              "kind": "batch"
+            },
+            {
+              "id": "T4",
+              "kind": "transport"
+            }
+          ],
+          "resource": "M2"
+        }
+      ]
+    },
+    "matches": false
+  },
+  "g11-trip": {
+    "computed": {
+      "status": "valid",
+      "objective": 25,
+      "violations": []
+    },
+    "expected": {
+      "note": "",
+      "objective": 25,
+      "schema": "lab/expect@1",
+      "status": "valid",
+      "violations_include": []
+    },
+    "matches": true
+  },
+  "zero-buffer-blocked": {
+    "computed": {
+      "status": "infeasible",
+      "objective": null,
+      "violations": [
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            5,
+            9
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "note": "processing intervals J1.1=[1,5) and J2.1=[6,8) do not overlap, but J2 heads to M1 at 5 while J1 only leaves at 9",
+      "objective": null,
+      "schema": "lab/expect@1",
+      "status": "infeasible",
+      "violations_include": [
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T2",
+              "kind": "transport"
+            },
+            {
+              "id": "T3",
+              "kind": "transport"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            5,
+            9
+          ]
+        }
+      ]
+    },
+    "matches": true
+  }
+}

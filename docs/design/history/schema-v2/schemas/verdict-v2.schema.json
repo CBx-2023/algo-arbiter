@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:verdict:2",
+  "title": "Referee verdict v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "candidate_seq",
+    "manifest",
+    "instance",
+    "rules",
+    "checker",
+    "schedule_raw",
+    "schedule_canonical",
+    "status",
+    "objective",
+    "claimed_objective",
+    "objective_matches_claim",
+    "violations",
+    "receipt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/verdict@2"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "candidate_seq": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "manifest": {
+      "$ref": "#/$defs/digest"
+    },
+    "instance": {
+      "$ref": "#/$defs/digest"
+    },
+    "rules": {
+      "$ref": "#/$defs/digest"
+    },
+    "checker": {
+      "$ref": "#/$defs/digest"
+    },
+    "schedule_raw": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schedule_canonical": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "valid",
+        "infeasible",
+        "invalid_format",
+        "unsupported",
+        "resource_limit",
+        "no_submission"
+      ]
+    },
+    "objective": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "claimed_objective": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "objective_matches_claim": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/violation"
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "key_id",
+        "signer",
+        "covers",
+        "sig"
+      ],
+      "properties": {
+        "alg": {
+          "const": "HMAC-SHA256"
+        },
+        "key_id": {
+          "$ref": "#/$defs/id"
+        },
+        "signer": {
+          "$ref": "#/$defs/id"
+        },
+        "covers": {
+          "const": "jcs(verdict minus receipt)"
+        },
+        "sig": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "valid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "objective": {
+            "type": "integer"
+          },
+          "violations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "not": {
+              "const": "valid"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "objective": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "job",
+            "op",
+            "transport",
+            "process",
+            "batch",
+            "virtual",
+            "machine"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "refs",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^(S|I|U|R|C[0-9]+|B|V)\\.[a-z0-9_]+$"
+        },
+        "resource": {
+          "$ref": "#/$defs/id"
+        },
+        "window": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/tick"
+            },
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    }
+  }
+}

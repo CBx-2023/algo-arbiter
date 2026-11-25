@@ -1,0 +1,1 @@
+{"note":"","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"C9.batch_sync","refs":[{"id":"B1","kind":"batch"},{"id":"T2","kind":"transport"}]}]}

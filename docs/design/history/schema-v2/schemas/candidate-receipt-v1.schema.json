@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:candidate-receipt:1",
+  "title": "Candidate receipt v1 (issued by trusted runner)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "seq",
+    "received_at_ms",
+    "deadline_ms",
+    "raw_sha256",
+    "bytes",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/candidate-receipt@1"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "received_at_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deadline_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raw_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "accepted",
+        "late",
+        "oversize",
+        "rate_limited",
+        "unreadable",
+        "over_quota"
+      ]
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

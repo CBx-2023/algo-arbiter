@@ -1,0 +1,1 @@
+{"attempt":1,"confirmed_ms":1795600003006,"deadline_ms":1795600003000,"kind":"deadline","rejections_recorded":2,"rejections_total":2,"requested_ms":1795600003000,"run_id":"r-demo-chain","schema":"lab/attempt-close@1","snapshot_id":"snap-demo-1","tolerance_ms":50,"within_tolerance":true}

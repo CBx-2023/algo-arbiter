@@ -1,0 +1,44 @@
+{
+  "attempt": 1,
+  "candidate_seq": 1,
+  "checker": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "claimed_objective": 9,
+  "instance": "sha256:84c0dd6d1e05afa3449bb3e4d447d49eb7e0cb28eaf6da8408103f68b7155c6e",
+  "manifest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "objective": null,
+  "objective_matches_claim": null,
+  "receipt": {
+    "alg": "HMAC-SHA256",
+    "covers": "jcs(verdict minus receipt)",
+    "key_id": "demo-key-not-secret",
+    "sig": "183b8b62a5337ca97368462cdcd9c6e1c076411fc3b9afe8a1937077ef549cb6",
+    "signer": "referee-demo"
+  },
+  "rules": "sha256:8a02c3220cd70f0be2450a623412f188219887ca3d2143d92ecfc4daaa3ba899",
+  "run_id": "demo\n",
+  "schedule_canonical": "sha256:8dbca65f7f4ad4d5a97b718d12df52f217d20b44227e3745122698c137ffda88",
+  "schedule_raw": "sha256:8dbca65f7f4ad4d5a97b718d12df52f217d20b44227e3745122698c137ffda88",
+  "schema": "lab/verdict@2",
+  "status": "infeasible",
+  "violations": [
+    {
+      "code": "C4.zero_buffer",
+      "message": "J2 \u4e8e 0.5 min \u5f00\u59cb\u9a76\u5411 M1\uff0c\u4f46 J1 \u5230 0.9 min \u624d\u88ab\u8fd0\u79bb M1\uff08\u5f0f 4 \u96f6\u7f13\u51b2\uff09",
+      "refs": [
+        {
+          "id": "T2",
+          "kind": "transport"
+        },
+        {
+          "id": "T3",
+          "kind": "transport"
+        }
+      ],
+      "resource": "M1",
+      "window": [
+        5,
+        9
+      ]
+    }
+  ]
+}

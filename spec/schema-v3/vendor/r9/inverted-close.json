@@ -1,0 +1,21 @@
+{
+  "events": [],
+  "protocol": {
+    "close_tolerance_ms": 50,
+    "max_candidate_bytes": 4194304,
+    "max_candidates": 64,
+    "max_rejections": 256,
+    "max_total_candidate_bytes": 67108864,
+    "min_interval_ms": 1000,
+    "mode": "anytime",
+    "selection": "best_valid_before_deadline"
+  },
+  "close": {
+    "kind": "deadline",
+    "deadline_ms": 1795600003000,
+    "requested_ms": 1795600003000,
+    "confirmed_ms": 1795600002999,
+    "tolerance_ms": 50,
+    "snapshot_id": "snap-demo-1"
+  }
+}

@@ -1,0 +1,1 @@
+{"note":"circle, c=4: r=3=c-1 is not balanced, r+1=4 is; exactly one virtual unit required","objective":12,"objective_matches_claim":true,"schema":"lab/expect@2","stage":"judge","status":"valid","violations_exact":[]}

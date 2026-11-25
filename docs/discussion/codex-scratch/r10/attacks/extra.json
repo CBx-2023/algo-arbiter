@@ -1,0 +1,12 @@
+{
+  "chain": "examples/runtime/chain",
+  "expected": "S.binding, no result",
+  "verdict_by_seq": {
+    "1": "verdict-1.json",
+    "5": "verdict-5.json",
+    "3": "verdict-3.json",
+    "2": "verdict-1.json"
+  },
+  "manifest": "sha256:eb31125a18cd70a596809637bdb30a174137ebfeeeb83acaa9d28c28ee8c218e",
+  "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983"
+}

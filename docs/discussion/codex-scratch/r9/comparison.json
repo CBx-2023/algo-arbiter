@@ -1,0 +1,1309 @@
+{
+  "appendix-a-trip": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 732,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 732,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "appendix-a-units": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 760,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 760,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "circle-boundary": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 12,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 12,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "g11-none": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 24,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 24,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "g11-rebind": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "V.unload_missing",
+          "refs": [
+            {
+              "kind": "virtual",
+              "id": "V1"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ]
+        },
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B1"
+            },
+            {
+              "kind": "batch",
+              "id": "B2"
+            },
+            {
+              "kind": "transport",
+              "id": "T4"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            13,
+            null
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "id": "B1",
+              "kind": "batch"
+            },
+            {
+              "id": "B2",
+              "kind": "batch"
+            },
+            {
+              "id": "T4",
+              "kind": "transport"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            13,
+            null
+          ]
+        },
+        {
+          "code": "V.unload_missing",
+          "refs": [
+            {
+              "id": "V1",
+              "kind": "virtual"
+            },
+            {
+              "id": "B1",
+              "kind": "batch"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "g11-trip": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 25,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 25,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "no-transport-needed": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 6,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 6,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "parse-float": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.parse",
+          "refs": []
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.parse",
+          "refs": []
+        }
+      ]
+    }
+  },
+  "r7-ambiguous-lot-id": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.dup_id",
+          "refs": [
+            {
+              "kind": "job",
+              "id": "J1"
+            },
+            {
+              "kind": "virtual",
+              "id": "J1"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.dup_id",
+          "refs": [
+            {
+              "id": "J1",
+              "kind": "job"
+            },
+            {
+              "id": "J1",
+              "kind": "virtual"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r7-batch-too-early": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C9.batch_sync",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B1"
+            },
+            {
+              "kind": "transport",
+              "id": "T2"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C9.batch_sync",
+          "refs": [
+            {
+              "id": "B1",
+              "kind": "batch"
+            },
+            {
+              "id": "T2",
+              "kind": "transport"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r7-borrowed-route": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T1"
+            },
+            {
+              "kind": "op",
+              "id": "J1.1"
+            }
+          ]
+        },
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T3"
+            },
+            {
+              "kind": "op",
+              "id": "J1.2"
+            }
+          ]
+        },
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T4"
+            },
+            {
+              "kind": "op",
+              "id": "J2.1"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "id": "T1",
+              "kind": "transport"
+            },
+            {
+              "id": "J1.1",
+              "kind": "op"
+            }
+          ]
+        },
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "id": "T3",
+              "kind": "transport"
+            },
+            {
+              "id": "J1.2",
+              "kind": "op"
+            }
+          ]
+        },
+        {
+          "code": "S.owner",
+          "refs": [
+            {
+              "id": "T4",
+              "kind": "transport"
+            },
+            {
+              "id": "J2.1",
+              "kind": "op"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r7-initial-overflow": {
+    "match": true,
+    "computed": {
+      "stage": "registration",
+      "registration_errors": [
+        "I.initial_buffer"
+      ]
+    },
+    "expected": {
+      "registration_errors": [
+        "I.initial_buffer"
+      ],
+      "stage": "registration"
+    }
+  },
+  "r7-missing-route": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.route_missing",
+          "refs": [
+            {
+              "kind": "op",
+              "id": "J2.1"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.route_missing",
+          "refs": [
+            {
+              "id": "J2.1",
+              "kind": "op"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r7-same-tick-unblock-return": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 7,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 7,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r7-terminal-unblock": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 3,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 3,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r7-touching-real-reservations": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 9,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 9,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r7-virtual-in-two-batches": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.virtual_membership",
+          "refs": [
+            {
+              "kind": "virtual",
+              "id": "V1"
+            },
+            {
+              "kind": "batch",
+              "id": "B2"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.virtual_membership",
+          "refs": [
+            {
+              "id": "V1",
+              "kind": "virtual"
+            },
+            {
+              "id": "B2",
+              "kind": "batch"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r7-wrong-claim": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 24,
+      "objective_matches_claim": false,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 24,
+      "objective_matches_claim": false,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r7-zero-self-route": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.self_transport",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "C"
+            }
+          ]
+        },
+        {
+          "code": "S.route_extra",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "C"
+            },
+            {
+              "kind": "op",
+              "id": "O2"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.route_extra",
+          "refs": [
+            {
+              "id": "C",
+              "kind": "transport"
+            },
+            {
+              "id": "O2",
+              "kind": "op"
+            }
+          ]
+        },
+        {
+          "code": "S.self_transport",
+          "refs": [
+            {
+              "id": "C",
+              "kind": "transport"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "r8-batch-no-inbound": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B1"
+            },
+            {
+              "kind": "batch",
+              "id": "B2"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            3,
+            null
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C5.batch_release",
+          "refs": [
+            {
+              "id": "B1",
+              "kind": "batch"
+            },
+            {
+              "id": "B2",
+              "kind": "batch"
+            }
+          ],
+          "resource": "M2",
+          "window": [
+            3,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "r8-same-machine-unblock-shuffled": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 7,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 7,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r8-terminal-unblock-batch": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 23,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 23,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r8-triple-holder": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T1"
+            },
+            {
+              "kind": "transport",
+              "id": "T2"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T1"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "op",
+              "id": "O1"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T3"
+            },
+            {
+              "kind": "op",
+              "id": "O1"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "id": "T1",
+              "kind": "transport"
+            },
+            {
+              "id": "T2",
+              "kind": "transport"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "id": "T1",
+              "kind": "transport"
+            },
+            {
+              "id": "T3",
+              "kind": "transport"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T2",
+              "kind": "transport"
+            },
+            {
+              "id": "O1",
+              "kind": "op"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T3",
+              "kind": "transport"
+            },
+            {
+              "id": "O1",
+              "kind": "op"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "r8-triple-holder-permuted": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T1"
+            },
+            {
+              "kind": "transport",
+              "id": "T2"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T1"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "op",
+              "id": "O1"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T3"
+            },
+            {
+              "kind": "op",
+              "id": "O1"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "id": "T1",
+              "kind": "transport"
+            },
+            {
+              "id": "T2",
+              "kind": "transport"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C3.robot_overlap",
+          "refs": [
+            {
+              "id": "T1",
+              "kind": "transport"
+            },
+            {
+              "id": "T3",
+              "kind": "transport"
+            }
+          ],
+          "resource": "R1",
+          "window": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T2",
+              "kind": "transport"
+            },
+            {
+              "id": "O1",
+              "kind": "op"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        },
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T3",
+              "kind": "transport"
+            },
+            {
+              "id": "O1",
+              "kind": "op"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            0,
+            null
+          ]
+        }
+      ]
+    }
+  },
+  "r8-unblock-between-batches": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 23,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 23,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "r8-wrong-digest-and-overlaps": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.ref",
+          "refs": []
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.ref",
+          "refs": []
+        }
+      ]
+    }
+  },
+  "same-job-twice-in-batch": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "invalid_format",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "S.batch_membership",
+          "refs": [
+            {
+              "kind": "op",
+              "id": "J1.2"
+            },
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "invalid_format",
+      "violations_exact": [
+        {
+          "code": "S.batch_membership",
+          "refs": [
+            {
+              "id": "J1.2",
+              "kind": "op"
+            },
+            {
+              "id": "B1",
+              "kind": "batch"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "terminal-unblock-needed": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 7,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 7,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "too-many-events": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "resource_limit",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "R.events",
+          "refs": []
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "resource_limit",
+      "violations_exact": [
+        {
+          "code": "R.events",
+          "refs": []
+        }
+      ]
+    }
+  },
+  "unbalanceable": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "B.balance",
+          "refs": [
+            {
+              "kind": "batch",
+              "id": "B1"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "B.balance",
+          "refs": [
+            {
+              "id": "B1",
+              "kind": "batch"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unequal-p": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 17,
+      "objective_matches_claim": true,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 17,
+      "objective_matches_claim": true,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "wrong-claim-v3": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "valid",
+      "objective": 24,
+      "objective_matches_claim": false,
+      "violations_exact": []
+    },
+    "expected": {
+      "objective": 24,
+      "objective_matches_claim": false,
+      "stage": "judge",
+      "status": "valid",
+      "violations_exact": []
+    }
+  },
+  "zero-buffer-blocked": {
+    "match": true,
+    "computed": {
+      "stage": "judge",
+      "status": "infeasible",
+      "objective": null,
+      "objective_matches_claim": null,
+      "violations_exact": [
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "kind": "transport",
+              "id": "T2"
+            },
+            {
+              "kind": "transport",
+              "id": "T3"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            5,
+            9
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "objective": null,
+      "objective_matches_claim": null,
+      "stage": "judge",
+      "status": "infeasible",
+      "violations_exact": [
+        {
+          "code": "C4.zero_buffer",
+          "refs": [
+            {
+              "id": "T2",
+              "kind": "transport"
+            },
+            {
+              "id": "T3",
+              "kind": "transport"
+            }
+          ],
+          "resource": "M1",
+          "window": [
+            5,
+            9
+          ]
+        }
+      ]
+    }
+  }
+}

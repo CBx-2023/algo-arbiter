@@ -1,0 +1,1 @@
+{"note":"instance bound: transports <= 2L+2B = 6","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"resource_limit","violations_exact":[{"code":"R.events","refs":[]}]}

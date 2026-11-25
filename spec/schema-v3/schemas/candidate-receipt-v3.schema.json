@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:candidate-receipt:3",
+  "title": "Candidate receipt v3 (issued by the trusted runner's intake state machine)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "attempt",
+    "capture_id",
+    "seq",
+    "basis",
+    "file",
+    "captured_at_ms",
+    "status",
+    "raw_sha256",
+    "bytes",
+    "bytes_read",
+    "duplicate_of_seq"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/candidate-receipt@3"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "capture_id": {
+      "$ref": "#/$defs/id"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "basis": {
+      "enum": [
+        "live_capture",
+        "snapshot"
+      ]
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}[.]json(?![\\s\\S])"
+    },
+    "captured_at_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "accepted",
+        "duplicate",
+        "oversize",
+        "rate_limited",
+        "over_quota",
+        "unreadable"
+      ]
+    },
+    "raw_sha256": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bytes": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bytes_read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duplicate_of_seq": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "accepted"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "$ref": "#/$defs/digest"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duplicate_of_seq": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "duplicate"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "$ref": "#/$defs/digest"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duplicate_of_seq": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rate_limited"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "$ref": "#/$defs/digest"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duplicate_of_seq": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "over_quota"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "$ref": "#/$defs/digest"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duplicate_of_seq": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "oversize"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "type": "null"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duplicate_of_seq": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "unreadable"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "raw_sha256": {
+            "type": "null"
+          },
+          "bytes": {
+            "type": "null"
+          },
+          "duplicate_of_seq": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    }
+  }
+}

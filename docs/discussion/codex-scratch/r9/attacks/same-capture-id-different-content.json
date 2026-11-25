@@ -1,0 +1,42 @@
+{
+  "events": [
+    {
+      "capture_id": "a",
+      "basis": "live_capture",
+      "file": "a.json",
+      "captured_at_ms": 1795600002000,
+      "complete": true,
+      "bytes": 1,
+      "bytes_read": 1,
+      "raw_sha256": "sha256:de5f2cbf4c10a0d146f2a671aac363e8640fefc469ad42ac25364f19e4bc194f"
+    },
+    {
+      "capture_id": "a",
+      "basis": "live_capture",
+      "file": "a.json",
+      "captured_at_ms": 1795600002000,
+      "complete": true,
+      "bytes": 1,
+      "bytes_read": 1,
+      "raw_sha256": "sha256:9abf9994927acc503ec87e4433239aee75bb937357616bf8cca0290a1f3aa60a"
+    }
+  ],
+  "protocol": {
+    "close_tolerance_ms": 50,
+    "max_candidate_bytes": 4194304,
+    "max_candidates": 1,
+    "max_rejections": 2,
+    "max_total_candidate_bytes": 67108864,
+    "min_interval_ms": 100,
+    "mode": "anytime",
+    "selection": "best_valid_before_deadline"
+  },
+  "close": {
+    "kind": "deadline",
+    "deadline_ms": 1795600003000,
+    "requested_ms": 1795600003000,
+    "confirmed_ms": 1795600003006,
+    "tolerance_ms": 50,
+    "snapshot_id": "snap-demo-1"
+  }
+}

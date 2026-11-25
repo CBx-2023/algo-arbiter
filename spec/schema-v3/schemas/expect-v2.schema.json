@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:expect:2",
+  "title": "Golden expectation v2 (exact)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "stage",
+    "note"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/expect@2"
+    },
+    "stage": {
+      "enum": [
+        "registration",
+        "judge"
+      ]
+    },
+    "registration_errors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(I|U)\\.[a-z0-9_]+(?![\\s\\S])"
+      }
+    },
+    "status": {
+      "enum": [
+        "valid",
+        "infeasible",
+        "invalid_format",
+        "resource_limit",
+        "no_submission"
+      ]
+    },
+    "objective": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "objective_matches_claim": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "violations_exact": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "refs"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "resource": {
+            "$ref": "#/$defs/id"
+          },
+          "window": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": false
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "registration"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "registration_errors"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "judge"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status",
+          "objective",
+          "objective_matches_claim",
+          "violations_exact"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "job",
+            "op",
+            "transport",
+            "batch",
+            "virtual",
+            "machine"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  }
+}

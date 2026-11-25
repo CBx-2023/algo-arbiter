@@ -1,0 +1,319 @@
+{
+  "delayed-freeze-complete-before-D": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "delayed-freeze-complete-after-D": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "delayed-freeze-out-of-tolerance": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": false,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "z.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": false,
+      "problems": []
+    }
+  },
+  "duplicate-at-quota": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "b.json",
+          "duplicate",
+          1
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "b.json",
+          "duplicate",
+          1
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "rate-limited-then-resubmitted": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "rate_limited",
+          null
+        ],
+        [
+          3,
+          "a2.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "rate_limited",
+          null
+        ],
+        [
+          3,
+          "a2.json",
+          "accepted",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "last-slot-snapshot-order": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          3,
+          "b.json",
+          "over_quota",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          3,
+          "b.json",
+          "over_quota",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "last-slot-snapshot-order-reversed-input": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          3,
+          "b.json",
+          "over_quota",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "x.json",
+          "accepted",
+          null
+        ],
+        [
+          2,
+          "a.json",
+          "accepted",
+          null
+        ],
+        [
+          3,
+          "b.json",
+          "over_quota",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  },
+  "live-capture-at-close": {
+    "match": true,
+    "got": {
+      "receipts": [],
+      "within_tolerance": true,
+      "problems": [
+        "R.capture_after_close"
+      ]
+    },
+    "expected": {
+      "receipts": [],
+      "within_tolerance": true,
+      "problems": [
+        "R.capture_after_close"
+      ]
+    }
+  },
+  "max-rejections": {
+    "match": true,
+    "got": {
+      "receipts": [
+        [
+          1,
+          "u1.json",
+          "unreadable",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    },
+    "expected": {
+      "receipts": [
+        [
+          1,
+          "u1.json",
+          "unreadable",
+          null
+        ]
+      ],
+      "within_tolerance": true,
+      "problems": []
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"note":"a batch holds at most one op of each job","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"invalid_format","violations_exact":[{"code":"S.batch_membership","refs":[{"id":"J1.2","kind":"op"},{"id":"B1","kind":"batch"}]}]}

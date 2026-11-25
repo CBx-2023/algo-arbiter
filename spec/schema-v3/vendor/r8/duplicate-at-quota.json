@@ -1,0 +1,26 @@
+{
+  "max_candidates": 1,
+  "min_interval_ms": 100,
+  "timeline": [
+    {
+      "file": "a.json",
+      "finish_ms": 10,
+      "raw": "A",
+      "accepted_seq": 1
+    },
+    {
+      "file": "b.json",
+      "finish_ms": 15,
+      "raw": "A",
+      "eligible_statuses": [
+        "duplicate",
+        "rate_limited",
+        "over_quota"
+      ]
+    },
+    {
+      "recovery_rescan": "a.json",
+      "raw": "A"
+    }
+  ]
+}

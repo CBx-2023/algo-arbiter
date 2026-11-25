@@ -1,0 +1,434 @@
+<title>附录 A 工作站甘特图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<style>
+/* Layout: single-column lab report. Header → controls → summary chips → wide Gantt (own scroll box) → legend → verdict + provenance panels → full event table. */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --row:#f7f9fb; --fg:#1a1f26; --muted:#5b6573; --line:#dce1e7; --grid:#eceff3;
+  --accent:#0d7a72; --accent-fg:#ffffff; --on-bar:#ffffff;
+  --j1:#3858d6; --j2:#e0570f; --bad:#c62828; --ok:#2a8540; --mark:#1a1f26;
+  --sans:"IBM Plex Sans","Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1317; --surface:#161b21; --row:#1a2027; --fg:#e4e8ec; --muted:#97a1ad; --line:#2a3139; --grid:#1f252c;
+    --accent:#2fc2b2; --accent-fg:#0a1513; --on-bar:#0d1116;
+    --j1:#7d95ff; --j2:#ff9152; --bad:#ff6b6b; --ok:#5ccf78; --mark:#e4e8ec; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1317; --surface:#161b21; --row:#1a2027; --fg:#e4e8ec; --muted:#97a1ad; --line:#2a3139; --grid:#1f252c;
+  --accent:#2fc2b2; --accent-fg:#0a1513; --on-bar:#0d1116;
+  --j1:#7d95ff; --j2:#ff9152; --bad:#ff6b6b; --ok:#5ccf78; --mark:#e4e8ec; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:grid;gap:8px}
+.eyebrow{font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0;font-weight:600;font-size:clamp(24px,3.2vw,32px);line-height:1.2;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end}
+.ctl{display:grid;gap:6px;min-width:0}
+.ctl-label{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button,.tog{font:inherit;font-size:13.5px;line-height:1.3;padding:7px 12px;border:0;background:transparent;color:var(--fg);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+.tog{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.tog[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#t-illegal[aria-pressed="true"]{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad);color:var(--bad)}
+button:focus-visible,[data-i]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rule-note{margin:-8px 0 0;font-size:13.5px;color:var(--muted);max-width:92ch}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;gap:2px;min-width:0}
+.chip .k{font-size:12px;color:var(--muted)}
+.chip .v{font:500 21px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.chip .s{font-size:12px;color:var(--muted)}
+.chip.ok .v{color:var(--ok)} .chip.bad .v{color:var(--bad)}
+.gantt-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;padding-block:4px}
+.gantt-box svg{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:10px;border-radius:2px}
+.sw.j1{background:var(--j1)} .sw.j2{background:var(--j2)}
+.sw.hatch{background:repeating-linear-gradient(45deg,var(--j1) 0 3px,var(--surface) 3px 5px)}
+.sw.mk{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--mark);border-radius:0}
+.sw.vw{background:transparent;border:1.5px dashed var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;display:grid;gap:12px}
+.panel h2{margin:0;font-size:16px;font-weight:600}
+.verdict-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.badge{font:600 13px/1 var(--sans);padding:6px 10px;border-radius:999px;border:1px solid currentColor}
+.badge.ok{color:var(--ok)} .badge.bad{color:var(--bad)}
+.meta{font:12px/1.5 var(--mono);color:var(--muted)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.checks li{display:grid;grid-template-columns:20px 1fr;gap:6px}
+.checks .y{color:var(--ok)} .checks .n{color:var(--bad)}
+.viol{border-left:3px solid var(--bad);padding:8px 12px;background:color-mix(in srgb,var(--bad) 9%,transparent);border-radius:0 8px 8px 0;font-size:14px;display:grid;gap:4px}
+.viol b{color:var(--bad)}
+.notes{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}
+.notes .tag{font:500 11.5px/1 var(--mono);padding:3px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-right:4px;white-space:nowrap}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 18px}
+summary{cursor:pointer;font-weight:600}
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.mono{font-family:var(--mono)}
+td.inf{color:var(--j2)}
+footer{font-size:12.5px;color:var(--muted);display:grid;gap:4px;max-width:96ch}
+/* svg */
+svg text{font-family:var(--sans)}
+.rowbg{fill:var(--row)}
+.rl-zh{font-size:13px;fill:var(--fg)} .rl-id{font:500 11px var(--mono);fill:var(--muted)} .rl-en{font-size:10.5px;fill:var(--muted)}
+.gl{stroke:var(--grid);stroke-width:1} .gl.major{stroke:var(--line)}
+.ax{font:11px var(--mono);fill:var(--muted)}
+.b-j1{fill:var(--j1)} .b-j2{fill:var(--j2)}
+.bl{font-size:11.5px;font-weight:500;fill:var(--on-bar);pointer-events:none}
+.frame{fill:none;stroke:var(--fg);stroke-width:1;pointer-events:none}
+.hl{stroke:var(--surface);stroke-width:2.2;opacity:.8}
+.mk{fill:var(--mark);opacity:.7;pointer-events:none} .mk.bad{fill:var(--bad);opacity:1}
+.gapl{stroke:var(--bad);stroke-dasharray:3 2;stroke-width:1.5;pointer-events:none}
+.vwin{fill:var(--bad);fill-opacity:.14;stroke:var(--bad);stroke-dasharray:4 3;stroke-width:1.5;pointer-events:none}
+.vlab{font:600 11.5px var(--mono);fill:var(--bad);pointer-events:none}
+.conflict{stroke:var(--bad);stroke-width:2.5}
+.ev{cursor:pointer;outline:none}
+.ev:hover{opacity:.85}
+.tip{position:fixed;z-index:20;max-width:310px;background:var(--fg);color:var(--bg);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5;pointer-events:none;box-shadow:0 8px 28px rgb(0 0 0 / .2);display:grid;gap:2px}
+.tip b{font-weight:600}
+.tip .r{display:grid;grid-template-columns:58px 1fr;gap:8px}
+.tip .m{opacity:.72}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ding et al. 2024 · 附录 A · Table A.1 / A.2</div>
+    <h1>附录 A 工作站甘特图</h1>
+    <p class="lede">广州国家实验室粗蛋白纯化自动化工作站的一次真实运行：1 个作业（一架 3 管大肠杆菌培养液），41 道工序，由一台机械臂在 9 个工位之间搬运。离心时另放 1 管配平用的虚拟管 J2。论文报告的 makespan 是 76 分钟。下图由页面根据论文数据现场计算，鼠标悬停或用 Tab 键聚焦任意色块可看详情。</p>
+  </header>
+
+  <div class="controls">
+    <div class="ctl"><span class="ctl-label">搬运计时规则</span>
+      <div class="seg" data-key="rule" role="group" aria-label="搬运计时规则">
+        <button id="r-appA" data-val="appA" aria-pressed="true">进出离心机按管数计时</button>
+        <button id="r-single" data-val="single" aria-pressed="false">每段只计一次</button>
+      </div>
+    </div>
+    <div class="ctl"><span class="ctl-label">视图</span>
+      <div class="seg" data-key="view" role="group" aria-label="视图">
+        <button id="v-all" data-val="all" aria-pressed="true">全程</button>
+        <button id="v-cent" data-val="cent" aria-pressed="false">离心段</button>
+        <button id="v-tail" data-val="tail" aria-pressed="false">后半程</button>
+      </div>
+    </div>
+    <div class="ctl"><span class="ctl-label">时间轴</span>
+      <div class="seg" data-key="axis" role="group" aria-label="时间轴">
+        <button id="a-clock" data-val="clock" aria-pressed="true">钟点</button>
+        <button id="a-min" data-val="min" aria-pressed="false">分钟</button>
+      </div>
+    </div>
+    <div class="ctl"><span class="ctl-label">叠加</span>
+      <div class="toggles">
+        <button class="tog" id="t-paper" data-key="paper" aria-pressed="true">论文完成时刻 ▼</button>
+        <button class="tog" id="t-illegal" data-key="illegal" aria-pressed="false">模拟一个非法解</button>
+      </div>
+    </div>
+  </div>
+  <p class="rule-note" id="rule-note"></p>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="gantt-box" id="gbox" aria-describedby="rule-note"></div>
+
+  <div class="legend">
+    <span><i class="sw j1"></i>J1（3 管样品）</span>
+    <span><i class="sw j2"></i>J2（配平虚拟管）</span>
+    <span><i class="sw hatch"></i>斜纹 = 推断区间（论文未写明）</span>
+    <span><i class="sw mk"></i>论文 Table A.2 完成时刻（红色 = 与计算不符）</span>
+    <span><i class="sw vw"></i>裁判报出的违反项</span>
+    <span>◆ 公共缓冲区停留（0 分钟）</span>
+  </div>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="vh">
+      <h2 id="vh">裁判判定</h2>
+      <div id="verdict"></div>
+    </section>
+    <section class="panel" aria-labelledby="nh">
+      <h2 id="nh">哪些是观测，哪些是推断</h2>
+      <ul class="notes">
+        <li><span class="tag">观测</span>41 道工序的机器、加工时长和完成时刻，来自 Table A.2；机器间搬运时间来自 Table A.1；工位名称取自 Fig. 1(b)。</li>
+        <li><span class="tag">推断</span>进出离心机按管数计时：搬入时 J1 的 3 管加 1 管配平管各计一次 0.7 分钟，搬出时 3 管各计一次。论文假设（3）只说搬运时间与数量有关，没给公式；"整架一次搬运 + 装卸开销"也能拟合同样的数字。</li>
+        <li><span class="tag">推断</span>J2 的路线：论文只说离心时加了一管配平管（Fig. 1(b) 机械臂行和离心机行的红色段）。这里设它从公共缓冲区搬入，出批不计时（规则 virtual_unload = none）。</li>
+        <li><span class="tag">规则</span>机械臂的空载回程不计时，与论文式（3）一致。</li>
+        <li><span class="tag">注意</span>76 分钟是这条给定轨迹的结果，不是最优值证明。切到"每段只计一次"可以看到：前 12 道工序吻合，从第 13 道（离心）开始偏离论文。</li>
+      </ul>
+    </section>
+  </div>
+
+  <details>
+    <summary>全部事件（按开始时间排列）</summary>
+    <div class="tbl-wrap"><table id="tbl"></table></div>
+  </details>
+
+  <footer>
+    <div>数据：Ding X., Gong Z., Yang Y., Shi X., Peng Z., Cao X., Hu S. Modeling and scheduling a triply-constrained flow shop in biomanufacturing systems. Journal of Manufacturing Systems 76 (2024) 333–350，附录 A（p. 348–349）、Fig. 1(b)（p. 335）。</div>
+    <div>本页由脚本从上述数据生成：时间表按工序顺序现场推算，裁判按论文式（1）–（13）独立检查并重算 makespan；所有数字都可复算。时间内部以 0.1 分钟为单位。</div>
+  </footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+/* LOGIC START — pure data and functions (no DOM) */
+const TT=[[0,3,6,6,6,4,6,5,7],[3,0,7,5,4,3,4,4,3],[6,7,0,3,6,3,5,6,3],[6,5,3,0,3,4,4,4,3],[6,4,6,3,0,7,5,3,3],[4,3,3,4,7,0,5,5,3],[6,4,5,4,5,5,0,6,3],[5,4,6,4,3,5,6,0,7],[7,3,3,3,3,3,3,7,0]];
+/* [j, machine k, TP, reported CP] in 0.1-min ticks, Table A.2 */
+const OPS=[[1,1,18,21],[2,2,33,61],[3,0,0,67],[4,3,1,74],[5,0,0,80],[6,3,1,87],[7,0,0,93],[8,3,1,100],[9,0,0,106],[10,2,5,117],[11,1,30,154],[12,0,0,157],[13,8,150,335],[14,0,0,356],[15,1,18,377],[16,0,0,380],[17,4,2,388],[18,0,0,394],[19,4,2,402],[20,0,0,408],[21,4,2,416],[22,0,0,422],[23,2,11,439],[24,0,0,445],[25,5,32,481],[26,4,2,490],[27,5,32,529],[28,4,2,538],[29,5,32,577],[30,0,0,581],[31,6,50,637],[32,1,12,653],[33,0,0,656],[34,7,50,711],[35,0,0,716],[36,1,6,725],[37,0,0,728],[38,4,2,736],[39,0,0,742],[40,1,12,757],[41,0,0,760]];
+const MACH=[{zh:"公共缓冲区",en:"Public buffer"},{zh:"开盖机",en:"Capper"},{zh:"分液器",en:"Liquid separator"},{zh:"电子秤",en:"Electronic scale"},{zh:"倾倒机",en:"Dumping machine"},{zh:"混匀器",en:"Mixer"},{zh:"超声破碎机",en:"Ultrasonic crusher"},{zh:"冷冻离心机",en:"Freeze centrifuge"},{zh:"离心机",en:"Centrifuge",cap:12}];
+const STAGE={1:"开盖",2:"分液",4:"称重",6:"称重",8:"称重",13:"离心",17:"倾倒",19:"倾倒",21:"倾倒",25:"混匀",27:"混匀",29:"混匀",31:"超声破碎",34:"冷冻离心",38:"收集"};
+const BATCH=8, QTY={J1:3,J2:1};
+function units(rule,job,from,to){ return (rule==="appA" && (from===BATCH||to===BATCH)) ? QTY[job] : 1; }
+function build(rule){
+  const ev=[]; let robot=0, prevEnd=0, prevK=0;
+  for(const [j,k,tp,cp] of OPS){
+    if(k===BATCH){
+      const u1=units(rule,"J1",prevK,k), s1=Math.max(prevEnd,robot), e1=s1+TT[prevK][k]*u1;
+      ev.push({kind:"T",job:"J1",j,from:prevK,to:k,s:s1,e:e1,units:u1,reason:"送入离心机",inferred:u1>1});
+      const u2=units(rule,"J2",0,k), s2=e1, e2=s2+TT[0][k]*u2;
+      ev.push({kind:"T",job:"J2",j,from:0,to:k,s:s2,e:e2,units:u2,reason:"配平管送入离心机",inferred:true});
+      robot=e2;
+      const bs=Math.max(e1,e2);
+      ev.push({kind:"B",job:"J1",j,machine:k,s:bs,e:bs+tp,tp,cp,stage:STAGE[j],members:[["J1",QTY.J1],["J2",QTY.J2]]});
+      prevEnd=bs+tp; prevK=k;
+    } else {
+      const u=units(rule,"J1",prevK,k), s=Math.max(prevEnd,robot), e=s+TT[prevK][k]*u;
+      const reason = prevK===BATCH ? "从离心机取出" : (k===0 ? "放回公共缓冲区" : "送往下一工位");
+      ev.push({kind:"T",job:"J1",j,from:prevK,to:k,s,e,units:u,reason,inferred:u>1});
+      robot=e;
+      ev.push({kind:"P",job:"J1",j,machine:k,s:e,e:e+tp,tp,cp,stage:STAGE[j]||""});
+      prevEnd=e+tp; prevK=k;
+    }
+  }
+  return ev;
+}
+function tamper(ev){
+  const t1=ev.find(e=>e.kind==="T"&&e.job==="J1"&&e.j===13), t2=ev.find(e=>e.kind==="T"&&e.job==="J2");
+  const d=t2.e-t2.s; t2.s=t1.s+3; t2.e=t2.s+d; t2.tampered=true; return ev;
+}
+function check(ev,rule){
+  const V=[];
+  const T=ev.filter(e=>e.kind==="T");
+  for(const e of T){ const exp=TT[e.from][e.to]*units(rule,e.job,e.from,e.to); if(e.e-e.s!==exp) V.push({c:"dur",refs:[e],exp}); }
+  for(const e of ev) if(e.kind!=="T" && e.e-e.s<e.tp) V.push({c:"eq8",refs:[e]});
+  for(let i=0;i<T.length;i++) for(let k=i+1;k<T.length;k++){
+    const a=T[i], b=T[k];
+    if(a.s<b.e && b.s<a.e){ const [x,y]=a.s<=b.s?[a,b]:[b,a]; V.push({c:"eq3",refs:[x,y],win:[Math.max(a.s,b.s),Math.min(a.e,b.e)]}); }
+  }
+  let prevE=0;
+  for(const [j] of OPS){
+    const t=ev.find(e=>e.kind==="T"&&e.job==="J1"&&e.j===j), op=ev.find(e=>e.kind!=="T"&&e.j===j);
+    if(t.s<prevE) V.push({c:"eq2",refs:[t],prevE});
+    if(op.kind==="P" && op.s<t.e) V.push({c:"eq7",refs:[op,t]});
+    prevE=op.e;
+  }
+  for(const b of ev.filter(e=>e.kind==="B")){
+    for(const a of T.filter(e=>e.to===b.machine && e.j===b.j)) if(b.s<a.e) V.push({c:"eq9",refs:[b,a]});
+    const q=b.members.reduce((s,m)=>s+m[1],0);
+    if(q>MACH[b.machine].cap) V.push({c:"eq13",refs:[b],q});
+    if(q%2) V.push({c:"bal",refs:[b],q});
+  }
+  const ms=Math.max(...ev.filter(e=>e.kind!=="T").map(e=>e.e));
+  return {feasible:V.length===0, V, makespan:ms, has:c=>V.some(v=>v.c===c)};
+}
+function compare(ev){
+  let abs=0, inc=0, first=null, pc=0, pr=0;
+  for(const [j,,,cp] of OPS){
+    const op=ev.find(e=>e.kind!=="T"&&e.j===j);
+    if(op.e===cp) abs++; else if(first===null) first=j;
+    if(op.e-pc===cp-pr) inc++;
+    pc=op.e; pr=cp;
+  }
+  return {abs,inc,first,n:OPS.length};
+}
+/* LOGIC END */
+
+const state={rule:"appA",view:"all",axis:"clock",paper:true,illegal:false};
+const VIEWS={all:[0,780],cent:[140,380],tail:[550,770]};
+const NOTE={
+  appA:"推断规则 appendix-a-v1：进出离心机时逐管计时（搬入 J1 的 3 管 + 1 管配平管，搬出 3 管），其余搬运每段计一次。用这条规则，41 个完成时刻与论文全部吻合。",
+  single:"规则 single-transfer-v1：论文公式的字面读法，每段搬运只计一次时间，不论管数。前 12 道工序吻合；离心前后的两段搬运各少算了一些时间，此后的完成时刻整体提前。"
+};
+let CUR=null;
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+function ft(t){ if(state.axis==="min") return (t/10).toFixed(1)+" min"; const sec=Math.round(t*6), h=8+Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return `${pad(h)}:${pad(m)}:${pad(s)}`; }
+function ftAxis(t){ if(state.axis==="min") return String(t/10); const mins=Math.round(t/10); return `${pad(8+Math.floor(mins/60))}:${pad(mins%60)}`; }
+const fm=d=>(d/10).toFixed(1)+" 分钟";
+const MN=k=>`M${k} ${MACH[k].zh}`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function render(){
+  const ev=build(state.rule); if(state.illegal) tamper(ev);
+  const v=check(ev,state.rule), cmp=compare(ev);
+  CUR={ev,v,cmp};
+  $("rule-note").textContent=NOTE[state.rule];
+  renderChips(ev,v,cmp); renderGantt(ev,v); renderVerdict(v); renderTable(ev);
+}
+
+function renderChips(ev,v,cmp){
+  const busy=ev.filter(e=>e.kind==="T").reduce((s,e)=>s+e.e-e.s,0);
+  const chips=[
+    {k:"裁判重算的 makespan",v:v.feasible?(v.makespan/10).toFixed(1)+" min":"—",s:v.feasible?"论文报告 76.0 min":"解不可行，不计算目标值",cls:v.feasible?"":"bad"},
+    {k:"完成时刻与论文一致",v:`${cmp.abs} / ${cmp.n}`,s:cmp.first?`首个不一致：第 ${cmp.first} 道工序 · 增量一致 ${cmp.inc}/${cmp.n}`:`增量一致 ${cmp.inc}/${cmp.n}`,cls:cmp.abs===cmp.n?"ok":"bad"},
+    {k:"裁判判定",v:v.feasible?"可行":"不可行",s:v.feasible?"式（1）–（13）全部通过":`${v.V.length} 项违反`,cls:v.feasible?"ok":"bad"},
+    {k:"机械臂搬运时间占比",v:Math.round(busy/(v.makespan)*100)+"%",s:`共 ${fm(busy)}，${ev.filter(e=>e.kind==="T").length} 次搬运`,cls:""}
+  ];
+  $("chips").innerHTML=chips.map(c=>`<div class="chip ${c.cls}"><span class="k">${c.k}</span><span class="v">${c.v}</span><span class="s">${c.s}</span></div>`).join("");
+}
+
+function renderGantt(ev,v){
+  const box=$("gbox");
+  const ROWS=[{id:"R",zh:"机械臂",en:"Robotic arm"}].concat(MACH.map((m,k)=>({id:"M"+k,zh:m.zh,en:m.en})));
+  const LW=178, RH=38, TOP=30, BH=20, PR=16;
+  const W=Math.max(box.clientWidth,800), plotW=W-LW-PR, H=TOP+ROWS.length*RH+8;
+  const [t0,t1]=VIEWS[state.view];
+  const X=t=>LW+(t-t0)/(t1-t0)*plotW;
+  const RY=i=>TOP+i*RH, row=e=>e.kind==="T"?0:e.machine+1;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="附录 A 甘特图：机械臂与 9 个工位的时间线">`;
+  s+=`<defs><clipPath id="plot"><rect x="${LW}" y="0" width="${plotW}" height="${H}"/></clipPath>`+
+     `<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hl"/></pattern></defs>`;
+  ROWS.forEach((r,i)=>{
+    if(i%2===0) s+=`<rect class="rowbg" x="0" y="${RY(i)}" width="${W}" height="${RH}"/>`;
+    s+=`<text class="rl-id" x="12" y="${RY(i)+16}">${r.id==="R"?"R":r.id}</text><text class="rl-zh" x="40" y="${RY(i)+16}">${r.zh}</text><text class="rl-en" x="40" y="${RY(i)+30}">${r.en}</text>`;
+  });
+  const span=t1-t0, minor=span>500?50:10, major=span>500?100:50;
+  for(let t=Math.ceil(t0/minor)*minor;t<=t1;t+=minor){
+    const isMaj=t%major===0;
+    s+=`<line class="gl${isMaj?" major":""}" x1="${X(t)}" x2="${X(t)}" y1="${TOP}" y2="${H-8}"/>`;
+    if(isMaj) s+=`<text class="ax" x="${X(t)}" y="${TOP-10}" text-anchor="middle">${ftAxis(t)}</text>`;
+  }
+  const conflict=new Set(); v.V.forEach(x=>{ if(x.c==="eq3") x.refs.forEach(r=>conflict.add(r)); });
+  s+=`<g clip-path="url(#plot)">`;
+  ev.forEach((e,i)=>{
+    const y=RY(row(e))+(RH-BH)/2, x=X(e.s), w=Math.max(X(e.e)-X(e.s),1.5);
+    const cls=e.job==="J2"?"b-j2":"b-j1", cf=conflict.has(e)?" conflict":"";
+    const lab=esc(aria(e));
+    if(e.kind==="T"){
+      s+=`<rect class="ev ${cls}${cf}" data-i="${i}" tabindex="0" aria-label="${lab}" x="${x}" y="${y}" width="${w}" height="${BH}" rx="2"/>`;
+      if(e.inferred) s+=`<rect x="${x}" y="${y}" width="${w}" height="${BH}" fill="url(#hatch)" pointer-events="none"/>`;
+    } else if(e.kind==="B"){
+      s+=`<rect class="ev b-j1" data-i="${i}" tabindex="0" aria-label="${lab}" x="${x}" y="${y}" width="${w}" height="${BH/2}"/>`;
+      s+=`<rect class="b-j2" x="${x}" y="${y+BH/2}" width="${w}" height="${BH/2}" pointer-events="none"/><rect x="${x}" y="${y+BH/2}" width="${w}" height="${BH/2}" fill="url(#hatch)" pointer-events="none"/>`;
+      s+=`<rect class="frame" x="${x}" y="${y}" width="${w}" height="${BH}"/>`;
+      if(w>150) s+=`<text class="bl" x="${x+6}" y="${y+BH/2-2.5}">离心 · J1 × 3 管 + J2 × 1 管</text>`;
+    } else if(e.tp===0){
+      const cx=X(e.s), cy=RY(row(e))+RH/2;
+      s+=`<path class="ev ${cls}" data-i="${i}" tabindex="0" aria-label="${lab}" d="M${cx} ${cy-6} L${cx+5} ${cy} L${cx} ${cy+6} L${cx-5} ${cy} Z"/>`;
+    } else {
+      s+=`<rect class="ev ${cls}" data-i="${i}" tabindex="0" aria-label="${lab}" x="${x}" y="${y}" width="${w}" height="${BH}" rx="2"/>`;
+      if(e.stage && w>e.stage.length*13+10) s+=`<text class="bl" x="${x+5}" y="${y+BH/2+4}">${e.stage}</text>`;
+    }
+    if(state.paper && e.kind!=="T"){
+      const yy=RY(row(e))+2, cx=X(e.cp), bad=e.cp!==e.e;
+      if(bad) s+=`<line class="gapl" x1="${X(e.e)}" x2="${cx}" y1="${yy+4}" y2="${yy+4}"/>`;
+      s+=`<path class="mk${bad?" bad":""}" d="M${cx-4} ${yy} L${cx+4} ${yy} L${cx} ${yy+7} Z"/>`;
+    }
+  });
+  v.V.filter(x=>x.win).forEach(x=>{
+    const y=RY(0)+3, xa=X(x.win[0]), xb=X(x.win[1]);
+    s+=`<rect class="vwin" x="${xa}" y="${y}" width="${Math.max(xb-xa,3)}" height="${RH-6}"/><text class="vlab" x="${xb+6}" y="${y+RH/2+1}">式(3) 冲突</text>`;
+  });
+  s+=`</g></svg>`;
+  box.innerHTML=s;
+}
+
+function aria(e){
+  if(e.kind==="T") return `${e.job==="J2"?"J2 配平管":"J1"} 搬运 ${MN(e.from)} 到 ${MN(e.to)}，${ft(e.s)} 至 ${ft(e.e)}`;
+  if(e.kind==="B") return `第 ${e.j} 道工序 离心，${ft(e.s)} 至 ${ft(e.e)}，J1 3 管加 J2 1 管`;
+  return `第 ${e.j} 道工序 ${e.stage||""} ${MN(e.machine)}，${ft(e.s)} 至 ${ft(e.e)}`;
+}
+
+function tipHTML(e){
+  const R=(k,v)=>`<div class="r"><span class="m">${k}</span><span>${v}</span></div>`;
+  if(e.kind==="T"){
+    const dur=e.units>1?`${fm(e.e-e.s)}（${(TT[e.from][e.to]/10).toFixed(1)} × ${e.units} 管）`:fm(e.e-e.s);
+    const src=e.job==="J2"?"推断：论文只说加了配平管，未列出它的搬运":(e.inferred?"推断：逐管计时，论文未写明":"Table A.1 搬运时间");
+    return `<b>${e.job==="J2"?"J2 配平管":"J1"} · 搬运</b><div class="m">第 ${e.j} 道工序之前 · ${e.reason}${e.tampered?" · 已被篡改":""}</div>`+
+      R("路线",`${MN(e.from)} → ${MN(e.to)}`)+R("时间",`${ft(e.s)} – ${ft(e.e)}`)+R("时长",dur)+R("来源",src);
+  }
+  const ok=e.cp===e.e;
+  const head=`<b>第 ${e.j} 道工序${e.stage?" · "+e.stage:""}</b>`;
+  const common=R("论文完成",`${ft(e.cp)} ${ok?"✓ 一致":"✗ 计算得 "+ft(e.e)}`);
+  if(e.kind==="B") return head+`<div class="m">批处理 · ${MN(e.machine)}</div>`+R("时间",`${ft(e.s)} – ${ft(e.e)}`)+R("时长",fm(e.tp))+R("批内",`J1 × 3 管 + J2 × 1 管 = 4 / 12，偶数 ✓`)+common;
+  return head+`<div class="m">J1 · ${MN(e.machine)}</div>`+R("时间",e.tp?`${ft(e.s)} – ${ft(e.e)}`:`${ft(e.s)}（停留 0 分钟）`)+R("加工",fm(e.tp))+common;
+}
+
+const VTEXT={
+  eq3:x=>{const [a,b]=x.refs; return `<b>式（3）机械臂同一时刻只能做一次搬运</b><span>${a.job==="J2"?"J2":"J1"} ${MN(a.from)} → ${MN(a.to)}（${ft(a.s)}–${ft(a.e)}）与 ${b.job==="J2"?"J2":"J1"} ${MN(b.from)} → ${MN(b.to)}（${ft(b.s)}–${ft(b.e)}）重叠 ${fm(x.win[1]-x.win[0])}。</span><span>修正方法：把后一次搬运推迟到 ${ft(a.e)} 之后开始。</span>`;},
+  eq2:x=>`<b>式（2）作业内工序先后</b><span>第 ${x.refs[0].j} 道工序的搬运在上一道工序结束（${ft(x.prevE)}）之前就开始了。</span>`,
+  eq7:x=>`<b>式（7）到达后才能加工</b><span>第 ${x.refs[0].j} 道工序在搬运到达前就开始加工。</span>`,
+  eq8:x=>`<b>式（8）/（10）加工时长</b><span>第 ${x.refs[0].j} 道工序的时长短于规定的 ${fm(x.refs[0].tp)}。</span>`,
+  eq9:x=>`<b>式（9）批开始不早于成员到达</b><span>离心在 ${ft(x.refs[0].s)} 开始，但 ${x.refs[1].job} 直到 ${ft(x.refs[1].e)} 才到达。</span>`,
+  eq13:x=>`<b>式（13）批容量</b><span>批内 ${x.q} 管，超过离心机容量 12 管。</span>`,
+  bal:x=>`<b>配平约束</b><span>批内总量 ${x.q} 为奇数，十字布局离心机无法配平。</span>`,
+  dur:x=>`<b>搬运时长与规则不符</b><span>${x.refs[0].job} ${MN(x.refs[0].from)} → ${MN(x.refs[0].to)} 应为 ${fm(x.exp)}，提交的是 ${fm(x.refs[0].e-x.refs[0].s)}。</span>`
+};
+function renderVerdict(v){
+  const L=[["eq2","式（2）作业内工序先后"],["eq3","式（3）机械臂同一时刻只做一次搬运"],["eq7","式（7）（8）到达后加工、加工时长"],["eq9","式（9）（10）批开始不早于成员到达、批时长"],["eq13","式（13）批容量 4 ≤ 12"],["bal","配平：批内总量为偶数"],["dur","搬运时长与所选规则一致"]];
+  const rid=state.rule==="appA"?"appendix-a-v1":"single-transfer-v1";
+  let h=`<div class="verdict-head"><span class="badge ${v.feasible?"ok":"bad"}">${v.feasible?"✓ 可行":"✗ 不可行"}</span><span class="meta">规则 ${rid} · 实例 ding-appendix-a</span></div>`;
+  h+=v.feasible?`<div>重算 makespan（式 1）：<b>${(v.makespan/10).toFixed(1)} 分钟</b>${state.rule==="appA"?"，与论文一致。":"。论文报告 76.0 分钟，差异来自规则不同，不是解的错误。"}</div>`:`<div>目标值：不计算（解不可行）。</div>`;
+  h+=v.V.map(x=>`<div class="viol">${VTEXT[x.c](x)}</div>`).join("");
+  h+=`<ul class="checks">`+L.map(([c,t])=>`<li><span class="${v.has(c)?"n":"y"}">${v.has(c)?"✗":"✓"}</span><span>${t}</span></li>`).join("")+`</ul>`;
+  $("verdict").innerHTML=h;
+}
+
+function renderTable(ev){
+  const rows=ev.map((e,i)=>({e,i})).sort((a,b)=>a.e.s-b.e.s||(a.e.kind==="T"?-1:1));
+  let h=`<thead><tr><th>开始</th><th>结束</th><th>时长</th><th>事件</th><th>对象</th><th>位置</th><th>说明</th></tr></thead><tbody>`;
+  for(const {e} of rows){
+    const what=e.kind==="T"?"搬运":(e.kind==="B"?"批处理":"加工");
+    const who=e.kind==="B"?"J1 + J2":e.job;
+    const where=e.kind==="T"?`${MN(e.from)} → ${MN(e.to)}`:MN(e.machine);
+    const note=e.kind==="T"?(e.reason+(e.inferred?" · 推断":"")+(e.tampered?" · 已篡改":"")):(`第 ${e.j} 道${e.stage?" · "+e.stage:""}`+(e.cp!==e.e?` · 论文 ${ft(e.cp)}`:""));
+    h+=`<tr><td class="mono">${ft(e.s)}</td><td class="mono">${ft(e.e)}</td><td class="mono">${(e.e-e.s)/10}</td><td>${what}</td><td>${who}</td><td>${where}</td><td class="${e.inferred?"inf":""}">${note}</td></tr>`;
+  }
+  $("tbl").innerHTML=h+"</tbody>";
+}
+
+const tip=$("tip");
+function showTip(e,x,y){
+  tip.innerHTML=tipHTML(e); tip.hidden=false;
+  const r=tip.getBoundingClientRect();
+  let left=x+14, top=y+14;
+  if(left+r.width>innerWidth-8) left=Math.max(8,x-r.width-14);
+  if(top+r.height>innerHeight-8) top=Math.max(8,y-r.height-14);
+  tip.style.left=left+"px"; tip.style.top=top+"px";
+}
+const hideTip=()=>{tip.hidden=true;};
+const gbox=$("gbox");
+function onPoint(ev){ const t=ev.target.closest("[data-i]"); if(!t){hideTip();return;} showTip(CUR.ev[+t.dataset.i],ev.clientX,ev.clientY); }
+gbox.addEventListener("pointermove",onPoint);
+gbox.addEventListener("pointerdown",onPoint);
+gbox.addEventListener("pointerleave",hideTip);
+gbox.addEventListener("scroll",hideTip);
+gbox.addEventListener("focusin",ev=>{ const t=ev.target.closest("[data-i]"); if(!t) return; const r=t.getBoundingClientRect(); showTip(CUR.ev[+t.dataset.i],r.left+r.width/2,r.bottom); });
+gbox.addEventListener("focusout",hideTip);
+
+document.querySelectorAll(".seg").forEach(seg=>seg.addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b) return;
+  state[seg.dataset.key]=b.dataset.val;
+  seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  render();
+}));
+document.querySelectorAll(".tog").forEach(b=>b.addEventListener("click",()=>{
+  state[b.dataset.key]=!state[b.dataset.key]; b.setAttribute("aria-pressed",String(state[b.dataset.key])); render();
+}));
+let rT=null;
+if(window.ResizeObserver) new ResizeObserver(()=>{clearTimeout(rT); rT=setTimeout(()=>CUR&&renderGantt(CUR.ev,CUR.v),80);}).observe(gbox);
+render();
+</script>

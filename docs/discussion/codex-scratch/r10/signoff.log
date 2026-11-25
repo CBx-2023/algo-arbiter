@@ -1,0 +1,163 @@
+{
+ "signatures": {
+  "1": true,
+  "5": true,
+  "3": true
+ },
+ "raw_replay": {
+  "1": {
+   "file": "63c8a93982eb3651.json",
+   "checks": {
+    "size": true,
+    "raw": true,
+    "manifest": true,
+    "checker": true,
+    "instance_rules": true,
+    "canonical": true,
+    "claim": true,
+    "verdict": true,
+    "issues": true
+   },
+   "objective": null,
+   "status": "infeasible"
+  },
+  "3": {
+   "file": "1c57867e1549b034.json",
+   "checks": {
+    "size": true,
+    "raw": true,
+    "manifest": true,
+    "checker": true,
+    "instance_rules": true,
+    "canonical": true,
+    "claim": true,
+    "verdict": true,
+    "issues": true
+   },
+   "objective": 24,
+   "status": "valid"
+  },
+  "5": {
+   "file": "509db77530c9d411.json",
+   "checks": {
+    "size": true,
+    "raw": true,
+    "manifest": true,
+    "checker": true,
+    "instance_rules": true,
+    "canonical": true,
+    "claim": true,
+    "verdict": true,
+    "issues": true
+   },
+   "objective": 24,
+   "status": "valid"
+  }
+ },
+ "best": {
+  "independent": [],
+  "published": [],
+  "result": 3
+ },
+ "last": {
+  "independent": [],
+  "published": [],
+  "result": 5
+ },
+ "binding": {
+  "misindexed": {
+   "independent": [
+    "S.binding"
+   ],
+   "published": [
+    "S.binding: verdict under seq 3 disagrees on candidate_seq,schedule_raw",
+    "S.binding: the same verdict is indexed under more than one seq"
+   ],
+   "result": null
+  },
+  "missing": {
+   "independent": [
+    "S.binding"
+   ],
+   "published": [
+    "S.binding: accepted receipt seq 3 has no verdict"
+   ],
+   "result": null
+  },
+  "extra": {
+   "independent": [
+    "S.binding"
+   ],
+   "published": [
+    "S.binding: verdict supplied for seq 2, which is not an accepted receipt",
+    "S.binding: the same verdict is indexed under more than one seq"
+   ],
+   "result": null
+  },
+  "wrong-manifest": {
+   "independent": [
+    "S.binding"
+   ],
+   "published": [
+    "S.binding: verdict under seq 1 disagrees on manifest",
+    "S.binding: verdict under seq 3 disagrees on manifest",
+    "S.binding: verdict under seq 5 disagrees on manifest"
+   ],
+   "result": null
+  },
+  "wrong-checker": {
+   "independent": [
+    "S.binding"
+   ],
+   "published": [
+    "S.binding: verdict under seq 1 disagrees on checker",
+    "S.binding: verdict under seq 3 disagrees on checker",
+    "S.binding: verdict under seq 5 disagrees on checker"
+   ],
+   "result": null
+  }
+ },
+ "bad_closes": {
+  "close-tolerance-conflict": {
+   "problems": [
+    "R.close_tolerance_conflict"
+   ],
+   "within": false,
+   "outcome": "infra_failure",
+   "winner": null,
+   "candidate_counts": [
+    0,
+    0
+   ]
+  },
+  "inverted-close": {
+   "problems": [
+    "R.close_inverted"
+   ],
+   "within": false,
+   "outcome": "infra_failure",
+   "winner": null,
+   "candidate_counts": [
+    0,
+    0
+   ]
+  },
+  "premature-deadline-close": {
+   "problems": [
+    "R.close_premature"
+   ],
+   "within": false,
+   "outcome": "infra_failure",
+   "winner": null,
+   "candidate_counts": [
+    0,
+    0
+   ]
+  }
+ },
+ "rebuild": {
+  "files": 166,
+  "byte_identical": true
+ },
+ "freeze_manifest_sha256": "008fabcdd91f46f193ffb0b20fe9909161633060782e3479dbdccdb688d212b0"
+}

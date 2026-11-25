@@ -1,0 +1,98 @@
+{
+  "batches": [
+    {
+      "end": 12,
+      "id": "B1",
+      "machine": "M2",
+      "ops": [
+        "J1.1"
+      ],
+      "start": 2,
+      "virtual": [
+        "V1"
+      ]
+    },
+    {
+      "end": 24,
+      "id": "B2",
+      "machine": "M2",
+      "ops": [
+        "J2.1"
+      ],
+      "start": 14,
+      "virtual": []
+    }
+  ],
+  "claimed_objective": 24,
+  "instance": "sha256:5018df7469758eeb28fb7e247aa5fdc8f902dafb55ad71f817ed9fc740c78547",
+  "processes": [
+    {
+      "batch": "B1",
+      "end": 12,
+      "op": "J1.1",
+      "start": 2
+    },
+    {
+      "end": 15,
+      "op": "J1.2",
+      "start": 13
+    },
+    {
+      "batch": "B2",
+      "end": 24,
+      "op": "J2.1",
+      "start": 14
+    }
+  ],
+  "rules": "sha256:065a9c1503a34337494d31c9b6afe091d337888fc1c0ebf2bf8fce3126d6475d",
+  "schema": "fsp-bpm-lb-t/schedule@2",
+  "transports": [
+    {
+      "end": 1,
+      "from": "M0",
+      "id": "T1",
+      "lot": "J2",
+      "op": "J1.1",
+      "purpose": "route",
+      "start": 0,
+      "to": "M2"
+    },
+    {
+      "batch": "B1",
+      "end": 2,
+      "from": "SUPPLY",
+      "id": "T2",
+      "lot": "V1",
+      "purpose": "balance_in",
+      "start": 1,
+      "to": "M2"
+    },
+    {
+      "end": 13,
+      "from": "M2",
+      "id": "T3",
+      "lot": "J2",
+      "op": "J1.2",
+      "purpose": "route",
+      "start": 12,
+      "to": "M1"
+    },
+    {
+      "end": 14,
+      "from": "M0",
+      "id": "T4",
+      "lot": "J1",
+      "op": "J2.1",
+      "purpose": "route",
+      "start": 13,
+      "to": "M2"
+    }
+  ],
+  "virtual_units": [
+    {
+      "batch": "B1",
+      "id": "V1",
+      "qty": 1
+    }
+  ]
+}

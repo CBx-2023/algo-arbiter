@@ -1,0 +1,1 @@
+{"close_tolerance_ms":50,"max_candidate_bytes":4194304,"max_candidates":64,"max_rejections":256,"max_total_candidate_bytes":67108864,"min_interval_ms":1000,"mode":"anytime","selection":"best_valid_before_deadline"}

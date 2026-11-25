@@ -1,0 +1,40 @@
+{
+  "batch": {
+    "balance_predicate": "ding2024_layout",
+    "capacity_applies_to": "loaded_qty",
+    "duration": "max_member_p",
+    "release": "after_all_members_leave",
+    "virtual": {
+      "occupies_buffer": false,
+      "qty": 1,
+      "reuse": false,
+      "supply_location": "buffer",
+      "unload": "none"
+    }
+  },
+  "buffer": {
+    "in_transit_occupies": false,
+    "initial": "all_real_lots_at_buffer_t0",
+    "occupancy_unit": "lot"
+  },
+  "co_loading": false,
+  "completion": "last_route_op_end",
+  "discrete": {
+    "reservation": "inbound_start_to_outbound_end"
+  },
+  "empty_travel": "ignored",
+  "id": "g11-none",
+  "objective": {
+    "direction": "min",
+    "name": "makespan",
+    "scope": "real_jobs",
+    "unit": "tick"
+  },
+  "process": {
+    "duration": "exact_p",
+    "start": "at_or_after_arrival"
+  },
+  "profile": "ding-m0",
+  "schema": "fsp-bpm-lb-t/rules@2",
+  "transport_time": "per_trip"
+}
