@@ -36,7 +36,10 @@ class ExternalAuditsTest(unittest.TestCase):
     def test_pending_and_recomputed_are_distinct(self):
         root = Path(__file__).resolve().parents[3]
         with TemporaryDirectory() as tmp:
-            report = collect_audits(root, tmp)
+            isolated_root = Path(tmp)
+            (isolated_root / FIG8).parent.mkdir(parents=True)
+            (isolated_root / FIG8).write_bytes((root / FIG8).read_bytes())
+            report = collect_audits(isolated_root)
             self.assertEqual(report["table6"]["status"], "pending_m1_7a")
             self.assertIn("待核验", render_audits(report))
             def cells(values, label):
@@ -66,6 +69,12 @@ class ExternalAuditsTest(unittest.TestCase):
             payload["section_5_3_4_prose"]["reported_averages"]["bga_mu"]["provenance"]["field"] = "average_objective.iga_mu"
             (Path(tmp) / "tables_6_7_8.json").write_text(json.dumps(payload))
             with self.assertRaises(ValueError):
+                collect_audits(root, tmp)
+
+    def test_explicit_directory_without_table_fails(self):
+        root = Path(__file__).resolve().parents[3]
+        with TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(FileNotFoundError, "tables_6_7_8.json"):
                 collect_audits(root, tmp)
 
     def test_fig8_uses_archived_diagnostic(self):

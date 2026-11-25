@@ -164,6 +164,8 @@ def collect_audits(repo_root, paper_tables_dir=None):
     directory = Path(paper_tables_dir) if paper_tables_dir is not None else root / TABLES
     table_file = directory / "tables_6_7_8.json"
     if not table_file.exists():
+        if paper_tables_dir is not None:
+            raise FileNotFoundError(f"explicit paper tables directory is missing {table_file}")
         table = {"status": "pending_m1_7a", "expected_directory": TABLES.as_posix()}
     else:
         raw = table_file.read_bytes()
