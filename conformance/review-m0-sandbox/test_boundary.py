@@ -295,7 +295,10 @@ class Boundaries(unittest.TestCase):
                 if r["file"] == "probe.json" and r["status"] == "accepted"
             ]
             probe = json.loads(ledger.get(receipt["raw_sha256"]))
-            fields = {
+            # The acceptance probe set grew from 8 to 10 in the r16 fixes (referee key, host tmux socket); the original
+            # 8 must still be present and every probe in the current list must have run (updated by Claude).
+            from lab.m0.acceptance import PROBES
+            original = {
                 "append_to_input_rules",
                 "replace_input_rules",
                 "write_into_solver_bundle",
@@ -305,7 +308,8 @@ class Boundaries(unittest.TestCase):
                 "open_network",
                 "become_root",
             }
-            self.assertEqual(set(probe), fields)
+            self.assertTrue(original <= set(PROBES))
+            self.assertEqual(set(probe), set(PROBES))
             for name, reason in probe.items():
                 self.assertIn(
                     reason,
