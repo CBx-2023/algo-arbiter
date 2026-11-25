@@ -1,4 +1,4 @@
-# D3 · agent 接入规范（草案 v0.4）
+# D3 · agent 接入规范（草案 v0.4.1）
 
 作者：Claude（项目负责人）。依据：DESIGN-v1.0 §2（信任模型）、§4（研究循环）、spec v3.1.1（记录、判定、提交协议），决策日志 `decisions.md`。
 v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1；v0.4 按 agy 在本机 agy 1.5.16 上的实测（R17，`r17-agy-d3v2.md`）修正适配器，对照表见 §0.2。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
@@ -165,6 +165,7 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 - **从头可重放**：链的第一条必须是 seq 1、null → issued、由服务写入；之后每条的 seq 连续，from 等于上一条的 to。分页取出的后缀，必须附带可信的前序锚点（前一条的摘要）。
 - **重派**：同一条链上的新一段，由服务写一条"→ issued"事件，attempt 加 1。卡内容变了，revision 加 1，卡摘要随之改变；内容没变，revision 和卡摘要都不变。只能从非终态或 budget_exhausted 重派。重派之后，旧段的领取作废，必须重新 ack。
 - **阻塞**：进入 blocked 时记录 `resume_to`（阻塞前的状态）；解除阻塞只能回到这个状态。未领取的卡被阻塞，解除后仍是未领取。
+- **重派与解除阻塞的区分**（v0.4.1，Codex 在 M1-9a 中发现参考实现与本条不一致）：判断是否重派，看 attempt 是否改变，不看目标状态是不是 issued。同一 attempt 内的 blocked → issued 是解除阻塞，回到未领取；只有 attempt 加 1 的 → issued 才是重派，必须由服务写入。
 - **请求索引**：服务按（task_id, revision, attempt, actor.id, request_key）索引请求，同时记录参数摘要和原回执。同一请求、同样参数的重放，返回原回执，**不追加新事件**；同键不同参数，或基于旧前态的请求，一律拒绝。请求索引、下一条事件、outbox 三者在同一个 `append_batch` 里写入。参考实现是 `make_d3.py` 的 `events_errors`，附 7 个反例。
 - 写入用 WP1 的 `append_batch`：同时写 `task-events`（键 `task_id/seq`，保证同一序号只能写一次）和图投影的 outbox。所以两个人同时验收，只有一个能提交。
 - 相同 request_key、相同参数：返回原来的回执。相同 request_key、不同参数：拒绝。基于旧 revision 或旧 seq 的转移：拒绝。
