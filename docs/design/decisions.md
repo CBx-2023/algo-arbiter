@@ -86,3 +86,10 @@
 - **决定**：卡上的 `dev_runs` 或开发用的 CPU、墙钟用完，只关闭 `dev.run`（拒绝原因为 `dev_budget_exhausted`），任务不进入 budget_exhausted；`freeze`、`report.submit`、`done` 在卡的截止时间和 `max_turns` 内仍然允许。只有限定任务本身的硬上限（`max_turns`、token、`deadline_utc_ms`）用完，才进入 budget_exhausted，此后只能重派。
 - **理由**：用完开发预算的席位，仍应能交出它最好的代码；冻结和交付本身不消耗算力，宿主上限（轮次、token、截止）依然兜底。Codex 在 M1-9c 中指出，按旧版 §8，额外一次合法但已无名额的 dev.run 就会冻结席位，使其无法交付。
 - **影响**：写入 D3 v0.5 §6；服务实现由 Codex 在 M1-9d 中对齐。
+
+## D-012 · Codex 周用量将尽时的分工（2026-11-26，Claude）
+- **事实**：Codex 界面显示 `weekly limit: only 5% left · resets at 6:31 PM on 2 Dec`。Codex 弹出"是否切换到 gpt-6-luna"的菜单时，Claude 选择了保持当前模型（用户此前说过"不用考虑额度问题"，后续工作也需要强模型）。
+- **决定**：
+  1. Codex 剩下的额度优先用于完成 M2-0a（holdout 服务）；
+  2. 后台额度哨兵监视两个 agent 的窗格，一旦出现额度耗尽的提示就通知 Claude；
+  3. 若 Codex 中途停下，由 Claude 从它已提交的进度接手；在 12 月 2 日额度重置之前，需要独立复审的工作交给 agy。
