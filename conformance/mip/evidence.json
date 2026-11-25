@@ -1,0 +1,6778 @@
+{
+  "bga_params": {
+    "params": {
+      "decoder": "extended",
+      "max_iter": 12,
+      "pop_size": 12
+    },
+    "seed": 0
+  },
+  "dev_rules": "ding-m0-per-trip-none",
+  "enumerator_limits": {
+    "max_seconds": 60,
+    "max_states": 500000
+  },
+  "mip_version": "1.16.0",
+  "peer_versions": {
+    "ortools": "9.15.6755",
+    "python": "3.12.14"
+  },
+  "rows": [
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+        "mip_limit_s": 20,
+        "name": "odd-pair",
+        "operations": 4,
+        "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc"
+      },
+      "comparison": {
+        "best_verified_upper": 9,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 9,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 9.0,
+        "cli_seconds": 0.240228,
+        "exit_code": 0,
+        "model_sha256": "b6a49be201848ac935fe44f2283679527e991a5497b2fb2656781b94a323f354",
+        "objective": 9,
+        "schedule": {
+          "batches": [
+            {
+              "end": 9,
+              "id": "B3",
+              "machine": "M2",
+              "ops": [
+                "J1.2",
+                "J2.2"
+              ],
+              "start": 6,
+              "virtual": [
+                "V2"
+              ]
+            }
+          ],
+          "claimed_objective": 9,
+          "instance": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+          "processes": [
+            {
+              "end": 2,
+              "op": "J1.1",
+              "start": 1
+            },
+            {
+              "batch": "B3",
+              "end": 9,
+              "op": "J1.2",
+              "start": 6
+            },
+            {
+              "end": 5,
+              "op": "J2.1",
+              "start": 4
+            },
+            {
+              "batch": "B3",
+              "end": 9,
+              "op": "J2.2",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "batch": "B3",
+              "end": 2,
+              "from": "SUPPLY",
+              "id": "T12",
+              "lot": "V2",
+              "purpose": "balance_in",
+              "start": 1,
+              "to": "M2"
+            },
+            {
+              "end": 3,
+              "from": "M1",
+              "id": "T3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 2,
+              "to": "M2"
+            },
+            {
+              "end": 4,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "end": 6,
+              "from": "M1",
+              "id": "T8",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 10,
+              "from": "M2",
+              "id": "T5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 9,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 11,
+              "from": "M2",
+              "id": "T10",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 10,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "B3",
+              "id": "V2",
+              "qty": 1
+            }
+          ]
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 9,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:1c06b7a5b4f5de0d0073b35dcf6dfc6b8a90d7908e8a61629bd70fe75b6dead0",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.00285
+      },
+      "enumerator": {
+        "cli_seconds": 0.055677,
+        "elapsed_seconds": 0.0015892499941401184,
+        "objective": 9,
+        "states": 145,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.001937875000294298,
+        "cli_seconds": 0.063504,
+        "exit_code": 0,
+        "horizon": 15,
+        "lower_bound": 9,
+        "nodes": 1,
+        "objective": 9,
+        "raw_dual_bound": 9.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 9,
+              "id": "Mip9",
+              "machine": "M2",
+              "ops": [
+                "J1.2",
+                "J2.2"
+              ],
+              "start": 6,
+              "virtual": [
+                "Mip10"
+              ]
+            }
+          ],
+          "claimed_objective": 9,
+          "instance": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+          "processes": [
+            {
+              "end": 2,
+              "op": "J1.1",
+              "start": 1
+            },
+            {
+              "batch": "Mip9",
+              "end": 9,
+              "op": "J1.2",
+              "start": 6
+            },
+            {
+              "end": 5,
+              "op": "J2.1",
+              "start": 4
+            },
+            {
+              "batch": "Mip9",
+              "end": 9,
+              "op": "J2.2",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 3,
+              "from": "M1",
+              "id": "Mip2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 4,
+              "to": "M2"
+            },
+            {
+              "end": 4,
+              "from": "M0",
+              "id": "Mip5",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "end": 6,
+              "from": "M1",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "batch": "Mip9",
+              "end": 2,
+              "from": "SUPPLY",
+              "id": "Mip11",
+              "lot": "Mip10",
+              "purpose": "balance_in",
+              "start": 1,
+              "to": "M2"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "Mip9",
+              "id": "Mip10",
+              "qty": 1
+            }
+          ]
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.0117714160005562,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 9,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:0abe8e8dbd4094bef1d62f00feed45b1fed9efc0c65f9af402da86ab6790629d",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+        "mip_limit_s": 20,
+        "name": "buffer-detour",
+        "operations": 4,
+        "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc"
+      },
+      "comparison": {
+        "best_verified_upper": 7,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 7,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 7.0,
+        "cli_seconds": 0.238868,
+        "exit_code": 0,
+        "model_sha256": "2c83dea2326203ec6064e8beffca6d7dc638c36b128794828455e34da81e7c8c",
+        "objective": 7,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+          "processes": [
+            {
+              "end": 3,
+              "op": "J1.1",
+              "start": 2
+            },
+            {
+              "end": 6,
+              "op": "J1.2",
+              "start": 5
+            },
+            {
+              "end": 2,
+              "op": "J2.1",
+              "start": 1
+            },
+            {
+              "end": 7,
+              "op": "J2.2",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 1,
+              "to": "M1"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 3,
+              "from": "M2",
+              "id": "T7",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 4,
+              "from": "M1",
+              "id": "T2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 3,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 4,
+              "to": "M2"
+            },
+            {
+              "end": 6,
+              "from": "M0",
+              "id": "T9",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 5,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 7,
+              "from": "M2",
+              "id": "T5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 6,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 8,
+              "from": "M1",
+              "id": "T10",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 7,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:8707c35cfb991644de9b30e8977c3cf8fc3a136ecf7d70edbf825607d09a6cea",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.002418
+      },
+      "enumerator": {
+        "cli_seconds": 0.049319,
+        "elapsed_seconds": 0.001292541972361505,
+        "objective": 7,
+        "states": 94,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.0013136659981682897,
+        "cli_seconds": 0.064178,
+        "exit_code": 0,
+        "horizon": 15,
+        "lower_bound": 7,
+        "nodes": 1,
+        "objective": 7,
+        "raw_dual_bound": 7.0,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+          "processes": [
+            {
+              "end": 3,
+              "op": "J1.1",
+              "start": 2
+            },
+            {
+              "end": 7,
+              "op": "J1.2",
+              "start": 6
+            },
+            {
+              "end": 2,
+              "op": "J2.1",
+              "start": 1
+            },
+            {
+              "end": 6,
+              "op": "J2.2",
+              "start": 5
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 1,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 4,
+              "from": "M1",
+              "id": "Mip2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 3,
+              "to": "M0"
+            },
+            {
+              "end": 6,
+              "from": "M0",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 8,
+              "from": "M2",
+              "id": "Mip4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 7,
+              "to": "M0"
+            },
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "Mip5",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 3,
+              "from": "M2",
+              "id": "Mip6",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 4,
+              "to": "M1"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.011079834017436951,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:0e001ae793e84aab968613c58767146c86f19e6a99360da041df0edbe805792f",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+        "mip_limit_s": 20,
+        "name": "same-machine",
+        "operations": 6,
+        "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc"
+      },
+      "comparison": {
+        "best_verified_upper": 7,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 7,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 7.0,
+        "cli_seconds": 0.239277,
+        "exit_code": 0,
+        "model_sha256": "de8f4b360993c099ffbfe9017271141ad9a03007393d536180f99444a7da05b8",
+        "objective": 7,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+          "processes": [
+            {
+              "end": 0,
+              "op": "J1.1",
+              "start": 0
+            },
+            {
+              "end": 6,
+              "op": "J1.2",
+              "start": 4
+            },
+            {
+              "end": 7,
+              "op": "J1.3",
+              "start": 6
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "end": 2,
+              "op": "J2.2",
+              "start": 1
+            },
+            {
+              "end": 4,
+              "op": "J2.3",
+              "start": 4
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "T5",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 3,
+              "from": "M1",
+              "id": "T6",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "end": 4,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 8,
+              "from": "M1",
+              "id": "T4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 7,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:87b45b4b3c6827902bad9e3d61b2a1b32074e7151da69c5c334cf92a5f71d237",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.001817
+      },
+      "enumerator": {
+        "cli_seconds": 0.048814,
+        "elapsed_seconds": 0.0009254160104319453,
+        "objective": 7,
+        "states": 16,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.0011344579979777336,
+        "cli_seconds": 0.05397,
+        "exit_code": 0,
+        "horizon": 9,
+        "lower_bound": 7,
+        "nodes": 1,
+        "objective": 7,
+        "raw_dual_bound": 7.0,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+          "processes": [
+            {
+              "end": 0,
+              "op": "J1.1",
+              "start": 0
+            },
+            {
+              "end": 6,
+              "op": "J1.2",
+              "start": 4
+            },
+            {
+              "end": 7,
+              "op": "J1.3",
+              "start": 6
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "end": 2,
+              "op": "J2.2",
+              "start": 1
+            },
+            {
+              "end": 7,
+              "op": "J2.3",
+              "start": 7
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 4,
+              "from": "M0",
+              "id": "Mip2",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 8,
+              "from": "M1",
+              "id": "Mip5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 7,
+              "to": "M0"
+            },
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 3,
+              "from": "M1",
+              "id": "Mip8",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 2,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.003814792027696967,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:c34bec2e67cb445d7670fe2c8f3f1e47a1429eda6ed32a7aab2627480460e5ae",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+        "mip_limit_s": 20,
+        "name": "four-ops",
+        "operations": 8,
+        "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc"
+      },
+      "comparison": {
+        "best_verified_upper": 7,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 7,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 7.0,
+        "cli_seconds": 0.242358,
+        "exit_code": 0,
+        "model_sha256": "d9c8d8864c1544f55df2d15c822733c5bcf92e89dafc5146cc97913388abe188",
+        "objective": 7,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+          "processes": [
+            {
+              "end": 0,
+              "op": "J1.1",
+              "start": 0
+            },
+            {
+              "end": 2,
+              "op": "J1.2",
+              "start": 1
+            },
+            {
+              "end": 6,
+              "op": "J1.3",
+              "start": 5
+            },
+            {
+              "end": 7,
+              "op": "J1.4",
+              "start": 7
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "end": 3,
+              "op": "J2.2",
+              "start": 2
+            },
+            {
+              "end": 5,
+              "op": "J2.3",
+              "start": 4
+            },
+            {
+              "end": 6,
+              "op": "J2.4",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 1,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 3,
+              "from": "M1",
+              "id": "T2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "end": 4,
+              "from": "M2",
+              "id": "T8",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 4,
+              "to": "M2"
+            },
+            {
+              "end": 6,
+              "from": "M1",
+              "id": "T10",
+              "lot": "J2",
+              "op": "J2.4",
+              "purpose": "route",
+              "start": 5,
+              "to": "M0"
+            },
+            {
+              "end": 7,
+              "from": "M2",
+              "id": "T5",
+              "lot": "J1",
+              "op": "J1.4",
+              "purpose": "route",
+              "start": 6,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:feb13085f426c4928f9be8e8639eff0913f4bac93c390385caec15c33b3ed32f",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.0021060000000000002
+      },
+      "enumerator": {
+        "cli_seconds": 0.048877,
+        "elapsed_seconds": 0.0011223339824937284,
+        "objective": 7,
+        "states": 25,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.0016174999764189124,
+        "cli_seconds": 0.063302,
+        "exit_code": 0,
+        "horizon": 10,
+        "lower_bound": 7,
+        "nodes": 1,
+        "objective": 7,
+        "raw_dual_bound": 7.0,
+        "schedule": {
+          "batches": [],
+          "claimed_objective": 7,
+          "instance": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+          "processes": [
+            {
+              "end": 0,
+              "op": "J1.1",
+              "start": 0
+            },
+            {
+              "end": 2,
+              "op": "J1.2",
+              "start": 1
+            },
+            {
+              "end": 6,
+              "op": "J1.3",
+              "start": 5
+            },
+            {
+              "end": 7,
+              "op": "J1.4",
+              "start": 7
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "end": 3,
+              "op": "J2.2",
+              "start": 2
+            },
+            {
+              "end": 5,
+              "op": "J2.3",
+              "start": 4
+            },
+            {
+              "end": 6,
+              "op": "J2.4",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "Mip2",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 3,
+              "from": "M1",
+              "id": "Mip3",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 2,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "Mip4",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 4,
+              "to": "M2"
+            },
+            {
+              "end": 7,
+              "from": "M2",
+              "id": "Mip5",
+              "lot": "J1",
+              "op": "J1.4",
+              "purpose": "route",
+              "start": 6,
+              "to": "M0"
+            },
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 1,
+              "to": "M2"
+            },
+            {
+              "end": 4,
+              "from": "M2",
+              "id": "Mip9",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 3,
+              "to": "M1"
+            },
+            {
+              "end": 6,
+              "from": "M1",
+              "id": "Mip10",
+              "lot": "J2",
+              "op": "J2.4",
+              "purpose": "route",
+              "start": 5,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.004894916026387364,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 7,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:1918b744dcc7eee5f117bfe1b42aa0e4904e96a2994d4223f960c3673fb6cb38",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+        "mip_limit_s": 20,
+        "name": "circle-unload",
+        "operations": 4,
+        "rules": "sha256:783d7a4e0cbfa10515df9f55e8c51cac3483c4eea74cde06db82b10fd299ec38"
+      },
+      "comparison": {
+        "best_verified_upper": 14,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 14,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 14.0,
+        "cli_seconds": 0.240158,
+        "exit_code": 0,
+        "model_sha256": "bb65daca1fc5272be446cdc572e298916b1e0206a486c5a909e68114e257346b",
+        "objective": 14,
+        "schedule": {
+          "batches": [
+            {
+              "end": 11,
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.1"
+              ],
+              "start": 9,
+              "virtual": [
+                "V1"
+              ]
+            },
+            {
+              "end": 3,
+              "id": "B2",
+              "machine": "M2",
+              "ops": [
+                "J2.1"
+              ],
+              "start": 2,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 14,
+          "instance": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+          "processes": [
+            {
+              "batch": "B1",
+              "end": 11,
+              "op": "J1.1",
+              "start": 9
+            },
+            {
+              "end": 14,
+              "op": "J1.2",
+              "start": 14
+            },
+            {
+              "batch": "B2",
+              "end": 3,
+              "op": "J2.1",
+              "start": 2
+            },
+            {
+              "end": 9,
+              "op": "J2.2",
+              "start": 9
+            }
+          ],
+          "rules": "sha256:783d7a4e0cbfa10515df9f55e8c51cac3483c4eea74cde06db82b10fd299ec38",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "T3",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "end": 5,
+              "from": "M2",
+              "id": "T4",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 3,
+              "to": "M0"
+            },
+            {
+              "end": 8,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "batch": "B1",
+              "end": 9,
+              "from": "SUPPLY",
+              "id": "T5",
+              "lot": "V1",
+              "purpose": "balance_in",
+              "start": 8,
+              "to": "M2"
+            },
+            {
+              "end": 14,
+              "from": "M2",
+              "id": "T2",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 11,
+              "to": "M0"
+            },
+            {
+              "batch": "B1",
+              "end": 15,
+              "from": "M2",
+              "id": "T6",
+              "lot": "V1",
+              "purpose": "balance_out",
+              "start": 14,
+              "to": "SUPPLY"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "B1",
+              "id": "V1",
+              "qty": 1
+            }
+          ]
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 14,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:436c35e8fe6a8182a8837451a9e6cdfb1e9deb2c8249c7c915c8811f017089c9",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.001598
+      },
+      "enumerator": {
+        "cli_seconds": 0.0493,
+        "elapsed_seconds": 0.0009765000431798398,
+        "objective": 14,
+        "states": 16,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.001659915957134217,
+        "cli_seconds": 0.05508,
+        "exit_code": 0,
+        "horizon": 17,
+        "lower_bound": 14,
+        "nodes": 1,
+        "objective": 14,
+        "raw_dual_bound": 14.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 3,
+              "id": "Mip5",
+              "machine": "M2",
+              "ops": [
+                "J2.1"
+              ],
+              "start": 2,
+              "virtual": []
+            },
+            {
+              "end": 11,
+              "id": "Mip9",
+              "machine": "M2",
+              "ops": [
+                "J1.1"
+              ],
+              "start": 9,
+              "virtual": [
+                "Mip10"
+              ]
+            }
+          ],
+          "claimed_objective": 14,
+          "instance": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+          "processes": [
+            {
+              "batch": "Mip9",
+              "end": 11,
+              "op": "J1.1",
+              "start": 9
+            },
+            {
+              "end": 14,
+              "op": "J1.2",
+              "start": 14
+            },
+            {
+              "batch": "Mip5",
+              "end": 3,
+              "op": "J2.1",
+              "start": 2
+            },
+            {
+              "end": 13,
+              "op": "J2.2",
+              "start": 13
+            }
+          ],
+          "rules": "sha256:783d7a4e0cbfa10515df9f55e8c51cac3483c4eea74cde06db82b10fd299ec38",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 9,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 6,
+              "to": "M2"
+            },
+            {
+              "end": 14,
+              "from": "M2",
+              "id": "Mip2",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 11,
+              "to": "M0"
+            },
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "Mip3",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "end": 5,
+              "from": "M2",
+              "id": "Mip4",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 3,
+              "to": "M0"
+            },
+            {
+              "batch": "Mip9",
+              "end": 6,
+              "from": "SUPPLY",
+              "id": "Mip11",
+              "lot": "Mip10",
+              "purpose": "balance_in",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "batch": "Mip9",
+              "end": 16,
+              "from": "M2",
+              "id": "Mip12",
+              "lot": "Mip10",
+              "purpose": "balance_out",
+              "start": 15,
+              "to": "SUPPLY"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "Mip9",
+              "id": "Mip10",
+              "qty": 1
+            }
+          ]
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.003957209002692252,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 14,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:c02adad1270e6c619e687e5a41871e67f4179c3bb1481f9f1c8fc73a6b67cbe4",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "case": {
+        "cp_limit_s": 20,
+        "group": "tiny-v1.1",
+        "instance": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+        "mip_limit_s": 20,
+        "name": "batch-window",
+        "operations": 9,
+        "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc"
+      },
+      "comparison": {
+        "best_verified_upper": 9,
+        "checks": {
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true,
+          "tiny_exact_peers": true
+        },
+        "known_peer_optimum": 9,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 9.0,
+        "cli_seconds": 0.247746,
+        "exit_code": 0,
+        "model_sha256": "83618328793ab0484b140d6d3959e47427da6a39f713cc5cb0285eed09483912",
+        "objective": 9,
+        "schedule": {
+          "batches": [
+            {
+              "end": 8,
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.2"
+              ],
+              "start": 6,
+              "virtual": []
+            },
+            {
+              "end": 3,
+              "id": "B6",
+              "machine": "M2",
+              "ops": [
+                "J2.2",
+                "J3.2"
+              ],
+              "start": 2,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 9,
+          "instance": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+          "processes": [
+            {
+              "end": 4,
+              "op": "J1.1",
+              "start": 3
+            },
+            {
+              "batch": "B1",
+              "end": 8,
+              "op": "J1.2",
+              "start": 6
+            },
+            {
+              "end": 9,
+              "op": "J1.3",
+              "start": 9
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "batch": "B6",
+              "end": 3,
+              "op": "J2.2",
+              "start": 2
+            },
+            {
+              "end": 6,
+              "op": "J2.3",
+              "start": 6
+            },
+            {
+              "end": 0,
+              "op": "J3.1",
+              "start": 0
+            },
+            {
+              "batch": "B6",
+              "end": 3,
+              "op": "J3.2",
+              "start": 2
+            },
+            {
+              "end": 6,
+              "op": "J3.3",
+              "start": 6
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "T8",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 1,
+              "to": "M2"
+            },
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 2,
+              "to": "M1"
+            },
+            {
+              "end": 4,
+              "from": "M2",
+              "id": "T7",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 3,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M2",
+              "id": "T9",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 4,
+              "to": "M0"
+            },
+            {
+              "end": 6,
+              "from": "M1",
+              "id": "T3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 5,
+              "to": "M2"
+            },
+            {
+              "end": 9,
+              "from": "M2",
+              "id": "T5",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 8,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 9,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:938f609f1ca80fd548d767c362b82c6be7945b23ebeddb1051fc9e098d279009",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.0028190000000000003
+      },
+      "enumerator": {
+        "cli_seconds": 0.050356,
+        "elapsed_seconds": 0.0016804999904707074,
+        "objective": 9,
+        "states": 128,
+        "status": "optimal"
+      },
+      "mip": {
+        "build_seconds": 0.002955665986519307,
+        "cli_seconds": 0.078814,
+        "exit_code": 0,
+        "horizon": 12,
+        "lower_bound": 9,
+        "nodes": 29,
+        "objective": 9,
+        "raw_dual_bound": 9.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 2,
+              "id": "Mip11",
+              "machine": "M2",
+              "ops": [
+                "J3.2"
+              ],
+              "start": 1,
+              "virtual": []
+            },
+            {
+              "end": 7,
+              "id": "Mip14",
+              "machine": "M2",
+              "ops": [
+                "J1.2",
+                "J2.2"
+              ],
+              "start": 5,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 9,
+          "instance": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+          "processes": [
+            {
+              "end": 3,
+              "op": "J1.1",
+              "start": 2
+            },
+            {
+              "batch": "Mip14",
+              "end": 7,
+              "op": "J1.2",
+              "start": 5
+            },
+            {
+              "end": 9,
+              "op": "J1.3",
+              "start": 9
+            },
+            {
+              "end": 0,
+              "op": "J2.1",
+              "start": 0
+            },
+            {
+              "batch": "Mip14",
+              "end": 7,
+              "op": "J2.2",
+              "start": 5
+            },
+            {
+              "end": 8,
+              "op": "J2.3",
+              "start": 8
+            },
+            {
+              "end": 0,
+              "op": "J3.1",
+              "start": 0
+            },
+            {
+              "batch": "Mip11",
+              "end": 2,
+              "op": "J3.2",
+              "start": 1
+            },
+            {
+              "end": 8,
+              "op": "J3.3",
+              "start": 8
+            }
+          ],
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 2,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 1,
+              "to": "M1"
+            },
+            {
+              "end": 4,
+              "from": "M1",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 3,
+              "to": "M2"
+            },
+            {
+              "end": 9,
+              "from": "M2",
+              "id": "Mip4",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 8,
+              "to": "M0"
+            },
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "Mip6",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 4,
+              "to": "M2"
+            },
+            {
+              "end": 8,
+              "from": "M2",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 7,
+              "to": "M0"
+            },
+            {
+              "end": 1,
+              "from": "M0",
+              "id": "Mip9",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 0,
+              "to": "M2"
+            },
+            {
+              "end": 3,
+              "from": "M2",
+              "id": "Mip10",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 2,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "serial",
+        "solve_seconds": 0.025940584018826485,
+        "solver_status": "Optimal",
+        "start": null,
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 9,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:7d50f0f3cbd36c7e0c03ec2e1af92b800b77129311b9ae6ce7e52e1c1fbac265",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "bga": {
+        "cli_seconds": 0.067216,
+        "schedule": {
+          "batches": [
+            {
+              "end": 188,
+              "id": "B1",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J6.1",
+                "J3.1"
+              ],
+              "start": 38,
+              "virtual": []
+            },
+            {
+              "end": 367,
+              "id": "B2",
+              "machine": "M3",
+              "ops": [
+                "J4.3",
+                "J5.3",
+                "J2.2"
+              ],
+              "start": 217,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 405,
+          "instance": "sha256:a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2",
+          "processes": [
+            {
+              "end": 23,
+              "op": "J1.1",
+              "start": 3
+            },
+            {
+              "end": 62,
+              "op": "J5.1",
+              "start": 29
+            },
+            {
+              "batch": "B1",
+              "end": 188,
+              "op": "J1.2",
+              "start": 38
+            },
+            {
+              "batch": "B1",
+              "end": 188,
+              "op": "J6.1",
+              "start": 38
+            },
+            {
+              "batch": "B1",
+              "end": 188,
+              "op": "J3.1",
+              "start": 38
+            },
+            {
+              "end": 122,
+              "op": "J4.1",
+              "start": 68
+            },
+            {
+              "end": 162,
+              "op": "J4.2",
+              "start": 127
+            },
+            {
+              "end": 197,
+              "op": "J2.1",
+              "start": 130
+            },
+            {
+              "end": 180,
+              "op": "J5.2",
+              "start": 170
+            },
+            {
+              "end": 218,
+              "op": "J1.3",
+              "start": 211
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J4.3",
+              "start": 217
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J5.3",
+              "start": 217
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J2.2",
+              "start": 217
+            },
+            {
+              "end": 230,
+              "op": "J6.2",
+              "start": 220
+            },
+            {
+              "end": 267,
+              "op": "J6.3",
+              "start": 235
+            },
+            {
+              "end": 302,
+              "op": "J3.2",
+              "start": 238
+            },
+            {
+              "end": 373,
+              "op": "J3.3",
+              "start": 307
+            },
+            {
+              "end": 405,
+              "op": "J2.3",
+              "start": 384
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 26,
+              "from": "M1",
+              "id": "T2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 23,
+              "to": "M0"
+            },
+            {
+              "end": 29,
+              "from": "M0",
+              "id": "T3",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 26,
+              "to": "M1"
+            },
+            {
+              "end": 32,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 29,
+              "to": "M3"
+            },
+            {
+              "end": 35,
+              "from": "M0",
+              "id": "T5",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 32,
+              "to": "M3"
+            },
+            {
+              "end": 38,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 35,
+              "to": "M3"
+            },
+            {
+              "after_op": "J5.1",
+              "end": 65,
+              "from": "M1",
+              "id": "T7",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 62,
+              "to": "M0"
+            },
+            {
+              "end": 68,
+              "from": "M0",
+              "id": "T8",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 65,
+              "to": "M1"
+            },
+            {
+              "end": 127,
+              "from": "M1",
+              "id": "T9",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 122,
+              "to": "M2"
+            },
+            {
+              "end": 130,
+              "from": "M0",
+              "id": "T10",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 127,
+              "to": "M1"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 166,
+              "from": "M2",
+              "id": "T11",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 162,
+              "to": "M0"
+            },
+            {
+              "end": 170,
+              "from": "M0",
+              "id": "T12",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 166,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 191,
+              "from": "M3",
+              "id": "T13",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 188,
+              "to": "M0"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 194,
+              "from": "M3",
+              "id": "T14",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 191,
+              "to": "M0"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 197,
+              "from": "M3",
+              "id": "T15",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 194,
+              "to": "M0"
+            },
+            {
+              "end": 200,
+              "from": "M0",
+              "id": "T16",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 197,
+              "to": "M3"
+            },
+            {
+              "end": 207,
+              "from": "M2",
+              "id": "T17",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 200,
+              "to": "M3"
+            },
+            {
+              "end": 211,
+              "from": "M0",
+              "id": "T18",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 207,
+              "to": "M2"
+            },
+            {
+              "end": 217,
+              "from": "M1",
+              "id": "T19",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 211,
+              "to": "M3"
+            },
+            {
+              "end": 220,
+              "from": "M0",
+              "id": "T20",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 217,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 224,
+              "from": "M2",
+              "id": "T21",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 220,
+              "to": "M0"
+            },
+            {
+              "end": 235,
+              "from": "M1",
+              "id": "T22",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 230,
+              "to": "M2"
+            },
+            {
+              "end": 238,
+              "from": "M0",
+              "id": "T23",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 235,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 271,
+              "from": "M2",
+              "id": "T24",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 267,
+              "to": "M0"
+            },
+            {
+              "end": 307,
+              "from": "M1",
+              "id": "T25",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 302,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 377,
+              "from": "M2",
+              "id": "T26",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 373,
+              "to": "M0"
+            },
+            {
+              "end": 384,
+              "from": "M3",
+              "id": "T27",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 377,
+              "to": "M2"
+            }
+          ],
+          "virtual_units": []
+        },
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 405,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:dca3a89d02830d6ec981af0f8448cde3a19c9a500eb2ea271faaa15bbb207477",
+          "status": "valid",
+          "violations": []
+        }
+      },
+      "case": {
+        "cp_limit_s": 60,
+        "group": "sample_54",
+        "instance": "sha256:a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2",
+        "mip_limit_s": 60,
+        "name": "n6_m3_L1-seed0",
+        "operations": 18,
+        "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a"
+      },
+      "comparison": {
+        "best_verified_upper": 385,
+        "checks": {
+          "bga_witness": true,
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true
+        },
+        "known_peer_optimum": 385,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 385.0,
+        "cli_seconds": 1.213205,
+        "exit_code": 0,
+        "model_sha256": "e5deb7937fc8c8cdcce4329eef63598b6bf34266e320c97760711c13a73f9167",
+        "objective": 385,
+        "schedule": {
+          "batches": [
+            {
+              "end": 182,
+              "id": "B26",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J3.1",
+                "J6.1"
+              ],
+              "start": 32,
+              "virtual": []
+            },
+            {
+              "end": 357,
+              "id": "B30",
+              "machine": "M3",
+              "ops": [
+                "J2.2",
+                "J4.3",
+                "J5.3"
+              ],
+              "start": 207,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 385,
+          "instance": "sha256:a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2",
+          "processes": [
+            {
+              "end": 23,
+              "op": "J1.1",
+              "start": 3
+            },
+            {
+              "batch": "B26",
+              "end": 182,
+              "op": "J1.2",
+              "start": 32
+            },
+            {
+              "end": 218,
+              "op": "J1.3",
+              "start": 211
+            },
+            {
+              "end": 195,
+              "op": "J2.1",
+              "start": 128
+            },
+            {
+              "batch": "B30",
+              "end": 357,
+              "op": "J2.2",
+              "start": 207
+            },
+            {
+              "end": 385,
+              "op": "J2.3",
+              "start": 364
+            },
+            {
+              "batch": "B26",
+              "end": 182,
+              "op": "J3.1",
+              "start": 32
+            },
+            {
+              "end": 281,
+              "op": "J3.2",
+              "start": 217
+            },
+            {
+              "end": 352,
+              "op": "J3.3",
+              "start": 286
+            },
+            {
+              "end": 122,
+              "op": "J4.1",
+              "start": 68
+            },
+            {
+              "end": 177,
+              "op": "J4.2",
+              "start": 142
+            },
+            {
+              "batch": "B30",
+              "end": 357,
+              "op": "J4.3",
+              "start": 207
+            },
+            {
+              "end": 62,
+              "op": "J5.1",
+              "start": 29
+            },
+            {
+              "end": 82,
+              "op": "J5.2",
+              "start": 72
+            },
+            {
+              "batch": "B30",
+              "end": 357,
+              "op": "J5.3",
+              "start": 207
+            },
+            {
+              "batch": "B26",
+              "end": 182,
+              "op": "J6.1",
+              "start": 32
+            },
+            {
+              "end": 211,
+              "op": "J6.2",
+              "start": 201
+            },
+            {
+              "end": 258,
+              "op": "J6.3",
+              "start": 226
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 7,
+              "from": "M0",
+              "id": "T41",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 4,
+              "to": "M3"
+            },
+            {
+              "end": 10,
+              "from": "M0",
+              "id": "T17",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 7,
+              "to": "M3"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 26,
+              "from": "M1",
+              "id": "T2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 23,
+              "to": "M0"
+            },
+            {
+              "end": 29,
+              "from": "M0",
+              "id": "T33",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 26,
+              "to": "M1"
+            },
+            {
+              "end": 32,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 29,
+              "to": "M3"
+            },
+            {
+              "after_op": "J5.1",
+              "end": 65,
+              "from": "M1",
+              "id": "T34",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 62,
+              "to": "M0"
+            },
+            {
+              "end": 68,
+              "from": "M0",
+              "id": "T25",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 65,
+              "to": "M1"
+            },
+            {
+              "end": 72,
+              "from": "M0",
+              "id": "T36",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 68,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.1",
+              "end": 125,
+              "from": "M1",
+              "id": "T26",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 122,
+              "to": "M0"
+            },
+            {
+              "end": 128,
+              "from": "M0",
+              "id": "T9",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 125,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 132,
+              "from": "M2",
+              "id": "T37",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 128,
+              "to": "M0"
+            },
+            {
+              "end": 142,
+              "from": "M0",
+              "id": "T28",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 138,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 181,
+              "from": "M2",
+              "id": "T29",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 177,
+              "to": "M0"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 185,
+              "from": "M3",
+              "id": "T18",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 182,
+              "to": "M0"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 188,
+              "from": "M3",
+              "id": "T42",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 185,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 191,
+              "from": "M3",
+              "id": "T5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 188,
+              "to": "M0"
+            },
+            {
+              "end": 194,
+              "from": "M0",
+              "id": "T39",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 191,
+              "to": "M3"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 198,
+              "from": "M1",
+              "id": "T10",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 195,
+              "to": "M0"
+            },
+            {
+              "end": 201,
+              "from": "M0",
+              "id": "T44",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 198,
+              "to": "M1"
+            },
+            {
+              "end": 204,
+              "from": "M0",
+              "id": "T12",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 201,
+              "to": "M3"
+            },
+            {
+              "end": 207,
+              "from": "M0",
+              "id": "T31",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 204,
+              "to": "M3"
+            },
+            {
+              "end": 211,
+              "from": "M0",
+              "id": "T7",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 207,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 214,
+              "from": "M1",
+              "id": "T45",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 211,
+              "to": "M0"
+            },
+            {
+              "end": 217,
+              "from": "M0",
+              "id": "T20",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 214,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 222,
+              "from": "M2",
+              "id": "T8",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 218,
+              "to": "M0"
+            },
+            {
+              "end": 226,
+              "from": "M0",
+              "id": "T47",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 222,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 281,
+              "from": "M2",
+              "id": "T48",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 277,
+              "to": "M0"
+            },
+            {
+              "end": 286,
+              "from": "M1",
+              "id": "T22",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 281,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 356,
+              "from": "M2",
+              "id": "T24",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 352,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 360,
+              "from": "M3",
+              "id": "T13",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 357,
+              "to": "M0"
+            },
+            {
+              "end": 364,
+              "from": "M0",
+              "id": "T15",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 360,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.3",
+              "end": 390,
+              "from": "M2",
+              "id": "T16",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 386,
+              "to": "M0"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 526,
+              "from": "M3",
+              "id": "T32",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 523,
+              "to": "M0"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 584,
+              "from": "M3",
+              "id": "T40",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 581,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 385,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:667a19d7ef040ec21cf76aa57a96d46e0d2f322ea7789db0c7ebcb4e90efef07",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 0.974265
+      },
+      "mip": {
+        "build_seconds": 0.018804459017701447,
+        "cli_seconds": 0.51201,
+        "exit_code": 0,
+        "horizon": 427,
+        "lower_bound": 385,
+        "nodes": 553,
+        "objective": 385,
+        "raw_dual_bound": 385.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 182,
+              "id": "Mip37",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J3.1",
+                "J6.1"
+              ],
+              "start": 32,
+              "virtual": []
+            },
+            {
+              "end": 357,
+              "id": "Mip40",
+              "machine": "M3",
+              "ops": [
+                "J2.2",
+                "J4.3",
+                "J5.3"
+              ],
+              "start": 207,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 385,
+          "instance": "sha256:a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2",
+          "processes": [
+            {
+              "end": 23,
+              "op": "J1.1",
+              "start": 3
+            },
+            {
+              "batch": "Mip37",
+              "end": 182,
+              "op": "J1.2",
+              "start": 32
+            },
+            {
+              "end": 218,
+              "op": "J1.3",
+              "start": 211
+            },
+            {
+              "end": 195,
+              "op": "J2.1",
+              "start": 128
+            },
+            {
+              "batch": "Mip40",
+              "end": 357,
+              "op": "J2.2",
+              "start": 207
+            },
+            {
+              "end": 385,
+              "op": "J2.3",
+              "start": 364
+            },
+            {
+              "batch": "Mip37",
+              "end": 182,
+              "op": "J3.1",
+              "start": 32
+            },
+            {
+              "end": 281,
+              "op": "J3.2",
+              "start": 217
+            },
+            {
+              "end": 352,
+              "op": "J3.3",
+              "start": 286
+            },
+            {
+              "end": 83,
+              "op": "J4.1",
+              "start": 29
+            },
+            {
+              "end": 128,
+              "op": "J4.2",
+              "start": 93
+            },
+            {
+              "batch": "Mip40",
+              "end": 357,
+              "op": "J4.3",
+              "start": 207
+            },
+            {
+              "end": 122,
+              "op": "J5.1",
+              "start": 89
+            },
+            {
+              "end": 146,
+              "op": "J5.2",
+              "start": 136
+            },
+            {
+              "batch": "Mip40",
+              "end": 357,
+              "op": "J5.3",
+              "start": 207
+            },
+            {
+              "batch": "Mip37",
+              "end": 182,
+              "op": "J6.1",
+              "start": 32
+            },
+            {
+              "end": 211,
+              "op": "J6.2",
+              "start": 201
+            },
+            {
+              "end": 258,
+              "op": "J6.3",
+              "start": 226
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 26,
+              "from": "M1",
+              "id": "Mip2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 23,
+              "to": "M0"
+            },
+            {
+              "end": 32,
+              "from": "M0",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 29,
+              "to": "M3"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 191,
+              "from": "M3",
+              "id": "Mip4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 188,
+              "to": "M0"
+            },
+            {
+              "end": 211,
+              "from": "M0",
+              "id": "Mip5",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 207,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 222,
+              "from": "M2",
+              "id": "Mip6",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 218,
+              "to": "M0"
+            },
+            {
+              "end": 128,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 125,
+              "to": "M1"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 198,
+              "from": "M1",
+              "id": "Mip8",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 195,
+              "to": "M0"
+            },
+            {
+              "end": 204,
+              "from": "M0",
+              "id": "Mip9",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 201,
+              "to": "M3"
+            },
+            {
+              "end": 364,
+              "from": "M3",
+              "id": "Mip11",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 357,
+              "to": "M2"
+            },
+            {
+              "end": 23,
+              "from": "M0",
+              "id": "Mip13",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 20,
+              "to": "M3"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 188,
+              "from": "M3",
+              "id": "Mip14",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 185,
+              "to": "M0"
+            },
+            {
+              "end": 217,
+              "from": "M0",
+              "id": "Mip15",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 214,
+              "to": "M1"
+            },
+            {
+              "end": 286,
+              "from": "M1",
+              "id": "Mip17",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 281,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 357,
+              "from": "M2",
+              "id": "Mip18",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 353,
+              "to": "M0"
+            },
+            {
+              "end": 29,
+              "from": "M0",
+              "id": "Mip19",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 26,
+              "to": "M1"
+            },
+            {
+              "after_op": "J4.1",
+              "end": 86,
+              "from": "M1",
+              "id": "Mip20",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 83,
+              "to": "M0"
+            },
+            {
+              "end": 93,
+              "from": "M0",
+              "id": "Mip21",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 89,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 132,
+              "from": "M2",
+              "id": "Mip22",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 128,
+              "to": "M0"
+            },
+            {
+              "end": 207,
+              "from": "M0",
+              "id": "Mip23",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 204,
+              "to": "M3"
+            },
+            {
+              "end": 89,
+              "from": "M0",
+              "id": "Mip25",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 86,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.1",
+              "end": 125,
+              "from": "M1",
+              "id": "Mip26",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 122,
+              "to": "M0"
+            },
+            {
+              "end": 136,
+              "from": "M0",
+              "id": "Mip27",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 132,
+              "to": "M2"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 150,
+              "from": "M2",
+              "id": "Mip28",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 146,
+              "to": "M0"
+            },
+            {
+              "end": 194,
+              "from": "M0",
+              "id": "Mip29",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 191,
+              "to": "M3"
+            },
+            {
+              "end": 6,
+              "from": "M0",
+              "id": "Mip31",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 3,
+              "to": "M3"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 185,
+              "from": "M3",
+              "id": "Mip32",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 182,
+              "to": "M0"
+            },
+            {
+              "end": 201,
+              "from": "M0",
+              "id": "Mip33",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 198,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 214,
+              "from": "M1",
+              "id": "Mip34",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 211,
+              "to": "M0"
+            },
+            {
+              "end": 226,
+              "from": "M0",
+              "id": "Mip35",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 222,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 281,
+              "from": "M2",
+              "id": "Mip36",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 277,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "supplied",
+        "solve_seconds": 0.42008516599889845,
+        "solver_status": "Optimal",
+        "start": {
+          "objective": 405,
+          "schedule_raw": "sha256:dca3a89d02830d6ec981af0f8448cde3a19c9a500eb2ea271faaa15bbb207477",
+          "source": "bga"
+        },
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 385,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:0fcdce73388e76f38ceeca8cefa15b052f5dd2fadfaf1aed340cefc371eb40f1",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "bga": {
+        "cli_seconds": 0.064448,
+        "schedule": {
+          "batches": [
+            {
+              "end": 190,
+              "id": "B1",
+              "machine": "M3",
+              "ops": [
+                "J6.1",
+                "J1.1",
+                "J5.2"
+              ],
+              "start": 40,
+              "virtual": []
+            },
+            {
+              "end": 367,
+              "id": "B2",
+              "machine": "M3",
+              "ops": [
+                "J2.3",
+                "J3.2",
+                "J4.1"
+              ],
+              "start": 217,
+              "virtual": [
+                "V1"
+              ]
+            }
+          ],
+          "claimed_objective": 404,
+          "instance": "sha256:f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428",
+          "processes": [
+            {
+              "end": 26,
+              "op": "J5.1",
+              "start": 7
+            },
+            {
+              "end": 76,
+              "op": "J2.1",
+              "start": 32
+            },
+            {
+              "batch": "B1",
+              "end": 190,
+              "op": "J6.1",
+              "start": 40
+            },
+            {
+              "batch": "B1",
+              "end": 190,
+              "op": "J1.1",
+              "start": 40
+            },
+            {
+              "batch": "B1",
+              "end": 190,
+              "op": "J5.2",
+              "start": 40
+            },
+            {
+              "end": 93,
+              "op": "J3.1",
+              "start": 82
+            },
+            {
+              "end": 139,
+              "op": "J2.2",
+              "start": 87
+            },
+            {
+              "end": 251,
+              "op": "J5.3",
+              "start": 193
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J2.3",
+              "start": 217
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J3.2",
+              "start": 217
+            },
+            {
+              "batch": "B2",
+              "end": 367,
+              "op": "J4.1",
+              "start": 217
+            },
+            {
+              "end": 224,
+              "op": "J1.2",
+              "start": 220
+            },
+            {
+              "end": 251,
+              "op": "J6.2",
+              "start": 230
+            },
+            {
+              "end": 272,
+              "op": "J1.3",
+              "start": 261
+            },
+            {
+              "end": 297,
+              "op": "J6.3",
+              "start": 283
+            },
+            {
+              "end": 384,
+              "op": "J3.3",
+              "start": 370
+            },
+            {
+              "end": 396,
+              "op": "J4.2",
+              "start": 374
+            },
+            {
+              "end": 404,
+              "op": "J4.3",
+              "start": 402
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 4,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M3"
+            },
+            {
+              "end": 7,
+              "from": "M0",
+              "id": "T2",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 4,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.1",
+              "end": 29,
+              "from": "M1",
+              "id": "T3",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 26,
+              "to": "M0"
+            },
+            {
+              "end": 32,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 29,
+              "to": "M1"
+            },
+            {
+              "end": 36,
+              "from": "M0",
+              "id": "T5",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 32,
+              "to": "M3"
+            },
+            {
+              "end": 40,
+              "from": "M0",
+              "id": "T6",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 36,
+              "to": "M3"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 79,
+              "from": "M1",
+              "id": "T7",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 76,
+              "to": "M0"
+            },
+            {
+              "end": 82,
+              "from": "M0",
+              "id": "T8",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 79,
+              "to": "M1"
+            },
+            {
+              "end": 87,
+              "from": "M0",
+              "id": "T9",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 82,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 144,
+              "from": "M2",
+              "id": "T10",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 139,
+              "to": "M0"
+            },
+            {
+              "end": 193,
+              "from": "M3",
+              "id": "T11",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 190,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 197,
+              "from": "M3",
+              "id": "T12",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 193,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 201,
+              "from": "M3",
+              "id": "T13",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 197,
+              "to": "M0"
+            },
+            {
+              "end": 205,
+              "from": "M0",
+              "id": "T14",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 201,
+              "to": "M3"
+            },
+            {
+              "batch": "B2",
+              "end": 209,
+              "from": "SUPPLY",
+              "id": "T15",
+              "lot": "V1",
+              "purpose": "balance_in",
+              "start": 205,
+              "to": "M3"
+            },
+            {
+              "end": 213,
+              "from": "M1",
+              "id": "T16",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 209,
+              "to": "M3"
+            },
+            {
+              "end": 217,
+              "from": "M0",
+              "id": "T17",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 213,
+              "to": "M3"
+            },
+            {
+              "end": 220,
+              "from": "M0",
+              "id": "T18",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 217,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 227,
+              "from": "M1",
+              "id": "T19",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 224,
+              "to": "M0"
+            },
+            {
+              "end": 230,
+              "from": "M0",
+              "id": "T20",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 227,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 256,
+              "from": "M2",
+              "id": "T21",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 251,
+              "to": "M0"
+            },
+            {
+              "end": 261,
+              "from": "M0",
+              "id": "T22",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 256,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 277,
+              "from": "M2",
+              "id": "T23",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 272,
+              "to": "M0"
+            },
+            {
+              "end": 283,
+              "from": "M1",
+              "id": "T24",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 277,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 302,
+              "from": "M2",
+              "id": "T25",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 297,
+              "to": "M0"
+            },
+            {
+              "end": 370,
+              "from": "M3",
+              "id": "T26",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 367,
+              "to": "M2"
+            },
+            {
+              "end": 374,
+              "from": "M3",
+              "id": "T27",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 370,
+              "to": "M1"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 389,
+              "from": "M2",
+              "id": "T28",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 384,
+              "to": "M0"
+            },
+            {
+              "end": 402,
+              "from": "M1",
+              "id": "T29",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 396,
+              "to": "M2"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "B2",
+              "id": "V1",
+              "qty": 1
+            }
+          ]
+        },
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 404,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:81c65acd87ea458955765bee5429cdc256303a2ce61520b71e643995d2c6d98f",
+          "status": "valid",
+          "violations": []
+        }
+      },
+      "case": {
+        "cp_limit_s": 60,
+        "group": "sample_54",
+        "instance": "sha256:f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428",
+        "mip_limit_s": 60,
+        "name": "n6_m3_L1-seed1",
+        "operations": 18,
+        "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a"
+      },
+      "comparison": {
+        "best_verified_upper": 366,
+        "checks": {
+          "bga_witness": true,
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "exact_agreement": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_proof": true,
+          "mip_witness": true
+        },
+        "known_peer_optimum": 366,
+        "mip_optimum_matched": true,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 366.0,
+        "cli_seconds": 1.462005,
+        "exit_code": 0,
+        "model_sha256": "76580afb56719293bc426ef4c6a71e891c91ee0778c06b7242c951d2531770d7",
+        "objective": 366,
+        "schedule": {
+          "batches": [
+            {
+              "end": 349,
+              "id": "B12",
+              "machine": "M3",
+              "ops": [
+                "J2.3",
+                "J3.2"
+              ],
+              "start": 199,
+              "virtual": []
+            },
+            {
+              "end": 176,
+              "id": "B51",
+              "machine": "M3",
+              "ops": [
+                "J1.1",
+                "J4.1",
+                "J5.2",
+                "J6.1"
+              ],
+              "start": 26,
+              "virtual": [
+                "V26"
+              ]
+            }
+          ],
+          "claimed_objective": 366,
+          "instance": "sha256:f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428",
+          "processes": [
+            {
+              "batch": "B51",
+              "end": 176,
+              "op": "J1.1",
+              "start": 26
+            },
+            {
+              "end": 215,
+              "op": "J1.2",
+              "start": 211
+            },
+            {
+              "end": 315,
+              "op": "J1.3",
+              "start": 304
+            },
+            {
+              "end": 75,
+              "op": "J2.1",
+              "start": 31
+            },
+            {
+              "end": 133,
+              "op": "J2.2",
+              "start": 81
+            },
+            {
+              "batch": "B12",
+              "end": 349,
+              "op": "J2.3",
+              "start": 199
+            },
+            {
+              "end": 95,
+              "op": "J3.1",
+              "start": 84
+            },
+            {
+              "batch": "B12",
+              "end": 349,
+              "op": "J3.2",
+              "start": 199
+            },
+            {
+              "end": 366,
+              "op": "J3.3",
+              "start": 352
+            },
+            {
+              "batch": "B51",
+              "end": 176,
+              "op": "J4.1",
+              "start": 26
+            },
+            {
+              "end": 309,
+              "op": "J4.2",
+              "start": 287
+            },
+            {
+              "end": 327,
+              "op": "J4.3",
+              "start": 325
+            },
+            {
+              "end": 22,
+              "op": "J5.1",
+              "start": 3
+            },
+            {
+              "batch": "B51",
+              "end": 176,
+              "op": "J5.2",
+              "start": 26
+            },
+            {
+              "end": 262,
+              "op": "J5.3",
+              "start": 204
+            },
+            {
+              "batch": "B51",
+              "end": 176,
+              "op": "J6.1",
+              "start": 26
+            },
+            {
+              "end": 205,
+              "op": "J6.2",
+              "start": 184
+            },
+            {
+              "end": 294,
+              "op": "J6.3",
+              "start": 280
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "T33",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 7,
+              "from": "M0",
+              "id": "T41",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 3,
+              "to": "M3"
+            },
+            {
+              "batch": "B51",
+              "end": 11,
+              "from": "SUPPLY",
+              "id": "T74",
+              "lot": "V26",
+              "purpose": "balance_in",
+              "start": 7,
+              "to": "M3"
+            },
+            {
+              "end": 16,
+              "from": "M0",
+              "id": "T25",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 12,
+              "to": "M3"
+            },
+            {
+              "end": 20,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 16,
+              "to": "M3"
+            },
+            {
+              "end": 26,
+              "from": "M1",
+              "id": "T35",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 22,
+              "to": "M3"
+            },
+            {
+              "end": 31,
+              "from": "M0",
+              "id": "T9",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 28,
+              "to": "M1"
+            },
+            {
+              "end": 81,
+              "from": "M1",
+              "id": "T11",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 75,
+              "to": "M2"
+            },
+            {
+              "end": 84,
+              "from": "M0",
+              "id": "T17",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 81,
+              "to": "M1"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 98,
+              "from": "M1",
+              "id": "T18",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 95,
+              "to": "M0"
+            },
+            {
+              "after_op": "J4.1",
+              "end": 180,
+              "from": "M3",
+              "id": "T26",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 176,
+              "to": "M0"
+            },
+            {
+              "end": 184,
+              "from": "M3",
+              "id": "T43",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 180,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 188,
+              "from": "M3",
+              "id": "T37",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 184,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 192,
+              "from": "M3",
+              "id": "T2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 188,
+              "to": "M0"
+            },
+            {
+              "end": 195,
+              "from": "M2",
+              "id": "T14",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 192,
+              "to": "M3"
+            },
+            {
+              "end": 199,
+              "from": "M0",
+              "id": "T20",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 195,
+              "to": "M3"
+            },
+            {
+              "end": 204,
+              "from": "M0",
+              "id": "T39",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 199,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 208,
+              "from": "M1",
+              "id": "T45",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 205,
+              "to": "M0"
+            },
+            {
+              "end": 211,
+              "from": "M0",
+              "id": "T4",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 208,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 218,
+              "from": "M1",
+              "id": "T5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 215,
+              "to": "M0"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 275,
+              "from": "M2",
+              "id": "T40",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 270,
+              "to": "M0"
+            },
+            {
+              "end": 280,
+              "from": "M0",
+              "id": "T47",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 275,
+              "to": "M2"
+            },
+            {
+              "end": 287,
+              "from": "M0",
+              "id": "T28",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 284,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 299,
+              "from": "M2",
+              "id": "T48",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 294,
+              "to": "M0"
+            },
+            {
+              "end": 304,
+              "from": "M0",
+              "id": "T7",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 299,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 312,
+              "from": "M1",
+              "id": "T29",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 309,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 320,
+              "from": "M2",
+              "id": "T8",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 315,
+              "to": "M0"
+            },
+            {
+              "end": 325,
+              "from": "M0",
+              "id": "T31",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 320,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 332,
+              "from": "M2",
+              "id": "T32",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 327,
+              "to": "M0"
+            },
+            {
+              "end": 352,
+              "from": "M3",
+              "id": "T22",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 349,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 371,
+              "from": "M2",
+              "id": "T24",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 366,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.3",
+              "end": 563,
+              "from": "M3",
+              "id": "T16",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 559,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "B51",
+              "id": "V26",
+              "qty": 1
+            }
+          ]
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 366,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:99afb52f023b73f8ceeb9ca34ab7594007ea10ebfb4bc46cb90735895e391c15",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 1.220461
+      },
+      "mip": {
+        "build_seconds": 0.018268249987158924,
+        "cli_seconds": 2.081493,
+        "exit_code": 0,
+        "horizon": 433,
+        "lower_bound": 366,
+        "nodes": 2804,
+        "objective": 366,
+        "raw_dual_bound": 366.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 176,
+              "id": "Mip37",
+              "machine": "M3",
+              "ops": [
+                "J1.1",
+                "J4.1",
+                "J5.2",
+                "J6.1"
+              ],
+              "start": 26,
+              "virtual": [
+                "Mip38"
+              ]
+            },
+            {
+              "end": 349,
+              "id": "Mip40",
+              "machine": "M3",
+              "ops": [
+                "J2.3",
+                "J3.2"
+              ],
+              "start": 199,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 366,
+          "instance": "sha256:f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428",
+          "processes": [
+            {
+              "batch": "Mip37",
+              "end": 176,
+              "op": "J1.1",
+              "start": 26
+            },
+            {
+              "end": 252,
+              "op": "J1.2",
+              "start": 248
+            },
+            {
+              "end": 271,
+              "op": "J1.3",
+              "start": 260
+            },
+            {
+              "end": 90,
+              "op": "J2.1",
+              "start": 46
+            },
+            {
+              "end": 148,
+              "op": "J2.2",
+              "start": 96
+            },
+            {
+              "batch": "Mip40",
+              "end": 349,
+              "op": "J2.3",
+              "start": 199
+            },
+            {
+              "end": 40,
+              "op": "J3.1",
+              "start": 29
+            },
+            {
+              "batch": "Mip40",
+              "end": 349,
+              "op": "J3.2",
+              "start": 199
+            },
+            {
+              "end": 366,
+              "op": "J3.3",
+              "start": 352
+            },
+            {
+              "batch": "Mip37",
+              "end": 176,
+              "op": "J4.1",
+              "start": 26
+            },
+            {
+              "end": 236,
+              "op": "J4.2",
+              "start": 214
+            },
+            {
+              "end": 244,
+              "op": "J4.3",
+              "start": 242
+            },
+            {
+              "end": 22,
+              "op": "J5.1",
+              "start": 3
+            },
+            {
+              "batch": "Mip37",
+              "end": 176,
+              "op": "J5.2",
+              "start": 26
+            },
+            {
+              "end": 339,
+              "op": "J5.3",
+              "start": 281
+            },
+            {
+              "batch": "Mip37",
+              "end": 176,
+              "op": "J6.1",
+              "start": 26
+            },
+            {
+              "end": 205,
+              "op": "J6.2",
+              "start": 184
+            },
+            {
+              "end": 225,
+              "op": "J6.3",
+              "start": 211
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 22,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 18,
+              "to": "M3"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 188,
+              "from": "M3",
+              "id": "Mip2",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 184,
+              "to": "M0"
+            },
+            {
+              "end": 245,
+              "from": "M0",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 242,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 255,
+              "from": "M1",
+              "id": "Mip4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 252,
+              "to": "M0"
+            },
+            {
+              "end": 260,
+              "from": "M0",
+              "id": "Mip5",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 255,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 276,
+              "from": "M2",
+              "id": "Mip6",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 271,
+              "to": "M0"
+            },
+            {
+              "end": 46,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 43,
+              "to": "M1"
+            },
+            {
+              "end": 96,
+              "from": "M1",
+              "id": "Mip9",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 90,
+              "to": "M2"
+            },
+            {
+              "end": 199,
+              "from": "M2",
+              "id": "Mip11",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 196,
+              "to": "M3"
+            },
+            {
+              "end": 29,
+              "from": "M0",
+              "id": "Mip13",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 26,
+              "to": "M1"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 43,
+              "from": "M1",
+              "id": "Mip14",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 40,
+              "to": "M0"
+            },
+            {
+              "end": 196,
+              "from": "M0",
+              "id": "Mip15",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 192,
+              "to": "M3"
+            },
+            {
+              "end": 352,
+              "from": "M3",
+              "id": "Mip17",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 349,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 407,
+              "from": "M2",
+              "id": "Mip18",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 402,
+              "to": "M0"
+            },
+            {
+              "end": 15,
+              "from": "M0",
+              "id": "Mip19",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 11,
+              "to": "M3"
+            },
+            {
+              "after_op": "J4.1",
+              "end": 180,
+              "from": "M3",
+              "id": "Mip20",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 176,
+              "to": "M0"
+            },
+            {
+              "end": 214,
+              "from": "M0",
+              "id": "Mip21",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 211,
+              "to": "M1"
+            },
+            {
+              "end": 242,
+              "from": "M1",
+              "id": "Mip23",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 236,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 250,
+              "from": "M2",
+              "id": "Mip24",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 245,
+              "to": "M0"
+            },
+            {
+              "end": 3,
+              "from": "M0",
+              "id": "Mip25",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 26,
+              "from": "M1",
+              "id": "Mip27",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 22,
+              "to": "M3"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 192,
+              "from": "M3",
+              "id": "Mip28",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 188,
+              "to": "M0"
+            },
+            {
+              "end": 281,
+              "from": "M0",
+              "id": "Mip29",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 276,
+              "to": "M2"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 344,
+              "from": "M2",
+              "id": "Mip30",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 339,
+              "to": "M0"
+            },
+            {
+              "end": 11,
+              "from": "M0",
+              "id": "Mip31",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 7,
+              "to": "M3"
+            },
+            {
+              "end": 184,
+              "from": "M3",
+              "id": "Mip33",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 180,
+              "to": "M1"
+            },
+            {
+              "end": 211,
+              "from": "M1",
+              "id": "Mip35",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 205,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 230,
+              "from": "M2",
+              "id": "Mip36",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 225,
+              "to": "M0"
+            },
+            {
+              "batch": "Mip37",
+              "end": 7,
+              "from": "SUPPLY",
+              "id": "Mip39",
+              "lot": "Mip38",
+              "purpose": "balance_in",
+              "start": 3,
+              "to": "M3"
+            }
+          ],
+          "virtual_units": [
+            {
+              "batch": "Mip37",
+              "id": "Mip38",
+              "qty": 1
+            }
+          ]
+        },
+        "seed_source": "supplied",
+        "solve_seconds": 1.9876509580062702,
+        "solver_status": "Optimal",
+        "start": {
+          "objective": 404,
+          "schedule_raw": "sha256:81c65acd87ea458955765bee5429cdc256303a2ce61520b71e643995d2c6d98f",
+          "source": "bga"
+        },
+        "status": "optimal",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 366,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:42ec1edfd991d1e55e1a0d94bcceb67863cbddb3800baa1bb377839dc5374347",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    },
+    {
+      "bga": {
+        "cli_seconds": 0.077508,
+        "schedule": {
+          "batches": [
+            {
+              "end": 167,
+              "id": "B1",
+              "machine": "M3",
+              "ops": [
+                "J6.1",
+                "J2.1"
+              ],
+              "start": 17,
+              "virtual": []
+            },
+            {
+              "end": 343,
+              "id": "B2",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J4.3"
+              ],
+              "start": 193,
+              "virtual": []
+            },
+            {
+              "end": 642,
+              "id": "B3",
+              "machine": "M3",
+              "ops": [
+                "J3.3",
+                "J5.5"
+              ],
+              "start": 492,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 670,
+          "instance": "sha256:b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9",
+          "processes": [
+            {
+              "end": 56,
+              "op": "J1.1",
+              "start": 12
+            },
+            {
+              "batch": "B1",
+              "end": 167,
+              "op": "J6.1",
+              "start": 17
+            },
+            {
+              "batch": "B1",
+              "end": 167,
+              "op": "J2.1",
+              "start": 17
+            },
+            {
+              "end": 106,
+              "op": "J4.1",
+              "start": 70
+            },
+            {
+              "end": 149,
+              "op": "J4.2",
+              "start": 109
+            },
+            {
+              "end": 148,
+              "op": "J3.1",
+              "start": 116
+            },
+            {
+              "end": 229,
+              "op": "J5.1",
+              "start": 162
+            },
+            {
+              "end": 215,
+              "op": "J3.2",
+              "start": 188
+            },
+            {
+              "batch": "B2",
+              "end": 343,
+              "op": "J1.2",
+              "start": 193
+            },
+            {
+              "batch": "B2",
+              "end": 343,
+              "op": "J4.3",
+              "start": 193
+            },
+            {
+              "end": 285,
+              "op": "J2.2",
+              "start": 243
+            },
+            {
+              "end": 290,
+              "op": "J5.2",
+              "start": 249
+            },
+            {
+              "end": 299,
+              "op": "J5.3",
+              "start": 295
+            },
+            {
+              "end": 326,
+              "op": "J2.3",
+              "start": 298
+            },
+            {
+              "end": 389,
+              "op": "J5.4",
+              "start": 332
+            },
+            {
+              "end": 376,
+              "op": "J6.2",
+              "start": 365
+            },
+            {
+              "end": 431,
+              "op": "J1.3",
+              "start": 395
+            },
+            {
+              "end": 423,
+              "op": "J2.4",
+              "start": 409
+            },
+            {
+              "end": 481,
+              "op": "J4.4",
+              "start": 437
+            },
+            {
+              "end": 504,
+              "op": "J1.4",
+              "start": 451
+            },
+            {
+              "end": 555,
+              "op": "J2.5",
+              "start": 487
+            },
+            {
+              "batch": "B3",
+              "end": 642,
+              "op": "J3.3",
+              "start": 492
+            },
+            {
+              "batch": "B3",
+              "end": 642,
+              "op": "J5.5",
+              "start": 492
+            },
+            {
+              "end": 610,
+              "op": "J6.3",
+              "start": 561
+            },
+            {
+              "end": 662,
+              "op": "J6.4",
+              "start": 613
+            },
+            {
+              "end": 647,
+              "op": "J1.5",
+              "start": 616
+            },
+            {
+              "end": 670,
+              "op": "J6.5",
+              "start": 665
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 5,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M3"
+            },
+            {
+              "end": 12,
+              "from": "M0",
+              "id": "T2",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 5,
+              "to": "M1"
+            },
+            {
+              "end": 17,
+              "from": "M0",
+              "id": "T3",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 12,
+              "to": "M3"
+            },
+            {
+              "after_op": "J1.1",
+              "end": 63,
+              "from": "M1",
+              "id": "T4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 56,
+              "to": "M0"
+            },
+            {
+              "end": 70,
+              "from": "M0",
+              "id": "T5",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 63,
+              "to": "M1"
+            },
+            {
+              "end": 109,
+              "from": "M1",
+              "id": "T6",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 106,
+              "to": "M2"
+            },
+            {
+              "end": 116,
+              "from": "M0",
+              "id": "T7",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 109,
+              "to": "M1"
+            },
+            {
+              "after_op": "J3.1",
+              "end": 155,
+              "from": "M1",
+              "id": "T8",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 148,
+              "to": "M0"
+            },
+            {
+              "end": 162,
+              "from": "M0",
+              "id": "T9",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 155,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 172,
+              "from": "M3",
+              "id": "T10",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 167,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 177,
+              "from": "M3",
+              "id": "T11",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 172,
+              "to": "M0"
+            },
+            {
+              "end": 182,
+              "from": "M0",
+              "id": "T12",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 177,
+              "to": "M3"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 185,
+              "from": "M2",
+              "id": "T13",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 182,
+              "to": "M0"
+            },
+            {
+              "end": 188,
+              "from": "M0",
+              "id": "T14",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 185,
+              "to": "M2"
+            },
+            {
+              "end": 193,
+              "from": "M0",
+              "id": "T15",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 188,
+              "to": "M3"
+            },
+            {
+              "after_op": "J5.1",
+              "end": 236,
+              "from": "M1",
+              "id": "T16",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 229,
+              "to": "M0"
+            },
+            {
+              "end": 243,
+              "from": "M0",
+              "id": "T17",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 236,
+              "to": "M1"
+            },
+            {
+              "after_op": "J3.2",
+              "end": 246,
+              "from": "M2",
+              "id": "T18",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 243,
+              "to": "M0"
+            },
+            {
+              "end": 249,
+              "from": "M0",
+              "id": "T19",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 246,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 292,
+              "from": "M1",
+              "id": "T20",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 285,
+              "to": "M0"
+            },
+            {
+              "end": 295,
+              "from": "M2",
+              "id": "T21",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 292,
+              "to": "M1"
+            },
+            {
+              "end": 298,
+              "from": "M0",
+              "id": "T22",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 295,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.3",
+              "end": 329,
+              "from": "M2",
+              "id": "T23",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 326,
+              "to": "M0"
+            },
+            {
+              "end": 332,
+              "from": "M1",
+              "id": "T24",
+              "lot": "J5",
+              "op": "J5.4",
+              "purpose": "route",
+              "start": 329,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 348,
+              "from": "M3",
+              "id": "T25",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 343,
+              "to": "M0"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 353,
+              "from": "M3",
+              "id": "T26",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 348,
+              "to": "M0"
+            },
+            {
+              "end": 358,
+              "from": "M0",
+              "id": "T27",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 353,
+              "to": "M3"
+            },
+            {
+              "end": 365,
+              "from": "M0",
+              "id": "T28",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 358,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.4",
+              "end": 392,
+              "from": "M2",
+              "id": "T29",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 389,
+              "to": "M0"
+            },
+            {
+              "end": 395,
+              "from": "M0",
+              "id": "T30",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 392,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 402,
+              "from": "M1",
+              "id": "T31",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 395,
+              "to": "M0"
+            },
+            {
+              "end": 409,
+              "from": "M0",
+              "id": "T32",
+              "lot": "J2",
+              "op": "J2.4",
+              "purpose": "route",
+              "start": 402,
+              "to": "M1"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 434,
+              "from": "M2",
+              "id": "T33",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 431,
+              "to": "M0"
+            },
+            {
+              "end": 437,
+              "from": "M0",
+              "id": "T34",
+              "lot": "J4",
+              "op": "J4.4",
+              "purpose": "route",
+              "start": 434,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.4",
+              "end": 444,
+              "from": "M1",
+              "id": "T35",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 437,
+              "to": "M0"
+            },
+            {
+              "end": 451,
+              "from": "M0",
+              "id": "T36",
+              "lot": "J1",
+              "op": "J1.4",
+              "purpose": "route",
+              "start": 444,
+              "to": "M1"
+            },
+            {
+              "after_op": "J4.4",
+              "end": 484,
+              "from": "M2",
+              "id": "T37",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 481,
+              "to": "M0"
+            },
+            {
+              "end": 487,
+              "from": "M0",
+              "id": "T38",
+              "lot": "J2",
+              "op": "J2.5",
+              "purpose": "route",
+              "start": 484,
+              "to": "M2"
+            },
+            {
+              "end": 492,
+              "from": "M0",
+              "id": "T39",
+              "lot": "J5",
+              "op": "J5.5",
+              "purpose": "route",
+              "start": 487,
+              "to": "M3"
+            },
+            {
+              "after_op": "J2.5",
+              "end": 558,
+              "from": "M2",
+              "id": "T40",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 555,
+              "to": "M0"
+            },
+            {
+              "end": 561,
+              "from": "M0",
+              "id": "T41",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 558,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.4",
+              "end": 568,
+              "from": "M1",
+              "id": "T42",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 561,
+              "to": "M0"
+            },
+            {
+              "end": 613,
+              "from": "M2",
+              "id": "T43",
+              "lot": "J6",
+              "op": "J6.4",
+              "purpose": "route",
+              "start": 610,
+              "to": "M1"
+            },
+            {
+              "end": 616,
+              "from": "M0",
+              "id": "T44",
+              "lot": "J1",
+              "op": "J1.5",
+              "purpose": "route",
+              "start": 613,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.5",
+              "end": 650,
+              "from": "M2",
+              "id": "T45",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 647,
+              "to": "M0"
+            },
+            {
+              "end": 665,
+              "from": "M1",
+              "id": "T46",
+              "lot": "J6",
+              "op": "J6.5",
+              "purpose": "route",
+              "start": 662,
+              "to": "M2"
+            }
+          ],
+          "virtual_units": []
+        },
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 670,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:166333cf6ed0a2525a416034bae46fd1a3d47236047591fda8b821ab5266afc1",
+          "status": "valid",
+          "violations": []
+        }
+      },
+      "case": {
+        "cp_limit_s": 60,
+        "group": "sample_54",
+        "instance": "sha256:b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9",
+        "mip_limit_s": 60,
+        "name": "n6_m3_L2-seed0",
+        "operations": 27,
+        "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a"
+      },
+      "comparison": {
+        "best_verified_upper": 569,
+        "checks": {
+          "bga_witness": true,
+          "cp_lower_le_feasible_upper": true,
+          "cp_proof": true,
+          "cp_witness": true,
+          "known_optimum_le_feasible_upper": true,
+          "mip_lower_le_feasible_upper": true,
+          "mip_lower_le_known_optimum": true,
+          "mip_witness": true
+        },
+        "known_peer_optimum": 569,
+        "mip_optimum_matched": false,
+        "ok": true
+      },
+      "cp_sat": {
+        "best_bound": 569.0,
+        "cli_seconds": 27.811195,
+        "exit_code": 0,
+        "model_sha256": "f4672b6cfc8a3277adeb9531ebf1ead1547163ccb47199d1c2231f20c8aac544",
+        "objective": 569,
+        "schedule": {
+          "batches": [
+            {
+              "end": 350,
+              "id": "B9",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J4.3"
+              ],
+              "start": 200,
+              "virtual": []
+            },
+            {
+              "end": 167,
+              "id": "B15",
+              "machine": "M3",
+              "ops": [
+                "J2.1",
+                "J6.1"
+              ],
+              "start": 17,
+              "virtual": []
+            },
+            {
+              "end": 568,
+              "id": "B17",
+              "machine": "M3",
+              "ops": [
+                "J3.3",
+                "J5.5"
+              ],
+              "start": 418,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 569,
+          "instance": "sha256:b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9",
+          "processes": [
+            {
+              "end": 193,
+              "op": "J1.1",
+              "start": 149
+            },
+            {
+              "batch": "B9",
+              "end": 350,
+              "op": "J1.2",
+              "start": 200
+            },
+            {
+              "end": 447,
+              "op": "J1.3",
+              "start": 411
+            },
+            {
+              "end": 523,
+              "op": "J1.4",
+              "start": 470
+            },
+            {
+              "end": 558,
+              "op": "J1.5",
+              "start": 527
+            },
+            {
+              "batch": "B15",
+              "end": 167,
+              "op": "J2.1",
+              "start": 17
+            },
+            {
+              "end": 274,
+              "op": "J2.2",
+              "start": 232
+            },
+            {
+              "end": 322,
+              "op": "J2.3",
+              "start": 294
+            },
+            {
+              "end": 367,
+              "op": "J2.4",
+              "start": 353
+            },
+            {
+              "end": 521,
+              "op": "J2.5",
+              "start": 453
+            },
+            {
+              "end": 320,
+              "op": "J3.1",
+              "start": 288
+            },
+            {
+              "end": 355,
+              "op": "J3.2",
+              "start": 328
+            },
+            {
+              "batch": "B17",
+              "end": 568,
+              "op": "J3.3",
+              "start": 418
+            },
+            {
+              "end": 120,
+              "op": "J4.1",
+              "start": 84
+            },
+            {
+              "end": 164,
+              "op": "J4.2",
+              "start": 124
+            },
+            {
+              "batch": "B9",
+              "end": 350,
+              "op": "J4.3",
+              "start": 200
+            },
+            {
+              "end": 405,
+              "op": "J4.4",
+              "start": 361
+            },
+            {
+              "end": 74,
+              "op": "J5.1",
+              "start": 7
+            },
+            {
+              "end": 118,
+              "op": "J5.2",
+              "start": 77
+            },
+            {
+              "end": 135,
+              "op": "J5.3",
+              "start": 131
+            },
+            {
+              "end": 227,
+              "op": "J5.4",
+              "start": 170
+            },
+            {
+              "batch": "B17",
+              "end": 568,
+              "op": "J5.5",
+              "start": 418
+            },
+            {
+              "batch": "B15",
+              "end": 167,
+              "op": "J6.1",
+              "start": 17
+            },
+            {
+              "end": 218,
+              "op": "J6.2",
+              "start": 207
+            },
+            {
+              "end": 287,
+              "op": "J6.3",
+              "start": 238
+            },
+            {
+              "end": 436,
+              "op": "J6.4",
+              "start": 387
+            },
+            {
+              "end": 569,
+              "op": "J6.5",
+              "start": 564
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 7,
+              "from": "M0",
+              "id": "T48",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 12,
+              "from": "M0",
+              "id": "T62",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 7,
+              "to": "M3"
+            },
+            {
+              "end": 17,
+              "from": "M0",
+              "id": "T15",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 12,
+              "to": "M3"
+            },
+            {
+              "end": 77,
+              "from": "M1",
+              "id": "T50",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 74,
+              "to": "M2"
+            },
+            {
+              "end": 84,
+              "from": "M0",
+              "id": "T37",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 77,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 121,
+              "from": "M2",
+              "id": "T52",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 118,
+              "to": "M0"
+            },
+            {
+              "end": 124,
+              "from": "M1",
+              "id": "T39",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 121,
+              "to": "M2"
+            },
+            {
+              "end": 131,
+              "from": "M0",
+              "id": "T54",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 124,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 142,
+              "from": "M1",
+              "id": "T55",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 135,
+              "to": "M0"
+            },
+            {
+              "end": 149,
+              "from": "M0",
+              "id": "T1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 142,
+              "to": "M1"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 167,
+              "from": "M2",
+              "id": "T41",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 164,
+              "to": "M0"
+            },
+            {
+              "end": 170,
+              "from": "M0",
+              "id": "T57",
+              "lot": "J5",
+              "op": "J5.4",
+              "purpose": "route",
+              "start": 167,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 175,
+              "from": "M3",
+              "id": "T63",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 170,
+              "to": "M0"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 188,
+              "from": "M3",
+              "id": "T16",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 183,
+              "to": "M0"
+            },
+            {
+              "end": 193,
+              "from": "M0",
+              "id": "T43",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 188,
+              "to": "M3"
+            },
+            {
+              "end": 200,
+              "from": "M1",
+              "id": "T3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 193,
+              "to": "M3"
+            },
+            {
+              "end": 207,
+              "from": "M0",
+              "id": "T65",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 200,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 225,
+              "from": "M1",
+              "id": "T66",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 218,
+              "to": "M0"
+            },
+            {
+              "end": 232,
+              "from": "M0",
+              "id": "T18",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 225,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.4",
+              "end": 235,
+              "from": "M2",
+              "id": "T58",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 232,
+              "to": "M0"
+            },
+            {
+              "end": 238,
+              "from": "M0",
+              "id": "T68",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 235,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 281,
+              "from": "M1",
+              "id": "T19",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 274,
+              "to": "M0"
+            },
+            {
+              "end": 288,
+              "from": "M0",
+              "id": "T29",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 281,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 291,
+              "from": "M2",
+              "id": "T69",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 288,
+              "to": "M0"
+            },
+            {
+              "end": 294,
+              "from": "M0",
+              "id": "T21",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 291,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.3",
+              "end": 325,
+              "from": "M2",
+              "id": "T22",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 322,
+              "to": "M0"
+            },
+            {
+              "end": 328,
+              "from": "M1",
+              "id": "T31",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 325,
+              "to": "M2"
+            },
+            {
+              "end": 335,
+              "from": "M0",
+              "id": "T24",
+              "lot": "J2",
+              "op": "J2.4",
+              "purpose": "route",
+              "start": 328,
+              "to": "M1"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 355,
+              "from": "M3",
+              "id": "T44",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 350,
+              "to": "M0"
+            },
+            {
+              "after_op": "J3.2",
+              "end": 358,
+              "from": "M2",
+              "id": "T33",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 355,
+              "to": "M0"
+            },
+            {
+              "end": 361,
+              "from": "M0",
+              "id": "T46",
+              "lot": "J4",
+              "op": "J4.4",
+              "purpose": "route",
+              "start": 358,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.4",
+              "end": 375,
+              "from": "M1",
+              "id": "T25",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 368,
+              "to": "M0"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 380,
+              "from": "M3",
+              "id": "T5",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 375,
+              "to": "M0"
+            },
+            {
+              "end": 387,
+              "from": "M0",
+              "id": "T71",
+              "lot": "J6",
+              "op": "J6.4",
+              "purpose": "route",
+              "start": 380,
+              "to": "M1"
+            },
+            {
+              "end": 392,
+              "from": "M0",
+              "id": "T35",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 387,
+              "to": "M3"
+            },
+            {
+              "after_op": "J4.4",
+              "end": 408,
+              "from": "M2",
+              "id": "T47",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 405,
+              "to": "M0"
+            },
+            {
+              "end": 411,
+              "from": "M0",
+              "id": "T7",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 408,
+              "to": "M2"
+            },
+            {
+              "end": 418,
+              "from": "M0",
+              "id": "T60",
+              "lot": "J5",
+              "op": "J5.5",
+              "purpose": "route",
+              "start": 413,
+              "to": "M3"
+            },
+            {
+              "after_op": "J6.4",
+              "end": 443,
+              "from": "M1",
+              "id": "T72",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 436,
+              "to": "M0"
+            },
+            {
+              "end": 450,
+              "from": "M2",
+              "id": "T9",
+              "lot": "J1",
+              "op": "J1.4",
+              "purpose": "route",
+              "start": 447,
+              "to": "M1"
+            },
+            {
+              "end": 453,
+              "from": "M0",
+              "id": "T27",
+              "lot": "J2",
+              "op": "J2.5",
+              "purpose": "route",
+              "start": 450,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.5",
+              "end": 524,
+              "from": "M2",
+              "id": "T28",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 521,
+              "to": "M0"
+            },
+            {
+              "end": 527,
+              "from": "M1",
+              "id": "T12",
+              "lot": "J1",
+              "op": "J1.5",
+              "purpose": "route",
+              "start": 524,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.5",
+              "end": 561,
+              "from": "M2",
+              "id": "T14",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 558,
+              "to": "M0"
+            },
+            {
+              "end": 564,
+              "from": "M0",
+              "id": "T74",
+              "lot": "J6",
+              "op": "J6.5",
+              "purpose": "route",
+              "start": 561,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.5",
+              "end": 575,
+              "from": "M2",
+              "id": "T75",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 572,
+              "to": "M0"
+            },
+            {
+              "after_op": "J3.3",
+              "end": 834,
+              "from": "M3",
+              "id": "T36",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 829,
+              "to": "M0"
+            },
+            {
+              "after_op": "J5.5",
+              "end": 957,
+              "from": "M3",
+              "id": "T61",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 952,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "status": "OPTIMAL",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 569,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:d11693a8e467f0e512b34e4214708017056d09061a6f7fdfef10473a1959cf87",
+          "status": "valid",
+          "violations": []
+        },
+        "wall_seconds": 27.569526000000003
+      },
+      "mip": {
+        "build_seconds": 0.03370770899346098,
+        "cli_seconds": 60.171811,
+        "exit_code": 0,
+        "horizon": 692,
+        "lower_bound": 489,
+        "nodes": 25918,
+        "objective": 569,
+        "raw_dual_bound": 489.0,
+        "schedule": {
+          "batches": [
+            {
+              "end": 167,
+              "id": "Mip55",
+              "machine": "M3",
+              "ops": [
+                "J2.1",
+                "J6.1"
+              ],
+              "start": 17,
+              "virtual": []
+            },
+            {
+              "end": 350,
+              "id": "Mip58",
+              "machine": "M3",
+              "ops": [
+                "J1.2",
+                "J4.3"
+              ],
+              "start": 200,
+              "virtual": []
+            },
+            {
+              "end": 566,
+              "id": "Mip61",
+              "machine": "M3",
+              "ops": [
+                "J3.3",
+                "J5.5"
+              ],
+              "start": 416,
+              "virtual": []
+            }
+          ],
+          "claimed_objective": 569,
+          "instance": "sha256:b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9",
+          "processes": [
+            {
+              "end": 193,
+              "op": "J1.1",
+              "start": 149
+            },
+            {
+              "batch": "Mip58",
+              "end": 350,
+              "op": "J1.2",
+              "start": 200
+            },
+            {
+              "end": 447,
+              "op": "J1.3",
+              "start": 411
+            },
+            {
+              "end": 521,
+              "op": "J1.4",
+              "start": 468
+            },
+            {
+              "end": 558,
+              "op": "J1.5",
+              "start": 527
+            },
+            {
+              "batch": "Mip55",
+              "end": 167,
+              "op": "J2.1",
+              "start": 17
+            },
+            {
+              "end": 274,
+              "op": "J2.2",
+              "start": 232
+            },
+            {
+              "end": 322,
+              "op": "J2.3",
+              "start": 294
+            },
+            {
+              "end": 382,
+              "op": "J2.4",
+              "start": 368
+            },
+            {
+              "end": 521,
+              "op": "J2.5",
+              "start": 453
+            },
+            {
+              "end": 322,
+              "op": "J3.1",
+              "start": 290
+            },
+            {
+              "end": 355,
+              "op": "J3.2",
+              "start": 328
+            },
+            {
+              "batch": "Mip61",
+              "end": 566,
+              "op": "J3.3",
+              "start": 416
+            },
+            {
+              "end": 120,
+              "op": "J4.1",
+              "start": 84
+            },
+            {
+              "end": 164,
+              "op": "J4.2",
+              "start": 124
+            },
+            {
+              "batch": "Mip58",
+              "end": 350,
+              "op": "J4.3",
+              "start": 200
+            },
+            {
+              "end": 405,
+              "op": "J4.4",
+              "start": 361
+            },
+            {
+              "end": 74,
+              "op": "J5.1",
+              "start": 7
+            },
+            {
+              "end": 118,
+              "op": "J5.2",
+              "start": 77
+            },
+            {
+              "end": 135,
+              "op": "J5.3",
+              "start": 131
+            },
+            {
+              "end": 232,
+              "op": "J5.4",
+              "start": 175
+            },
+            {
+              "batch": "Mip61",
+              "end": 566,
+              "op": "J5.5",
+              "start": 416
+            },
+            {
+              "batch": "Mip55",
+              "end": 167,
+              "op": "J6.1",
+              "start": 17
+            },
+            {
+              "end": 218,
+              "op": "J6.2",
+              "start": 207
+            },
+            {
+              "end": 288,
+              "op": "J6.3",
+              "start": 239
+            },
+            {
+              "end": 453,
+              "op": "J6.4",
+              "start": 404
+            },
+            {
+              "end": 569,
+              "op": "J6.5",
+              "start": 564
+            }
+          ],
+          "rules": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "transports": [
+            {
+              "end": 149,
+              "from": "M0",
+              "id": "Mip1",
+              "lot": "J1",
+              "op": "J1.1",
+              "purpose": "route",
+              "start": 142,
+              "to": "M1"
+            },
+            {
+              "end": 200,
+              "from": "M1",
+              "id": "Mip3",
+              "lot": "J1",
+              "op": "J1.2",
+              "purpose": "route",
+              "start": 193,
+              "to": "M3"
+            },
+            {
+              "after_op": "J1.2",
+              "end": 373,
+              "from": "M3",
+              "id": "Mip4",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 368,
+              "to": "M0"
+            },
+            {
+              "end": 411,
+              "from": "M0",
+              "id": "Mip5",
+              "lot": "J1",
+              "op": "J1.3",
+              "purpose": "route",
+              "start": 408,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.3",
+              "end": 450,
+              "from": "M2",
+              "id": "Mip6",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 447,
+              "to": "M0"
+            },
+            {
+              "end": 467,
+              "from": "M0",
+              "id": "Mip7",
+              "lot": "J1",
+              "op": "J1.4",
+              "purpose": "route",
+              "start": 460,
+              "to": "M1"
+            },
+            {
+              "end": 527,
+              "from": "M1",
+              "id": "Mip9",
+              "lot": "J1",
+              "op": "J1.5",
+              "purpose": "route",
+              "start": 524,
+              "to": "M2"
+            },
+            {
+              "after_op": "J1.5",
+              "end": 561,
+              "from": "M2",
+              "id": "Mip10",
+              "lot": "J1",
+              "purpose": "unblock",
+              "start": 558,
+              "to": "M0"
+            },
+            {
+              "end": 17,
+              "from": "M0",
+              "id": "Mip11",
+              "lot": "J2",
+              "op": "J2.1",
+              "purpose": "route",
+              "start": 12,
+              "to": "M3"
+            },
+            {
+              "after_op": "J2.1",
+              "end": 175,
+              "from": "M3",
+              "id": "Mip12",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 170,
+              "to": "M0"
+            },
+            {
+              "end": 232,
+              "from": "M0",
+              "id": "Mip13",
+              "lot": "J2",
+              "op": "J2.2",
+              "purpose": "route",
+              "start": 225,
+              "to": "M1"
+            },
+            {
+              "after_op": "J2.2",
+              "end": 281,
+              "from": "M1",
+              "id": "Mip14",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 274,
+              "to": "M0"
+            },
+            {
+              "end": 294,
+              "from": "M0",
+              "id": "Mip15",
+              "lot": "J2",
+              "op": "J2.3",
+              "purpose": "route",
+              "start": 291,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.3",
+              "end": 325,
+              "from": "M2",
+              "id": "Mip16",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 322,
+              "to": "M0"
+            },
+            {
+              "end": 368,
+              "from": "M0",
+              "id": "Mip17",
+              "lot": "J2",
+              "op": "J2.4",
+              "purpose": "route",
+              "start": 361,
+              "to": "M1"
+            },
+            {
+              "after_op": "J2.4",
+              "end": 389,
+              "from": "M1",
+              "id": "Mip18",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 382,
+              "to": "M0"
+            },
+            {
+              "end": 453,
+              "from": "M0",
+              "id": "Mip19",
+              "lot": "J2",
+              "op": "J2.5",
+              "purpose": "route",
+              "start": 450,
+              "to": "M2"
+            },
+            {
+              "after_op": "J2.5",
+              "end": 524,
+              "from": "M2",
+              "id": "Mip20",
+              "lot": "J2",
+              "purpose": "unblock",
+              "start": 521,
+              "to": "M0"
+            },
+            {
+              "end": 288,
+              "from": "M0",
+              "id": "Mip21",
+              "lot": "J3",
+              "op": "J3.1",
+              "purpose": "route",
+              "start": 281,
+              "to": "M1"
+            },
+            {
+              "end": 328,
+              "from": "M1",
+              "id": "Mip23",
+              "lot": "J3",
+              "op": "J3.2",
+              "purpose": "route",
+              "start": 325,
+              "to": "M2"
+            },
+            {
+              "after_op": "J3.2",
+              "end": 358,
+              "from": "M2",
+              "id": "Mip24",
+              "lot": "J3",
+              "purpose": "unblock",
+              "start": 355,
+              "to": "M0"
+            },
+            {
+              "end": 416,
+              "from": "M0",
+              "id": "Mip25",
+              "lot": "J3",
+              "op": "J3.3",
+              "purpose": "route",
+              "start": 411,
+              "to": "M3"
+            },
+            {
+              "end": 84,
+              "from": "M0",
+              "id": "Mip27",
+              "lot": "J4",
+              "op": "J4.1",
+              "purpose": "route",
+              "start": 77,
+              "to": "M1"
+            },
+            {
+              "end": 124,
+              "from": "M1",
+              "id": "Mip29",
+              "lot": "J4",
+              "op": "J4.2",
+              "purpose": "route",
+              "start": 121,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.2",
+              "end": 167,
+              "from": "M2",
+              "id": "Mip30",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 164,
+              "to": "M0"
+            },
+            {
+              "end": 185,
+              "from": "M0",
+              "id": "Mip31",
+              "lot": "J4",
+              "op": "J4.3",
+              "purpose": "route",
+              "start": 180,
+              "to": "M3"
+            },
+            {
+              "after_op": "J4.3",
+              "end": 355,
+              "from": "M3",
+              "id": "Mip32",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 350,
+              "to": "M0"
+            },
+            {
+              "end": 361,
+              "from": "M0",
+              "id": "Mip33",
+              "lot": "J4",
+              "op": "J4.4",
+              "purpose": "route",
+              "start": 358,
+              "to": "M2"
+            },
+            {
+              "after_op": "J4.4",
+              "end": 408,
+              "from": "M2",
+              "id": "Mip34",
+              "lot": "J4",
+              "purpose": "unblock",
+              "start": 405,
+              "to": "M0"
+            },
+            {
+              "end": 7,
+              "from": "M0",
+              "id": "Mip35",
+              "lot": "J5",
+              "op": "J5.1",
+              "purpose": "route",
+              "start": 0,
+              "to": "M1"
+            },
+            {
+              "end": 77,
+              "from": "M1",
+              "id": "Mip37",
+              "lot": "J5",
+              "op": "J5.2",
+              "purpose": "route",
+              "start": 74,
+              "to": "M2"
+            },
+            {
+              "after_op": "J5.2",
+              "end": 121,
+              "from": "M2",
+              "id": "Mip38",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 118,
+              "to": "M0"
+            },
+            {
+              "end": 131,
+              "from": "M0",
+              "id": "Mip39",
+              "lot": "J5",
+              "op": "J5.3",
+              "purpose": "route",
+              "start": 124,
+              "to": "M1"
+            },
+            {
+              "after_op": "J5.3",
+              "end": 142,
+              "from": "M1",
+              "id": "Mip40",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 135,
+              "to": "M0"
+            },
+            {
+              "end": 170,
+              "from": "M0",
+              "id": "Mip41",
+              "lot": "J5",
+              "op": "J5.4",
+              "purpose": "route",
+              "start": 167,
+              "to": "M2"
+            },
+            {
+              "after_op": "J5.4",
+              "end": 235,
+              "from": "M2",
+              "id": "Mip42",
+              "lot": "J5",
+              "purpose": "unblock",
+              "start": 232,
+              "to": "M0"
+            },
+            {
+              "end": 401,
+              "from": "M0",
+              "id": "Mip43",
+              "lot": "J5",
+              "op": "J5.5",
+              "purpose": "route",
+              "start": 396,
+              "to": "M3"
+            },
+            {
+              "end": 12,
+              "from": "M0",
+              "id": "Mip45",
+              "lot": "J6",
+              "op": "J6.1",
+              "purpose": "route",
+              "start": 7,
+              "to": "M3"
+            },
+            {
+              "after_op": "J6.1",
+              "end": 180,
+              "from": "M3",
+              "id": "Mip46",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 175,
+              "to": "M0"
+            },
+            {
+              "end": 207,
+              "from": "M0",
+              "id": "Mip47",
+              "lot": "J6",
+              "op": "J6.2",
+              "purpose": "route",
+              "start": 200,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.2",
+              "end": 225,
+              "from": "M1",
+              "id": "Mip48",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 218,
+              "to": "M0"
+            },
+            {
+              "end": 238,
+              "from": "M0",
+              "id": "Mip49",
+              "lot": "J6",
+              "op": "J6.3",
+              "purpose": "route",
+              "start": 235,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.3",
+              "end": 291,
+              "from": "M2",
+              "id": "Mip50",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 288,
+              "to": "M0"
+            },
+            {
+              "end": 396,
+              "from": "M0",
+              "id": "Mip51",
+              "lot": "J6",
+              "op": "J6.4",
+              "purpose": "route",
+              "start": 389,
+              "to": "M1"
+            },
+            {
+              "after_op": "J6.4",
+              "end": 460,
+              "from": "M1",
+              "id": "Mip52",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 453,
+              "to": "M0"
+            },
+            {
+              "end": 564,
+              "from": "M0",
+              "id": "Mip53",
+              "lot": "J6",
+              "op": "J6.5",
+              "purpose": "route",
+              "start": 561,
+              "to": "M2"
+            },
+            {
+              "after_op": "J6.5",
+              "end": 671,
+              "from": "M2",
+              "id": "Mip54",
+              "lot": "J6",
+              "purpose": "unblock",
+              "start": 668,
+              "to": "M0"
+            }
+          ],
+          "virtual_units": []
+        },
+        "seed_source": "supplied",
+        "solve_seconds": 60.0037991660065,
+        "solver_status": "Time limit reached",
+        "start": {
+          "objective": 670,
+          "schedule_raw": "sha256:166333cf6ed0a2525a416034bae46fd1a3d47236047591fda8b821ab5266afc1",
+          "source": "bga"
+        },
+        "status": "time_limit",
+        "verdict": {
+          "checker": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+          "objective": 569,
+          "objective_matches_claim": true,
+          "schedule_raw": "sha256:39151f7a1fd954149ad6d6a965f0f07b42c6cceecf64bd1b3bab855eaac53b6d",
+          "status": "valid",
+          "violations": []
+        }
+      }
+    }
+  ],
+  "sample_order": [
+    "total_operations",
+    "n",
+    "m",
+    "L",
+    "seed",
+    "instance_digest"
+  ],
+  "schema": "m1-5-comparison-v1"
+}

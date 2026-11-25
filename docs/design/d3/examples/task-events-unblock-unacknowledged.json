@@ -1,0 +1,80 @@
+[
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 1,
+    "from": null,
+    "to": "issued",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "issue/1",
+    "params": "sha256:5ac03858fe3f8993c15753ad598241a3a3af451e3d764d700e39c3f7d7cbc70e",
+    "service_ms": 1795600001000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 2,
+    "from": "issued",
+    "to": "blocked",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "b-1",
+    "params": "sha256:ab818f59fd4c872320230a2041b175004fa53354fce4382f7bdc5d5c2eaa39b0",
+    "service_ms": 1795600002000,
+    "evidence": null,
+    "resume_to": "issued",
+    "reason": "inputs not mounted yet"
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 3,
+    "from": "blocked",
+    "to": "issued",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "u-1",
+    "params": "sha256:5daf0f759cbf2ccd1be238a953def2831b17722f55cdcbfcbba5ea1f8807a1ff",
+    "service_ms": 1795600003000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 4,
+    "from": "issued",
+    "to": "acknowledged",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "ack-1",
+    "params": "sha256:b46216ca9b0bccc0b6d1c25a3364ae7fdb4ad96dbdf89397767f18346ddb2215",
+    "service_ms": 1795600004000,
+    "evidence": null
+  }
+]
