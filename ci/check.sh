@@ -44,6 +44,8 @@ GEN="$(mktemp -d)/sample_54"
 run "$PY" -B -m packages.scheduling.generator.cli --out-dir "$GEN"
 diff -r -x __pycache__ "$GEN" packages/scheduling/generator/sample_54 >>"$LOG" 2>&1 || { echo "ci: FAILED: sample_54 does not regenerate byte-identically (log: $LOG)" >&2; exit 1; }
 echo "     generator: sample_54 (54 instances) regenerates byte-identically"
+run "$PY" -B -m unittest packages.scheduling.derived.appendix.test_expand
+echo "     appendix-derived: ER-1 at q=3 reproduces the published Appendix A instance byte for byte"
 run "$PY" -B -m unittest discover -s solvers/bga/tests -p "test*.py"
 printf "     %-20s %s\n" "solvers/bga" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s runners/colab/tests -p "test*.py"
@@ -53,7 +55,7 @@ printf "     %-20s %s\n" "review-wp9 (Codex)" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s conformance/review-m0 -p "test*.py"
 printf "     %-20s %s\n" "review-m0 (agy)" "$(grep "^Ran " "$LOG" | tail -1)"
 (cd docs/design/d3 && run "$PY" -IB make_d3.py)
-echo "     D3 v0.4 draft: schemas regenerate, examples valid, negatives rejected, authorize + event-chain cases pass"
+echo "     D3 v0.4.1 draft: schemas regenerate, examples valid, negatives rejected, authorize + event-chain cases pass"
 M0OUT="$(mktemp -d)/m0"
 run "$PY" -B -m lab.cli m0 accept --out "$M0OUT"
 echo "     M0 acceptance C1-C7: PASS (report: $M0OUT/report.md)"
