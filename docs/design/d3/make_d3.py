@@ -1,4 +1,4 @@
-"""Generate the D3 v0.3 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
+"""Generate the D3 v0.4 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
 v0.2 snapshot is commit 6f3dc03) and the verb table, write the examples, and self-check:
   * every positive example validates; every negative example is rejected (schema or cross-file rule);
   * the reference authorization function `authorize` admits the designated acceptor and refuses everyone else;
@@ -56,7 +56,7 @@ BUDGET = obj(["dev_runs", "cpu_seconds", "wall_seconds", "max_turns", "tokens"],
              {"dev_runs": NAT, "cpu_seconds": NAT, "wall_seconds": NAT, "max_turns": NAT, "tokens": TOKENS})
 VERBLIST = {"type": "array", "uniqueItems": True, "minItems": 1, "items": {"enum": ALL}}
 
-seat = schema("seat:2", "Seat v2 (D3 v0.3 draft)", obj(
+seat = schema("seat:2", "Seat v2 (D3 v0.4 draft)", obj(
     ["schema", "seat_id", "role", "adapter", "model", "side", "generation", "endpoint", "workspace", "inbox", "budget",
      "allowed_verbs", "approval"], {
         "schema": {"const": "lab/seat@2"}, "seat_id": ID, "role": {"enum": ROLES}, "adapter": ID,
@@ -79,7 +79,7 @@ CHECK = obj(["checker_id", "version", "object", "predicate", "threshold"], {
     allOf=[{"if": {"properties": {"predicate": {"const": p}}}, "then": {"properties": {"threshold": t}}} for p, t in THRESHOLD.items()])
 TARGET = obj(["task_id", "revision", "attempt", "receipt", "deliverer_seat"],
              {"task_id": ID, "revision": POS, "attempt": POS, "receipt": DIG, "deliverer_seat": ID})
-task = schema("task-card:2", "Task card v2 (D3 v0.3 draft)", obj(
+task = schema("task-card:2", "Task card v2 (D3 v0.4 draft)", obj(
     ["schema", "task_id", "revision", "attempt", "seat_id", "role", "hypothesis", "goal", "inputs", "allowed_verbs", "budget",
      "deliverable", "acceptance", "deadline_utc_ms", "prohibitions", "issued_by"], {
         "schema": {"const": "lab/task-card@2"}, "task_id": ID, "revision": POS, "attempt": POS, "seat_id": ID,
@@ -98,7 +98,7 @@ task = schema("task-card:2", "Task card v2 (D3 v0.3 draft)", obj(
          "else": {"not": {"required": ["target"]}}}]))
 
 ARGV = {"type": "array", "minItems": 1, "items": {"type": "string", "maxLength": 200}}
-adapter = schema("agent-adapter:2", "Agent adapter v2 (D3 v0.3 draft)", obj(
+adapter = schema("agent-adapter:2", "Agent adapter v2 (D3 v0.4 draft)", obj(
     ["schema", "name", "runtime_compat", "auth_mode", "gateway_compatible", "modes", "model_flag", "metering", "unattended", "limits"], {
         "schema": {"const": "lab/agent-adapter@2"}, "name": ID,
         "runtime_compat": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["linux_container", "macos_host"]}},
@@ -108,19 +108,28 @@ adapter = schema("agent-adapter:2", "Agent adapter v2 (D3 v0.3 draft)", obj(
             # argv is the COMPLETE template (placeholders {model}, {workdir}); flags are never appended mechanically.
             "protocol": obj(["kind", "argv", "turn_boundary", "verified"], {
                 "kind": {"enum": ["stream_json", "acp", "headless_single_turn"]}, "argv": ARGV,
-                "turn_boundary": {"type": "string", "maxLength": 300}, "verified": {"type": "string", "maxLength": 200}}),
+                "turn_boundary": {"type": "string", "maxLength": 600}, "verified": {"type": "string", "maxLength": 200}}),
             "tui_fallback": obj(["argv", "delivery"], {"argv": ARGV, "delivery": {"const": "inbox_only"}})}),
         "model_flag": {"type": ["string", "null"], "maxLength": 50}, "metering": {"enum": ["gateway", "self_report"]},
-        "unattended": obj(["flags", "isolation_env", "disabled_capabilities"], {
+        "unattended": obj(["flags", "isolation_env", "home_policy", "disabled_capabilities", "preflight"], {
             "flags": {"type": "array", "items": {"type": "string", "maxLength": 100}},
             "isolation_env": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z_][A-Z0-9_]*(?![\\s\\S])"}},
-            "disabled_capabilities": {"type": "array", "items": {"enum": ["web_search", "mcp_nonessential", "persistent_schedule", "subagents", "slash_commands"]}}}),
+            # ephemeral: a fresh HOME per launch; persistent_dedicated: the seat OS user's own HOME, logged in once.
+            "home_policy": {"enum": ["ephemeral", "persistent_dedicated"]},
+            # A capability counts as disabled only through a mechanism that was verified to take effect.
+            "disabled_capabilities": {"type": "array", "items": obj(["capability", "enforced_by"], {
+                "capability": {"enum": ["web_search", "mcp_nonessential", "persistent_schedule", "subagents", "slash_commands"]},
+                "enforced_by": {"enum": ["cli_flag", "settings", "hooks", "container_policy", "advisory"]}})},
+            "settings_template": {"type": "object"},
+            "preflight": {"type": "array", "items": {"type": "string", "maxLength": 300}}}),
         "limits": {"type": "array", "items": {"type": "string", "maxLength": 300}}},
-    allOf=[{"if": {"properties": {"auth_mode": {"const": "oauth_native"}}}, "then": {"properties": {"gateway_compatible": {"const": False}}}},
+    allOf=[{"if": {"properties": {"auth_mode": {"const": "oauth_native"}}},
+            "then": {"properties": {"gateway_compatible": {"const": False},
+                                    "unattended": {"properties": {"home_policy": {"const": "persistent_dedicated"}}}}}},
            {"if": {"properties": {"modes": {"properties": {"preferred": {"const": "protocol"}}}}}, "then": {"properties": {"modes": {"required": ["protocol"]}}}},
            {"if": {"properties": {"modes": {"properties": {"preferred": {"const": "tui_fallback"}}}}}, "then": {"properties": {"modes": {"required": ["tui_fallback"]}}}}]))
 
-event = schema("task-event:1", "Task event v1 (D3 v0.3 draft)", obj(
+event = schema("task-event:1", "Task event v1 (D3 v0.4 draft)", obj(
     ["schema", "task_id", "revision", "attempt", "card", "seq", "from", "to", "actor", "request_key", "params", "service_ms", "evidence"], {
         "schema": {"const": "lab/task-event@1"}, "task_id": ID, "revision": POS, "attempt": POS, "card": DIG, "seq": POS,
         "from": {"enum": [None] + STATES}, "to": {"enum": STATES},
@@ -251,27 +260,55 @@ V = {s["properties"]["schema"]["const"]: Draft202012Validator(s) for s in S.valu
 dig = lambda o: "sha256:" + hashlib.sha256(json.dumps(o, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 BUD = {"dev_runs": 60, "cpu_seconds": 3600, "wall_seconds": 7200, "max_turns": 200}
 ALG_VERBS = [v for v in VERBS["algorithm"]]
+AGY_SETTINGS = {"agentMode": "", "toolPermission": "request-review", "artifactReviewPolicy": "always-proceed",
+                "allowNonWorkspaceAccess": False, "disableSlashCommands": True,
+                "permissions": {"allow": ["command(lab)"], "deny": ["read_url(*)", "execute_url(*)", "mcp(*)"]}}
+AGY_TURN = ("stdin frames {\"event\":\"user\",\"message\":{\"content\":...}}; stdout init -> step_update* -> one result per turn; "
+            "success = result.status SUCCESS and no result.denied_actions (a denied tool still reports SUCCESS, rc 0); "
+            "rc 1 frame/arg error, 2 flag error, 3 backend error, EOF = unknown; usage and num_turns are session-cumulative")
+AGY_HOOKS = [{"capability": "web_search", "enforced_by": "hooks"}, {"capability": "subagents", "enforced_by": "hooks"},
+             {"capability": "persistent_schedule", "enforced_by": "hooks"}, {"capability": "mcp_nonessential", "enforced_by": "settings"},
+             {"capability": "slash_commands", "enforced_by": "cli_flag"}]
+AGY_PREFLIGHT = ["$HOME/.gemini/config/hooks.json PreToolUse denies search_web, define_subagent, invoke_subagent, schedule (digest pinned)",
+                 "$HOME/.gemini/config/mcp_config.json has no non-essential servers",
+                 "one negative probe per disabled capability fails before the seat receives work"]
 EX = {
     "adapter-agy.json": {"schema": "lab/agent-adapter@2", "name": "agy", "runtime_compat": ["macos_host"], "auth_mode": "oauth_native",
         "gateway_compatible": False, "model_flag": "--model", "metering": "self_report",
         "modes": {"preferred": "protocol",
                   "protocol": {"kind": "stream_json", "argv": ["agy", "--disable-slash-commands", "--settings", "{seat_settings}", "--model", "{model}",
                                                                "--input-format", "stream-json", "--output-format", "stream-json"],
-                               "turn_boundary": "stream-json turn end event", "verified": "agy 1.5.16 (R12, agy)"},
+                               "turn_boundary": AGY_TURN, "verified": "agy 1.5.16, Darwin arm64 (R17, agy)"},
                   "tui_fallback": {"argv": ["agy"], "delivery": "inbox_only"}},
-        "unattended": {"flags": ["--disable-slash-commands", "--settings"], "isolation_env": ["HOME", "XDG_CONFIG_HOME"],
-                       "disabled_capabilities": ["web_search", "mcp_nonessential", "persistent_schedule", "subagents", "slash_commands"]},
-        "limits": ["macOS arm64 native binary: cannot run in the linux/arm64 container",
-                   "reactive wakeup: an idle-looking TUI may be awaiting a background callback"]},
+        "unattended": {"flags": ["--disable-slash-commands", "--settings"], "isolation_env": ["HOME"], "home_policy": "persistent_dedicated",
+                       "disabled_capabilities": AGY_HOOKS, "settings_template": AGY_SETTINGS, "preflight": AGY_PREFLIGHT},
+        "limits": ["the installed binary is macOS arm64: it cannot be mounted into the linux/arm64 container",
+                   "OAuth: an empty temporary HOME blocks forever on a login URL; the seat OS user logs in once, interactively",
+                   "--settings silently ignores tool names it does not know: web_search, subagents and schedule are disabled only by hooks",
+                   "reactive wakeup: an idle-looking TUI may be awaiting a background callback (hooks Stop fullyIdle can confirm)"]},
+    "adapter-agy-gemini-api.json": {"schema": "lab/agent-adapter@2", "name": "agy-gemini-api", "runtime_compat": ["macos_host", "linux_container"],
+        "auth_mode": "api_key", "gateway_compatible": True, "model_flag": "--model", "metering": "gateway",
+        "modes": {"preferred": "protocol",
+                  "protocol": {"kind": "stream_json", "argv": ["agy", "--disable-slash-commands", "--settings", "{seat_settings}", "--model", "{model}",
+                                                               "--input-format", "stream-json", "--output-format", "stream-json"],
+                               "turn_boundary": AGY_TURN, "verified": "agy 1.5.16 against a loopback Gemini SSE gateway (R17, agy); Linux install to verify"},
+                  "tui_fallback": {"argv": ["agy"], "delivery": "inbox_only"}},
+        "unattended": {"flags": ["--disable-slash-commands", "--settings"], "isolation_env": ["HOME", "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL"],
+                       "home_policy": "ephemeral", "disabled_capabilities": AGY_HOOKS,
+                       "settings_template": dict(AGY_SETTINGS, modelProvider="gemini"), "preflight": AGY_PREFLIGHT},
+        "limits": ["Linux executability of the official installer still to be verified inside the solver-side image"]},
     "adapter-claude-code.json": {"schema": "lab/agent-adapter@2", "name": "claude-code", "runtime_compat": ["linux_container", "macos_host"],
         "auth_mode": "api_key", "gateway_compatible": True, "model_flag": "--model", "metering": "gateway",
         "modes": {"preferred": "protocol",
                   "protocol": {"kind": "stream_json", "argv": ["claude", "-p", "--disable-slash-commands", "--strict-mcp-config", "--settings", "{seat_settings}",
                                                                "--model", "{model}", "--input-format", "stream-json", "--output-format", "stream-json"],
-                               "turn_boundary": "stream-json result event", "verified": "Claude Code 2.1.332 flags (Claude)"},
+                               "turn_boundary": "stream-json result event", "verified": "Claude Code 2.1.332 flags (Claude); runtime events to verify on the seat"},
                   "tui_fallback": {"argv": ["claude"], "delivery": "inbox_only"}},
         "unattended": {"flags": ["--disable-slash-commands", "--strict-mcp-config", "--settings"], "isolation_env": ["HOME", "CLAUDE_CONFIG_DIR"],
-                       "disabled_capabilities": ["web_search", "mcp_nonessential", "slash_commands"]},
+                       "home_policy": "ephemeral",
+                       "disabled_capabilities": [{"capability": "web_search", "enforced_by": "settings"}, {"capability": "mcp_nonessential", "enforced_by": "cli_flag"},
+                                                 {"capability": "slash_commands", "enforced_by": "cli_flag"}],
+                       "preflight": ["one negative probe per disabled capability fails before the seat receives work"]},
         "limits": ["web tools are disabled through settings, not by the network (container seats also lose the network)"]},
     "adapter-codex.json": {"schema": "lab/agent-adapter@2", "name": "codex", "runtime_compat": ["linux_container", "macos_host"],
         "auth_mode": "api_key", "gateway_compatible": True, "model_flag": "--model", "metering": "gateway",
@@ -283,7 +320,10 @@ EX = {
                                "verified": "codex-cli 0.171.0, Darwin arm64, loopback Responses gateway (R15, Codex)"},
                   "tui_fallback": {"argv": ["codex"], "delivery": "inbox_only"}},
         "unattended": {"flags": ["-a", "never", "--strict-config", "--ephemeral"], "isolation_env": ["HOME", "CODEX_HOME", "XDG_CONFIG_HOME"],
-                       "disabled_capabilities": ["web_search", "mcp_nonessential", "subagents"]},
+                       "home_policy": "ephemeral",
+                       "disabled_capabilities": [{"capability": "web_search", "enforced_by": "settings"}, {"capability": "mcp_nonessential", "enforced_by": "settings"},
+                                                 {"capability": "subagents", "enforced_by": "settings"}],
+                       "preflight": ["CODEX_HOME config pins web_search=disabled, agents.enabled=false, no MCP; one negative probe per capability"]},
         "limits": ["-a is a top-level option and must precede exec", "--ephemeral still leaves logs/state in CODEX_HOME: clean per seat",
                    "Linux arm64 executability and gateway token metering still to be verified on the target seat"]},
 }
@@ -373,6 +413,8 @@ NEG = {  # each must be rejected, by schema or by a cross-file rule
     "work card carrying a target": ("schema", dict(WORK, target=REVIEW["target"])),
     "blocked event without resume_to": ("schema", {k: v for k, v in CHAIN[3].items() if k != "resume_to"}),
     "oauth_native adapter claiming gateway compatibility": ("schema", dict(EX["adapter-agy.json"], gateway_compatible=True)),
+    "oauth_native adapter with an ephemeral HOME (hangs on login, R17)": ("schema", dict(EX["adapter-agy.json"], unattended=dict(EX["adapter-agy.json"]["unattended"], home_policy="ephemeral"))),
+    "disabled capability without an enforcement mechanism (R17)": ("schema", dict(EX["adapter-agy.json"], unattended=dict(EX["adapter-agy.json"]["unattended"], disabled_capabilities=["web_search"]))),
     "adapter preferring protocol mode without describing it": ("schema", dict(EX["adapter-agy.json"], modes={"preferred": "protocol", "tui_fallback": {"argv": ["agy"], "delivery": "inbox_only"}})),
     "container seat on an adapter that cannot run in Linux": ("cross", dict(SEATS["seat-algorithm-container.json"], adapter="agy")),
     "hard token budget on a self_report seat": ("cross", dict(SEATS["seat-algorithm-host-restricted.json"], budget=dict(BUD, tokens={"limit": 1, "enforcement": "hard"}))),

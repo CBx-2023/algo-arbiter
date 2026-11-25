@@ -1,0 +1,98 @@
+{
+  "schema": "lab/agent-adapter@2",
+  "name": "agy-gemini-api",
+  "runtime_compat": [
+    "macos_host",
+    "linux_container"
+  ],
+  "auth_mode": "api_key",
+  "gateway_compatible": true,
+  "model_flag": "--model",
+  "metering": "gateway",
+  "modes": {
+    "preferred": "protocol",
+    "protocol": {
+      "kind": "stream_json",
+      "argv": [
+        "agy",
+        "--disable-slash-commands",
+        "--settings",
+        "{seat_settings}",
+        "--model",
+        "{model}",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json"
+      ],
+      "turn_boundary": "stdin frames {\"event\":\"user\",\"message\":{\"content\":...}}; stdout init -> step_update* -> one result per turn; success = result.status SUCCESS and no result.denied_actions (a denied tool still reports SUCCESS, rc 0); rc 1 frame/arg error, 2 flag error, 3 backend error, EOF = unknown; usage and num_turns are session-cumulative",
+      "verified": "agy 1.5.16 against a loopback Gemini SSE gateway (R17, agy); Linux install to verify"
+    },
+    "tui_fallback": {
+      "argv": [
+        "agy"
+      ],
+      "delivery": "inbox_only"
+    }
+  },
+  "unattended": {
+    "flags": [
+      "--disable-slash-commands",
+      "--settings"
+    ],
+    "isolation_env": [
+      "HOME",
+      "GEMINI_API_KEY",
+      "GOOGLE_GEMINI_BASE_URL"
+    ],
+    "home_policy": "ephemeral",
+    "disabled_capabilities": [
+      {
+        "capability": "web_search",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "subagents",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "persistent_schedule",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "mcp_nonessential",
+        "enforced_by": "settings"
+      },
+      {
+        "capability": "slash_commands",
+        "enforced_by": "cli_flag"
+      }
+    ],
+    "settings_template": {
+      "agentMode": "",
+      "toolPermission": "request-review",
+      "artifactReviewPolicy": "always-proceed",
+      "allowNonWorkspaceAccess": false,
+      "disableSlashCommands": true,
+      "permissions": {
+        "allow": [
+          "command(lab)"
+        ],
+        "deny": [
+          "read_url(*)",
+          "execute_url(*)",
+          "mcp(*)"
+        ]
+      },
+      "modelProvider": "gemini"
+    },
+    "preflight": [
+      "$HOME/.gemini/config/hooks.json PreToolUse denies search_web, define_subagent, invoke_subagent, schedule (digest pinned)",
+      "$HOME/.gemini/config/mcp_config.json has no non-essential servers",
+      "one negative probe per disabled capability fails before the seat receives work"
+    ]
+  },
+  "limits": [
+    "Linux executability of the official installer still to be verified inside the solver-side image"
+  ]
+}

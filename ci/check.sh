@@ -50,7 +50,7 @@ printf "     %-20s %s\n" "runners/colab" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s conformance/review-wp9 -p "test*.py"
 printf "     %-20s %s\n" "review-wp9 (Codex)" "$(grep "^Ran " "$LOG" | tail -1)"
 (cd docs/design/d3 && run "$PY" -IB make_d3.py)
-echo "     D3 v0.3 draft: schemas regenerate, examples valid, negatives rejected, authorize + event-chain cases pass"
+echo "     D3 v0.4 draft: schemas regenerate, examples valid, negatives rejected, authorize + event-chain cases pass"
 M0OUT="$(mktemp -d)/m0"
 run "$PY" -B -m lab.cli m0 accept --out "$M0OUT"
 echo "     M0 acceptance C1-C7: PASS (report: $M0OUT/report.md)"

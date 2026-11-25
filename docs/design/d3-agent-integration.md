@@ -1,7 +1,7 @@
-# D3 · agent 接入规范（草案 v0.3）
+# D3 · agent 接入规范（草案 v0.4）
 
 作者：Claude（项目负责人）。依据：DESIGN-v1.0 §2（信任模型）、§4（研究循环）、spec v3.1.1（记录、判定、提交协议），决策日志 `decisions.md`。
-v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
+v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1；v0.4 按 agy 在本机 agy 1.5.16 上的实测（R17，`r17-agy-d3v2.md`）修正适配器，对照表见 §0.2。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
 本规范只管 M1 / M2：M0 的运行时里没有 LLM agent。配套 schema、示例和反例在 `docs/design/d3/`，由 `make_d3.py` 生成并自检。
 
 ## 0. v0.2 修订对照
@@ -24,6 +24,16 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 | 建议改：codex 适配器 TO VERIFY | 改为 R15 在 codex-cli 0.171.0 上实测的完整 argv 模板（`-a never` 是顶层选项）和成败判据；`protocol.argv` 定义为完整模板，带 `verified` 字段 | §7 |
 | 建议改：跨文件检查与阈值类型 | 新增卡 ↔ 席位一致性检查（角色、动词、hard token 需要网关计量、卡必须能产生自己交付物的回执）；阈值类型随谓词而定（`objective_at_most` 只能是整数） | §6 |
 | 建议改：§11 按角色列出、同 UID 不算隔离 | 已改 | §11 |
+
+## 0.2 v0.4 修订对照（R17，agy 本机实测）
+| R17 意见 | 处理 | 章节 |
+|---|---|---|
+| `--settings` 会静默忽略不认识的工具名：web_search、subagents、schedule 实测**关不掉**，只能靠 `$HOME/.gemini/config/hooks.json` 的 PreToolUse | 每项被禁用的能力都要写明生效机制（`cli_flag` / `settings` / `hooks` / `container_policy` / `advisory`）；**只有实测生效的机制才算禁用**；适配器带 `preflight`，派活前对每项禁用能力做一次反向探针 | §7 |
+| oauth_native 用空的临时 HOME，会卡死在登录 URL 上 | 新增 `home_policy`：oauth_native 必须是 `persistent_dedicated`（专用 OS 用户、一次性交互登录后的持久 HOME），schema 强制 | §2、§7 |
+| `XDG_CONFIG_HOME` 对 agy 无效 | agy 的 `isolation_env` 只保留 HOME | §7 |
+| 轮次判据不精确（只看过 `--help`） | 改为实测契约：stdin 用 `{"event":"user",...}` 帧；每轮一条 `result`；成功 = `status SUCCESS` 且没有 `denied_actions`（工具被软拒时仍然报 SUCCESS、退出码 0）；退出码 1/2/3 和 EOF 记为失败或 unknown；usage 是会话累计值 | §7 |
+| 缺少对 `command(lab)` 的放行 | 适配器带 `settings_template`（席位 settings 的最小确定配置），其中 `permissions.allow: ["command(lab)"]` | §7 |
+| agy 也支持 Gemini API key + 网关 | 新增第二个适配器 `adapter-agy-gemini-api.json`（api_key、经网关计量、HOME 可以是临时的）；Linux 安装待实测 | §7 |
 
 ## 1. 原则
 1. **信任给流程，不给模型**：任何权威动作（冻结、登记、签署、发布）都只能通过 `lab` 动词完成，由宿主守护进程执行并记账。聊天、tmux 按键、屏幕上的 DONE 都不构成决定。
@@ -138,7 +148,7 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 | `modes.tui_fallback` | 兜底：交互 argv；只能用收件箱投递，等 agent 自己 `task.ack`；**禁止向 TUI 注入按键**，除非适配器能证明输入框为空、会话被独占，并且不在等后台回调 |
 | `model_flag` | 指定模型的参数 |
 | `metering` | `gateway` / `self_report` |
-| `unattended` | `flags`（无人值守参数，例如 `--disable-slash-commands`）、`isolation_env`（干净的 HOME 和配置目录变量）、`disabled_capabilities`（例如 web_search、非必要 MCP、持久化 schedule、子 agent） |
+| `unattended` | `flags`（模板中为无人值守服务的参数）、`isolation_env`（要隔离的环境变量）、`home_policy`（`ephemeral` / `persistent_dedicated`；oauth_native 必须是后者）、`disabled_capabilities`（每项写明 `enforced_by`：`cli_flag` / `settings` / `hooks` / `container_policy` / `advisory`）、`settings_template`（席位 settings 的最小确定配置）、`preflight`（派活前的检查，至少对每项禁用能力做一次反向探针） |
 | `limits` | 其余已知限制（文本，仅供参考） |
 
 **就绪判断合同**：适配器的探针返回 `{state: ready|busy|unknown, seat_generation, observed_at_ms, evidence}`。
@@ -147,6 +157,8 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 - **unknown 一律不投递。**
 
 `lab` 客户端在任何情况下都不会弹交互审批：要么直接执行，要么返回明确的拒绝。
+
+**能力禁用以实测为准**：配置文件里写了「禁用」，不等于真的禁用了。例如 agy 1.5.16 的 `--settings` 会静默忽略不认识的工具名。只有经过反向探针确认生效的机制，才能写进 `enforced_by`；做不到的，标 `advisory`，并在审计里列为残余风险。
 
 ## 8. 任务状态 = 只追加事件（task-event@1）
 每个事件包含：`task_id`、`revision`、`attempt`、`card`（当前卡的摘要）、`seq`（该任务内递增，跨 revision 连续）、`from`、`to`、`actor`（kind + id + generation）、`request_key`、`params`（参数摘要）、`service_ms`、`evidence`（回执或检查结果的摘要，可为空），进入 blocked 时另有 `resume_to`。

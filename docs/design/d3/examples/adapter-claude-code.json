@@ -28,7 +28,7 @@
         "stream-json"
       ],
       "turn_boundary": "stream-json result event",
-      "verified": "Claude Code 2.1.332 flags (Claude)"
+      "verified": "Claude Code 2.1.332 flags (Claude); runtime events to verify on the seat"
     },
     "tui_fallback": {
       "argv": [
@@ -47,10 +47,23 @@
       "HOME",
       "CLAUDE_CONFIG_DIR"
     ],
+    "home_policy": "ephemeral",
     "disabled_capabilities": [
-      "web_search",
-      "mcp_nonessential",
-      "slash_commands"
+      {
+        "capability": "web_search",
+        "enforced_by": "settings"
+      },
+      {
+        "capability": "mcp_nonessential",
+        "enforced_by": "cli_flag"
+      },
+      {
+        "capability": "slash_commands",
+        "enforced_by": "cli_flag"
+      }
+    ],
+    "preflight": [
+      "one negative probe per disabled capability fails before the seat receives work"
     ]
   },
   "limits": [

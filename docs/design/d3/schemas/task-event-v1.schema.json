@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sapper-lab:lab:task-event:1",
-  "title": "Task event v1 (D3 v0.3 draft)",
+  "title": "Task event v1 (D3 v0.4 draft)",
   "type": "object",
   "additionalProperties": false,
   "required": [
