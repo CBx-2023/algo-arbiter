@@ -11,9 +11,9 @@
   "inbox": "/var/lab/seats/pi-1/inbox",
   "budget": {
     "dev_runs": 0,
-    "cpu_seconds": 3600,
-    "wall_seconds": 7200,
-    "max_turns": 200,
+    "cpu_seconds": 14400,
+    "wall_seconds": 28800,
+    "max_turns": 1000,
     "tokens": {
       "limit": 500000,
       "enforcement": "hard"

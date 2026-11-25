@@ -1,4 +1,4 @@
-# D3 · agent 接入规范（草案 v0.5）
+# D3 · agent 接入规范（草案 v0.5.1）
 
 作者：Claude（项目负责人）。依据：DESIGN-v1.0 §2（信任模型）、§4（研究循环）、spec v3.1.1（记录、判定、提交协议），决策日志 `decisions.md`。
 v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3.md`）和 agy 的 R12（`docs/discussion/r12-agy-d3.md`）。v0.3 按 Codex 的复审 R15（`r15-codex-d3v2.md`）再修订，对照表见 §0.1；v0.4 按 agy 在本机 agy 1.5.16 上的实测（R17，`r17-agy-d3v2.md`）修正适配器，对照表见 §0.2。v0.1 归档在 `d3/v1/`；v0.2 的快照是提交 `6f3dc03`（草案 schema 在原名下就地修订）。
@@ -142,6 +142,7 @@ v0.2 按两份独立评审修订：Codex 的 R11（`docs/discussion/r11-codex-d3
 - **宿主硬预算**：`dev_runs`、`cpu_seconds`、`wall_seconds`、`max_turns`、`deadline_utc_ms`。由宿主计量，超出就进入 `budget_exhausted`。并发请求争最后一个名额时，只有一个能成功；同一请求重放不重复扣费。
 - **token 预算**：`{limit, enforcement}`。只有适配器的 `metering = gateway` 时，`enforcement` 才能是 `hard`；`self_report` 只能是 `advisory`，由宿主硬预算兜底。需要硬性 token 上限的任务，不能派给 `self_report` 席位（跨文件检查）。
 - 席位预算是总额，任务预算在签发或重派卡时**原子地**从中预留；任务结束时释放未用部分。
+- **预留哪些维度**（v0.5.1，Codex 在 M1-9d 中提出）：只预留卡上动词实际能消耗的维度。`dev_runs` 和开发用的 CPU、墙钟，只在卡上有 `dev.run` 时才预留；`max_turns` 和 token 总是预留。没有 `dev.run` 的卡即使写了非零的开发配额，也不算错，只是不预留。席位预算是多张并存卡的总额，公开示例按至少容纳两张卡来设定。参考实现：`make_d3.py` 的 `reservation`、`fits`，附带 4 个用例。
 - **预算的四个阶段**：接纳 → 预留 → 已启动 → 已结算。没有生成 attempt 计划的预留可以释放；已启动、但用量查不清的，保留预留，不按零计。
 - **开发预算用完之后**（D-011）：卡上的 `dev_runs` 或开发用的 CPU、墙钟用完后，`dev.run` 被明确拒绝（原因 `dev_budget_exhausted`），任务**不**进入 budget_exhausted；`freeze`、`report.submit`、`done` 仍允许，直到卡的截止时间或 `max_turns` 用完。只有限定任务本身的硬上限用完（`max_turns`、token、`deadline_utc_ms`），才进入 budget_exhausted。
 - `max_turns` 计的是模型轮次：一次持久的上游接纳算一轮，由宿主在适配器的轮次边界上硬执行。

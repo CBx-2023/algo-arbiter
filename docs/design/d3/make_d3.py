@@ -1,4 +1,4 @@
-"""Generate the D3 v0.5 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
+"""Generate the D3 v0.5.1 draft schemas (seat@2, task-card@2, agent-adapter@2, task-event@1; drafts revised in place, the
 v0.2 snapshot is commit 6f3dc03) and the verb table, write the examples, and self-check:
   * every positive example validates; every negative example is rejected (schema or cross-file rule);
   * the reference authorization function `authorize` admits the designated acceptor and refuses everyone else;
@@ -238,6 +238,25 @@ def cross_errors(seat_rec):
     return errs
 
 
+DEV_DIMENSIONS = ("dev_runs", "cpu_seconds", "wall_seconds")
+
+
+def reservation(card):
+    """What issuing this card reserves from its seat (D3 v0.5.1 §6): only the dimensions its verbs can consume.
+    Development dimensions are reserved only when the card grants dev.run; max_turns and tokens always."""
+    b = card["budget"]; has_dev = "dev.run" in card["allowed_verbs"]
+    out = {k: (b[k] if has_dev else 0) for k in DEV_DIMENSIONS}
+    out["max_turns"] = b["max_turns"]; out["tokens"] = b["tokens"]["limit"]
+    return out
+
+
+def fits(seat_rec, cards):
+    """Can these cards be reserved together from the seat's totals?"""
+    total = {k: sum(reservation(c)[k] for c in cards) for k in DEV_DIMENSIONS + ("max_turns", "tokens")}
+    cap = dict(seat_rec["budget"]); cap["tokens"] = seat_rec["budget"]["tokens"]["limit"]
+    return all(total[k] <= cap[k] for k in total), total
+
+
 def card_cross_errors(card, seats):
     s = seats.get(card["seat_id"])
     if s is None:
@@ -265,6 +284,8 @@ V = {s["properties"]["schema"]["const"]: Draft202012Validator(s) for s in S.valu
 
 dig = lambda o: "sha256:" + hashlib.sha256(json.dumps(o, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 BUD = {"dev_runs": 60, "cpu_seconds": 3600, "wall_seconds": 7200, "max_turns": 200}
+# Seats are totals that several concurrent cards reserve from (D3 v0.5.1 §6): room for at least two cards.
+SEAT_BUD = {"dev_runs": 200, "cpu_seconds": 14400, "wall_seconds": 28800, "max_turns": 1000}
 ALG_VERBS = [v for v in VERBS["algorithm"]]
 AGY_SETTINGS = {"agentMode": "", "toolPermission": "request-review", "artifactReviewPolicy": "always-proceed",
                 "allowNonWorkspaceAccess": False, "disableSlashCommands": True,
@@ -336,23 +357,23 @@ EX = {
 SEATS = {
     "seat-algorithm-container.json": {"schema": "lab/seat@2", "seat_id": "seat-alg-1", "role": "algorithm", "adapter": "claude-code",
         "model": "claude-sonnet-5-5", "side": "container", "generation": 1, "endpoint": "/run/lab/seats/seat-alg-1.sock",
-        "workspace": "/work", "inbox": "/inbox", "budget": dict(BUD, dev_runs=200, tokens={"limit": 2000000, "enforcement": "hard"}),
+        "workspace": "/work", "inbox": "/inbox", "budget": dict(SEAT_BUD, tokens={"limit": 2000000, "enforcement": "hard"}),
         "allowed_verbs": ALG_VERBS, "approval": "A-0001"},
     "seat-algorithm-host-restricted.json": {"schema": "lab/seat@2", "seat_id": "seat-alg-2", "role": "algorithm", "adapter": "agy",
         "model": "gemini-4-neon", "side": "host_restricted", "os_user": "lab-seat-alg-2", "generation": 1,
         "endpoint": "/var/lab/seats/seat-alg-2.sock", "workspace": "/Users/lab-seat-alg-2/work", "inbox": "/Users/lab-seat-alg-2/inbox",
-        "budget": dict(BUD, dev_runs=200, tokens={"limit": 2000000, "enforcement": "advisory"}), "allowed_verbs": ALG_VERBS, "approval": "A-0002"},
+        "budget": dict(SEAT_BUD, tokens={"limit": 2000000, "enforcement": "advisory"}), "allowed_verbs": ALG_VERBS, "approval": "A-0002"},
     "seat-auditor-1.json": {"schema": "lab/seat@2", "seat_id": "seat-aud-1", "role": "auditor", "adapter": "codex", "model": "gpt-6.2-astra",
         "side": "host", "generation": 1, "endpoint": "/var/lab/seats/seat-aud-1.sock", "workspace": "/var/lab/seats/aud-1/work",
-        "inbox": "/var/lab/seats/aud-1/inbox", "budget": dict(BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
+        "inbox": "/var/lab/seats/aud-1/inbox", "budget": dict(SEAT_BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
         "allowed_verbs": VERBS["auditor"], "approval": "A-0003"},
     "seat-auditor-2.json": {"schema": "lab/seat@2", "seat_id": "seat-aud-2", "role": "auditor", "adapter": "codex", "model": "gpt-6.2-astra",
         "side": "host", "generation": 1, "endpoint": "/var/lab/seats/seat-aud-2.sock", "workspace": "/var/lab/seats/aud-2/work",
-        "inbox": "/var/lab/seats/aud-2/inbox", "budget": dict(BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
+        "inbox": "/var/lab/seats/aud-2/inbox", "budget": dict(SEAT_BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
         "allowed_verbs": VERBS["auditor"], "approval": "A-0004"},
     "seat-pi-1.json": {"schema": "lab/seat@2", "seat_id": "seat-pi-1", "role": "pi", "adapter": "claude-code", "model": "claude-opus-5-5",
         "side": "host", "generation": 1, "endpoint": "/var/lab/seats/seat-pi-1.sock", "workspace": "/var/lab/seats/pi-1/work",
-        "inbox": "/var/lab/seats/pi-1/inbox", "budget": dict(BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
+        "inbox": "/var/lab/seats/pi-1/inbox", "budget": dict(SEAT_BUD, dev_runs=0, tokens={"limit": 500000, "enforcement": "hard"}),
         "allowed_verbs": VERBS["pi"], "approval": "A-0005"},
 }
 EX.update(SEATS)
@@ -488,6 +509,15 @@ for name, chain in EVNEG.items():
     errs = [e.message for r in chain for e in V["lab/task-event@1"].iter_errors(r)] or events_errors(chain)
     bad += not errs
     print(("OK  " if errs else "BAD ") + f"rejected (events): {name}")
+for label, sid, cards, want in [
+        ("two concurrent work cards fit in the example algorithm seat", "seat-alg-1", [WORK, dict(WORK, task_id="T-H1b")], True),
+        ("two concurrent acceptance cards fit in the example auditor seat", "seat-aud-1", [REVIEW, dict(REVIEW, task_id="R-T-H1b")], True),
+        ("a pi report card without dev.run reserves no dev budget even if it declares some", "seat-pi-1",
+         [dict(WORK, seat_id="seat-pi-1", role="pi", deliverable="report", allowed_verbs=["task.show", "report.submit", "task.done"])], True),
+        ("six concurrent work cards exceed the example seat's turns", "seat-alg-1", [dict(WORK, task_id=f"T{i}") for i in range(6)], False)]:
+    ok_fit, total = fits(SEAT_BY_ID[sid], cards)
+    good = ok_fit == want; bad += not good
+    print(("OK  " if good else "BAD ") + f"reservation: {label} -> {'fits' if ok_fit else 'does not fit'} {total}")
 for case, sid, verb, card, tgt, want in AUTHZ:
     got = authorize(SEAT_BY_ID[sid], verb, card, tgt)
     ok = got.startswith(want)
