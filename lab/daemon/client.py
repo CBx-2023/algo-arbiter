@@ -10,10 +10,12 @@ from pathlib import Path
 MAX_FRAME = 1024 * 1024
 
 
-def call(endpoint, token, verb, *, seat_id=None, generation=None, **params):
+def call(endpoint, token, verb, *, seat_id=None, generation=None, include_context=False, **params):
     request = {"verb": verb, "params": params, "token": token}
     if seat_id is not None:
         request.update(seat_id=seat_id, generation=generation)
+    if include_context:
+        request["include_context"] = True
     return exchange(endpoint, request)
 
 
@@ -42,6 +44,7 @@ def seat_main():
         default = os.environ.get("LAB_SEAT_" + env)
         p.add_argument("--" + flag, default=default, required=not default,
                        type=int if flag == "generation" else str, help="default: LAB_SEAT_" + env)
+    p.add_argument("--context", action="store_true", help="include a current-state projection beside the original result")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--params", help="JSON object; use --params-file - for stdin")
     source.add_argument("--params-file", help="path to a JSON object, or - for stdin")
@@ -55,6 +58,8 @@ def seat_main():
             raise ValueError("expected a JSON object")
         req = {"verb": args.verb, "params": params, "seat_id": args.seat_id,
                "generation": args.generation, "token": Path(args.token_file).read_text().strip()}
+        if args.context:
+            req["include_context"] = True
         result = exchange(args.socket, req)
     except (OSError, ValueError) as exc:
         print(json.dumps({"ok": False, "error": "client_error", "message": str(exc)}))

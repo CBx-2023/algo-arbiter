@@ -160,6 +160,49 @@ class TaskService:
                 "closed": bool(decision or head["to"] in ("accepted", "rejected", "abandoned")),
                 "decision": digest(decision) if decision else None}
 
+    def progress_context(self, seat, task_id):
+        """A fresh projection beside a receipt, under the same dispatch lock."""
+        if (not isinstance(task_id, str) or not self.chains.get(task_id)
+                or not authorize(seat, "task.show").startswith("allow")):
+            return None
+        head = self.head(task_id)
+        card = self.current_card(head)
+        if card["seat_id"] != seat["seat_id"] or card["role"] != seat["role"]:
+            return None
+        segment = coords(card)
+        state = head["to"]
+        jobs = [rid for rid, job in self.development.jobs.items() if coords(job) == segment]
+        actions = ["dev.result", "dev.logs"] if jobs else []
+        target = None
+        if (card["deadline_utc_ms"] > time.time_ns() // 1_000_000
+                and not self.development.frozen(seat["seat_id"]) and segment not in self.decisions):
+            if state == "issued":
+                actions.append("task.ack")
+            elif state == "blocked":
+                actions.append("task.unblock")
+            elif state in ("acknowledged", "in_progress"):
+                if state == "acknowledged":
+                    actions.append("task.start")
+                actions.extend(["input.list", "input.path"])
+                if card["deliverable"] == "acceptance_decision":
+                    target_head = self.head(card["target"]["task_id"]) if self.chains.get(card["target"]["task_id"]) else None
+                    if target_head and target_head["to"] == "delivered":
+                        record = self.deliveries[coords(target_head)]
+                        target = {**{k: target_head[k] for k in COORDS}, "receipt": digest(record),
+                                  "deliverer_seat": record["deliverer_seat"]}
+                        actions.extend(["deliverable.read", "task.accept", "task.reject"])
+                else:
+                    if all(self.development.available(card, seat, m) >= 1 for m in ("dev_runs", "cpu_seconds", "wall_seconds")):
+                        actions.append("dev.run")
+                    if card["deliverable"] == "freeze_receipt" and all(rid in self.development.outcomes for rid in jobs):
+                        actions.append("freeze")
+                    if card["deliverable"] == "report":
+                        actions.append("report.submit")
+                    if segment in self.deliveries and state == "in_progress":
+                        actions.append("task.done")
+        return {"current": {**{k: head[k] for k in COORDS}, "state": state, "seq": head["seq"]},
+                "available_actions": [v for v in actions if authorize(seat, v, card, target).startswith("allow")]}
+
     def admin(self, verb, params):
         if verb == "card.issue":
             fields(params, ("card",))
