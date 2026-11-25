@@ -75,3 +75,9 @@
 - **安全检查**（M1-10 验收的一部分）：容器内读不到 key；容器只能访问网关，访问其他地址都失败；网关的日志和账本里只有 key 的指纹，没有明文。
 - **D-010 补充（2026-11-26，Codex 在 M1-10a 中请示）**：DeepSeek 官方公告（api-docs.deepseek.com/news/news260424，Claude 已核实）写明：`deepseek-chat` 和 `deepseek-reasoner` 在 2026-07-24 15:59 UTC 之后完全停用，新型号 ID 为 `deepseek-v4-flash` 与 `deepseek-v4-pro`，接口地址不变。白名单唯一模型改为 **V4 Flash，非思考模式**。实际 ID 以接口 `GET /models` 的返回为准（这个调用不消耗 token）；若返回的 ID 与公告不同，停下来报告。token 硬上限不变。
 - **D-010 补充 2（2026-11-26）**：Codex 用 key 调用 `GET /models`，返回 `deepseek-flash` 与 `deepseek-v4-pro`。官方价格页（api-docs.deepseek.com/quick_start/pricing，Claude 已核实）写明："Use `deepseek-flash` as the model name"，对应 DeepSeek-V4.1-Flash-1017；旧名 `deepseek-v4-flash` 仍被接受，但已路由到同一新模型。**批准唯一上游模型 ID `deepseek-flash`，关闭思考模式**；限额不变（每卡 200,000，全局 1,000,000）。按价格页，全局上限对应的最高费用约 1.2 美元。更正记录：补充 1 中 Claude 依据较早的公告给出的 `deepseek-v4-flash` 已经过时，以本条为准。
+- **D-010 补充 3（2026-11-26）：M1-10a 第一次真实试点的负结果与重派。** agent（deepseek-flash，非思考模式）领卡、开始之后，反复调用 task.ack 和 input.list，直到用满封存的 max_turns=24；共消耗 11,805 token，没有发起任何 dev.run，key 扫描通过。Codex 找到的原因：重放旧的 ack 回执时，返回内容被 agent 当成了当前状态；服务没有提示当前阶段可以做哪些动作。**裁定**：
+  1. 负结果完整保留：事件链、全部用量、agent 的轮次记录，写进 M1-10a 报告。这是"服务对真实 agent 是否可用"的第一份数据。
+  2. 修复后，在假上游上做离线回归，**必须重放这次失败的模式**（重复 ack、重复 input.list），确认 agent 能拿到当前状态和可行动作。之后批准按 D3 §8 由服务**重派 attempt 2**：保留原段和全部用量，席位累计（200,000）和全局（1,000,000）都不重置；max_turns 仍为 24。
+  3. 若 attempt 2 仍未在轮次内发起 dev.run，停下来报告。**没有 Claude 的批准，不得开 attempt 3。**
+  4. 修复的方向：重放仍返回原回执（D3 §8 不变），但要同时附上当前的任务状态和本阶段的可行动作，且两者清楚区分。如需修改 D3 正文，列出建议，由 Claude 修改。
+- **D-010 补充 4（2026-11-26）：预算扩大的批准记录**（D3 §10 的人类关口，Claude 依 D-006 代批）。对象：M1-10a 试点所用的那一个席位。范围：席位累计 max_turns 从 24 提高到 **48**，attempt 2 这一段最多 24 轮。不变：席位累计 token 上限 200,000、全局 1,000,000、已用掉的 11,805 token 原样计入、同一席位、同一工作任务、同一全局账本。有效期：仅限这次重派；attempt 3 需另行批准。
