@@ -1,0 +1,961 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:fsp-bpm-lb-t:generator-spec:1",
+  "title": "FSP-BPM&LB&T GeneratorSpec v1 (Ding et al. 2024 G1-G12 + 4 contract decisions + stress profiles)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "spec_id",
+    "version",
+    "time_scale",
+    "topology",
+    "route",
+    "skip",
+    "batch_op",
+    "processing_time",
+    "quantity",
+    "transport",
+    "seed_strategy",
+    "rules_contract",
+    "stress_profile",
+    "gap_contract"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fsp-bpm-lb-t/generator-spec@1"
+    },
+    "spec_id": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?![\\s\\S])"
+    },
+    "time_scale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time_unit",
+        "ticks_per_minute",
+        "quantization_mode"
+      ],
+      "properties": {
+        "time_unit": {
+          "const": "0.1min"
+        },
+        "ticks_per_minute": {
+          "const": 10
+        },
+        "quantization_mode": {
+          "enum": [
+            "exact_integer_ticks",
+            "continuous_round_half_even",
+            "continuous_round_half_up"
+          ]
+        }
+      }
+    },
+    "topology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "machine_count_convention",
+        "num_batch_machines",
+        "batch_capacity",
+        "batch_layout",
+        "buffer_capacity_mode",
+        "buffer_capacity_lots_override",
+        "buffer_id",
+        "robot_id",
+        "robot_home",
+        "discrete_id_prefix",
+        "batch_id_prefix",
+        "job_id_prefix"
+      ],
+      "properties": {
+        "machine_count_convention": {
+          "enum": [
+            "m_processing_plus_separate_m0",
+            "m_includes_m0_and_batch"
+          ]
+        },
+        "num_batch_machines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "batch_capacity": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10000
+        },
+        "batch_layout": {
+          "enum": [
+            "cross",
+            "circle"
+          ]
+        },
+        "buffer_capacity_mode": {
+          "enum": [
+            "num_jobs",
+            "fixed_lots"
+          ]
+        },
+        "buffer_capacity_lots_override": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buffer_id": {
+          "$ref": "#/$defs/id"
+        },
+        "robot_id": {
+          "$ref": "#/$defs/id"
+        },
+        "robot_home": {
+          "$ref": "#/$defs/id"
+        },
+        "discrete_id_prefix": {
+          "$ref": "#/$defs/prefix"
+        },
+        "batch_id_prefix": {
+          "$ref": "#/$defs/prefix"
+        },
+        "job_id_prefix": {
+          "$ref": "#/$defs/prefix"
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discrete_visit_order",
+        "inter_op_buffer_return",
+        "inter_op_buffer_return_bps",
+        "append_terminal_buffer_op"
+      ],
+      "properties": {
+        "discrete_visit_order": {
+          "enum": [
+            "sequential_per_loop",
+            "random_per_loop",
+            "random_job_fixed"
+          ]
+        },
+        "inter_op_buffer_return": {
+          "enum": [
+            "none",
+            "always",
+            "probabilistic"
+          ]
+        },
+        "inter_op_buffer_return_bps": {
+          "$ref": "#/$defs/bps"
+        },
+        "append_terminal_buffer_op": {
+          "type": "boolean"
+        }
+      }
+    },
+    "skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "sampling_mode",
+        "rate_bps_by_L",
+        "rate_bps_override",
+        "empty_discrete_job_policy",
+        "empty_loop_policy",
+        "min_discrete_ops_per_job",
+        "max_resample_attempts"
+      ],
+      "properties": {
+        "target": {
+          "enum": [
+            "discrete_only",
+            "none"
+          ]
+        },
+        "sampling_mode": {
+          "enum": [
+            "bernoulli_per_op",
+            "fixed_count_per_job",
+            "fixed_count_per_instance"
+          ]
+        },
+        "rate_bps_by_L": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,3}(?![\\s\\S])"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/bps"
+          }
+        },
+        "rate_bps_override": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bps"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "empty_discrete_job_policy": {
+          "enum": [
+            "reject_and_resample_job",
+            "force_keep_one_random",
+            "allow_batch_only"
+          ]
+        },
+        "empty_loop_policy": {
+          "enum": [
+            "allow",
+            "reject_and_resample_loop"
+          ]
+        },
+        "min_discrete_ops_per_job": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "max_resample_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      }
+    },
+    "batch_op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ops_per_job",
+        "insert_timing",
+        "position_policy",
+        "position_independence"
+      ],
+      "properties": {
+        "ops_per_job": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "insert_timing": {
+          "enum": [
+            "after_skip",
+            "before_skip"
+          ]
+        },
+        "position_policy": {
+          "enum": [
+            "uniform_all_slots",
+            "uniform_interior_slots",
+            "uniform_loop_end",
+            "uniform_loop_boundary",
+            "fixed_first",
+            "fixed_last",
+            "fixed_middle",
+            "stress_bimodal_cohorts"
+          ]
+        },
+        "position_independence": {
+          "enum": [
+            "per_job_independent",
+            "shared_slot_ratio",
+            "bimodal_cohort_partition"
+          ]
+        }
+      }
+    },
+    "processing_time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discrete_min_ticks",
+        "discrete_max_ticks",
+        "discrete_distribution",
+        "discrete_hierarchy",
+        "batch_ticks",
+        "qty_correlation"
+      ],
+      "properties": {
+        "discrete_min_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "discrete_max_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "discrete_distribution": {
+          "enum": [
+            "discrete_uniform_ticks",
+            "continuous_round_half_even",
+            "continuous_round_half_up"
+          ]
+        },
+        "discrete_hierarchy": {
+          "enum": [
+            "per_job_op",
+            "per_machine",
+            "per_job_machine"
+          ]
+        },
+        "batch_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "qty_correlation": {
+          "enum": [
+            "independent"
+          ]
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_qty",
+        "max_qty",
+        "distribution",
+        "enforce_qty_fits_batch",
+        "enforce_solo_balanceable"
+      ],
+      "properties": {
+        "min_qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "distribution": {
+          "enum": [
+            "discrete_uniform_int",
+            "stress_near_capacity_bimodal_bps"
+          ]
+        },
+        "enforce_qty_fits_batch": {
+          "type": "boolean"
+        },
+        "enforce_solo_balanceable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_ticks",
+        "max_ticks",
+        "resolution_ticks",
+        "distribution",
+        "symmetric",
+        "diag_zero",
+        "min_offdiag_ticks",
+        "scope",
+        "triangle_inequality",
+        "reject_max_attempts"
+      ],
+      "properties": {
+        "min_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "max_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "resolution_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "distribution": {
+          "enum": [
+            "discrete_uniform_ticks",
+            "continuous_round_half_even",
+            "continuous_round_half_up"
+          ]
+        },
+        "symmetric": {
+          "type": "boolean"
+        },
+        "diag_zero": {
+          "const": true
+        },
+        "min_offdiag_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "scope": {
+          "enum": [
+            "per_instance",
+            "shared_by_m"
+          ]
+        },
+        "triangle_inequality": {
+          "enum": [
+            "none",
+            "reject",
+            "shortest_path_closure"
+          ]
+        },
+        "reject_max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        }
+      }
+    },
+    "seed_strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prng_algorithm",
+        "instance_domain",
+        "algorithm_domain",
+        "substreams",
+        "sampling_hierarchy"
+      ],
+      "properties": {
+        "prng_algorithm": {
+          "const": "sha256-ctr-v1"
+        },
+        "instance_domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "algorithm_domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "substreams": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "qty",
+              "route",
+              "skip",
+              "batch_pos",
+              "tp",
+              "tt"
+            ]
+          }
+        },
+        "sampling_hierarchy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transport_matrix",
+            "job_qty",
+            "route_order",
+            "op_skip",
+            "batch_position",
+            "discrete_processing_time",
+            "batch_processing_time"
+          ],
+          "properties": {
+            "transport_matrix": {
+              "enum": [
+                "per_instance",
+                "shared_by_m"
+              ]
+            },
+            "job_qty": {
+              "enum": [
+                "per_job",
+                "per_instance_profile"
+              ]
+            },
+            "route_order": {
+              "enum": [
+                "per_job_loop",
+                "per_job"
+              ]
+            },
+            "op_skip": {
+              "enum": [
+                "per_job_discrete_op",
+                "per_job",
+                "per_instance"
+              ]
+            },
+            "batch_position": {
+              "enum": [
+                "per_job",
+                "per_instance_shared",
+                "per_instance_cohorts"
+              ]
+            },
+            "discrete_processing_time": {
+              "enum": [
+                "per_job_op",
+                "per_machine",
+                "per_job_machine"
+              ]
+            },
+            "batch_processing_time": {
+              "enum": [
+                "constant"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rules_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "intended_qty_transport_mode",
+        "qty_multiplier_basis",
+        "virtual_unit_qty",
+        "compatible_ding_m0_transport_times",
+        "empty_travel",
+        "post_completion_cleanup",
+        "virtual_unload_intermediate_batch",
+        "virtual_unload_final_batch",
+        "virtual_missing_unload_release",
+        "capacity_check_target",
+        "balance_predicate",
+        "buffer_occupancy_unit",
+        "buffer_in_transit_occupies",
+        "buffer_initial_state",
+        "virtual_occupies_buffer"
+      ],
+      "properties": {
+        "owner": {
+          "const": "rules"
+        },
+        "intended_qty_transport_mode": {
+          "enum": [
+            "none",
+            "enter_bpm_by_q",
+            "enter_exit_bpm_by_q",
+            "all_by_q"
+          ]
+        },
+        "qty_multiplier_basis": {
+          "enum": [
+            "real_job_qty",
+            "batch_loaded_qty",
+            "trip_flat"
+          ]
+        },
+        "virtual_unit_qty": {
+          "const": 1
+        },
+        "compatible_ding_m0_transport_times": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "per_trip",
+              "per_unit_at_batch"
+            ]
+          }
+        },
+        "empty_travel": {
+          "enum": [
+            "ignored",
+            "from_prev_unload_to_next_pickup"
+          ]
+        },
+        "post_completion_cleanup": {
+          "enum": [
+            "optional_unblock_uncounted",
+            "mandatory_return_in_objective"
+          ]
+        },
+        "virtual_unload_intermediate_batch": {
+          "enum": [
+            "none",
+            "trip_to_supply"
+          ]
+        },
+        "virtual_unload_final_batch": {
+          "enum": [
+            "none",
+            "trip_to_supply"
+          ]
+        },
+        "virtual_missing_unload_release": {
+          "const": "never"
+        },
+        "capacity_check_target": {
+          "enum": [
+            "post_balance_loaded_qty",
+            "pre_balance_real_qty"
+          ]
+        },
+        "balance_predicate": {
+          "const": "ding2024_layout"
+        },
+        "buffer_occupancy_unit": {
+          "const": "lot"
+        },
+        "buffer_in_transit_occupies": {
+          "const": false
+        },
+        "buffer_initial_state": {
+          "const": "all_real_lots_at_buffer_t0"
+        },
+        "virtual_occupies_buffer": {
+          "const": false
+        }
+      }
+    },
+    "stress_profile": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "family_id",
+            "capacities",
+            "layouts",
+            "near_capacity_offsets",
+            "near_capacity_weights_bps",
+            "small_lots",
+            "small_lot_weights_bps",
+            "min_pair_collision_bps",
+            "require_mixed_parity",
+            "require_near_capacity_and_complement",
+            "max_qty_resample_attempts",
+            "strata_plan"
+          ],
+          "properties": {
+            "kind": {
+              "const": "balance_capacity_conflict"
+            },
+            "family_id": {
+              "$ref": "#/$defs/id"
+            },
+            "capacities": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 4,
+                "maximum": 64
+              }
+            },
+            "layouts": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "cross",
+                  "circle"
+                ]
+              }
+            },
+            "near_capacity_offsets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "near_capacity_weights_bps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/bps"
+              }
+            },
+            "small_lots": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "small_lot_weights_bps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/bps"
+              }
+            },
+            "min_pair_collision_bps": {
+              "$ref": "#/$defs/bps"
+            },
+            "require_mixed_parity": {
+              "type": "boolean"
+            },
+            "require_near_capacity_and_complement": {
+              "type": "boolean"
+            },
+            "max_qty_resample_attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "strata_plan": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/stress_stratum_item"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "family_id",
+            "early_cohort_bps",
+            "early_max_pre_batch_ops",
+            "early_pre_batch_p_min_ticks",
+            "early_pre_batch_p_max_ticks",
+            "late_min_slot_bps",
+            "late_min_pre_batch_ops",
+            "late_pre_batch_p_min_ticks",
+            "late_pre_batch_p_max_ticks",
+            "shuffle_cohort_order",
+            "strata_plan"
+          ],
+          "properties": {
+            "kind": {
+              "const": "staggered_batch_arrival"
+            },
+            "family_id": {
+              "$ref": "#/$defs/id"
+            },
+            "early_cohort_bps": {
+              "$ref": "#/$defs/bps"
+            },
+            "early_max_pre_batch_ops": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "early_pre_batch_p_min_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "early_pre_batch_p_max_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "late_min_slot_bps": {
+              "$ref": "#/$defs/bps"
+            },
+            "late_min_pre_batch_ops": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "late_pre_batch_p_min_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "late_pre_batch_p_max_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "shuffle_cohort_order": {
+              "type": "boolean"
+            },
+            "strata_plan": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/stress_stratum_item"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "gap_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10",
+        "G11",
+        "G12",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "properties": {
+        "G1": { "$ref": "#/$defs/gap_contract_entry" },
+        "G2": { "$ref": "#/$defs/gap_contract_entry" },
+        "G3": { "$ref": "#/$defs/gap_contract_entry" },
+        "G4": { "$ref": "#/$defs/gap_contract_entry" },
+        "G5": { "$ref": "#/$defs/gap_contract_entry" },
+        "G6": { "$ref": "#/$defs/gap_contract_entry" },
+        "G7": { "$ref": "#/$defs/gap_contract_entry" },
+        "G8": { "$ref": "#/$defs/gap_contract_entry" },
+        "G9": { "$ref": "#/$defs/gap_contract_entry" },
+        "G10": { "$ref": "#/$defs/gap_contract_entry" },
+        "G11": { "$ref": "#/$defs/gap_contract_entry" },
+        "G12": { "$ref": "#/$defs/gap_contract_entry" },
+        "E1": { "$ref": "#/$defs/gap_contract_entry" },
+        "E2": { "$ref": "#/$defs/gap_contract_entry" },
+        "E3": { "$ref": "#/$defs/gap_contract_entry" },
+        "E4": { "$ref": "#/$defs/gap_contract_entry" }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "prefix": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,15}(?![\\s\\S])"
+    },
+    "bps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "stress_stratum_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "m",
+        "L",
+        "batch_capacity",
+        "batch_layout",
+        "seed"
+      ],
+      "properties": {
+        "n": { "type": "integer", "minimum": 2, "maximum": 1000 },
+        "m": { "type": "integer", "minimum": 2, "maximum": 63 },
+        "L": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "batch_capacity": { "type": "integer", "minimum": 2, "maximum": 10000 },
+        "batch_layout": { "enum": ["cross", "circle"] },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+      }
+    },
+    "gap_contract_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "decision",
+        "owner",
+        "evidence_strength",
+        "basis",
+        "spec_fields"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "owner": {
+          "enum": [
+            "instance",
+            "rules",
+            "instance+rules",
+            "protocol"
+          ]
+        },
+        "evidence_strength": {
+          "enum": [
+            "strong",
+            "medium",
+            "weak",
+            "unidentifiable",
+            "design_choice"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "spec_fields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,469 @@
+{
+  "batch_op": {
+    "insert_timing": "after_skip",
+    "ops_per_job": 1,
+    "position_independence": "bimodal_cohort_partition",
+    "position_policy": "stress_bimodal_cohorts"
+  },
+  "gap_contract": {
+    "E1": {
+      "basis": "DESIGN-v1.0 \u00a76.2 +4 (#1): aligns GeneratorSpec quantity constraints with frozen rules@3 capacity_applies_to='loaded_qty' and balance_predicate='ding2024_layout'.",
+      "decision": "Capacity and Ding-2024 layout balance are checked on post-balance loaded_qty = real_qty + virtual_units <= c; generator enforces I.qty_fits_batch (q_i <= c) and configurable solo-balanceability.",
+      "evidence_strength": "design_choice",
+      "owner": "instance+rules",
+      "spec_fields": [
+        "quantity.enforce_qty_fits_batch",
+        "quantity.enforce_solo_balanceable",
+        "rules_contract.capacity_check_target",
+        "rules_contract.balance_predicate"
+      ],
+      "title": "Extra #1: Pre- vs post-balance capacity and balance predicate"
+    },
+    "E2": {
+      "basis": "DESIGN-v1.0 \u00a76.2 +4 (#2) & Ding 2024 p. 336: buffer capacity equals n lots; aligns with I.initial_buffer and frozen rules@3 buffer semantics.",
+      "decision": "M0 buffer capacity defaults to n lots (buffer_capacity_mode='num_jobs'); occupancy unit is 'lot', in-transit lots do not occupy M0, all real lots start at M0 at t=0, and virtual units never occupy M0.",
+      "evidence_strength": "strong",
+      "owner": "instance+rules",
+      "spec_fields": [
+        "topology.buffer_capacity_mode",
+        "topology.buffer_capacity_lots_override",
+        "rules_contract.buffer_occupancy_unit",
+        "rules_contract.buffer_in_transit_occupies",
+        "rules_contract.buffer_initial_state",
+        "rules_contract.virtual_occupies_buffer"
+      ],
+      "title": "Extra #2: M0 buffer capacity unit, initial state, and release semantics"
+    },
+    "E3": {
+      "basis": "DESIGN-v1.0 \u00a76.2 +4 (#3) & \u00a76.5: guarantees cross-platform byte-exact reproducibility, Common Random Numbers across single-axis sensitivity comparisons, and anti-leakage separation.",
+      "decision": "Pure-stdlib sha256-ctr-v1 PRNG with strict domain separation between instance seeds (instance-seed@v1) and algorithm seeds (algorithm-seed@v1), partition namespace isolation (dev / stress-dev / holdout), and 6 independent CRN substreams (qty, route, skip, batch_pos, tp, tt).",
+      "evidence_strength": "design_choice",
+      "owner": "protocol",
+      "spec_fields": [
+        "seed_strategy.prng_algorithm",
+        "seed_strategy.instance_domain",
+        "seed_strategy.algorithm_domain",
+        "seed_strategy.substreams",
+        "seed_strategy.sampling_hierarchy"
+      ],
+      "title": "Extra #3: Sampling hierarchy and split deterministic seed streams"
+    },
+    "E4": {
+      "basis": "DESIGN-v1.0 \u00a76.2 +4 (#4) & \u00a76.1: eliminates IEEE-754 serialization drift and guarantees strict_loads integer-only RFC 8785 JCS determinism.",
+      "decision": "All processing and transport durations are exact integer ticks at 0.1-min resolution (ticks_per_minute=10, quantization_mode='exact_integer_ticks'); zero floating-point tokens.",
+      "evidence_strength": "design_choice",
+      "owner": "instance",
+      "spec_fields": [
+        "time_scale.time_unit",
+        "time_scale.ticks_per_minute",
+        "time_scale.quantization_mode"
+      ],
+      "title": "Extra #4: Time scale quantization"
+    },
+    "G1": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G1: Table 2, \u00a73.3, and Fig. 8 (10x3x2 plots M0, M1, M2, M3, Robot with M0 separate and last processing machine Mm as batch).",
+      "decision": "m processing machines M1..Mm where M1..M(m-1) are discrete and Mm is the batch machine (capacity c=12, layout='cross' by default); buffer M0 is counted separately (m+1 total nodes).",
+      "evidence_strength": "strong",
+      "owner": "instance",
+      "spec_fields": [
+        "topology.machine_count_convention",
+        "topology.num_batch_machines",
+        "topology.batch_capacity",
+        "topology.batch_layout"
+      ],
+      "title": "Machine counting convention"
+    },
+    "G10": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G10: Fig. 8 final batch end time matches reported makespan, distinguishing mandatory M0 return completion from uncounted post-production cleanup.",
+      "decision": "Synthetic routes omit a mandatory terminal M0 operation (append_terminal_buffer_op=false); makespan is last route op end, separated from optional post-completion unblock cleanup (post_completion_cleanup='optional_unblock_uncounted').",
+      "evidence_strength": "medium",
+      "owner": "instance+rules",
+      "spec_fields": [
+        "route.append_terminal_buffer_op",
+        "rules_contract.post_completion_cleanup"
+      ],
+      "title": "Terminal return to M0 and post-completion cleanup"
+    },
+    "G11": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G11: unidentifiable from available paper evidence (requires a two-consecutive-batch discriminating example).",
+      "decision": "Intermediate-batch and final-batch virtual unload policies are declared separately (default 'none' for both; rules@3 also supports 'trip_to_supply'); missing required unload never releases batch machine.",
+      "evidence_strength": "unidentifiable",
+      "owner": "rules",
+      "spec_fields": [
+        "rules_contract.virtual_unload_intermediate_batch",
+        "rules_contract.virtual_unload_final_batch",
+        "rules_contract.virtual_missing_unload_release"
+      ],
+      "title": "Virtual balance unit unloading"
+    },
+    "G12": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G5/G12: integer q is required for parity/layout balancing; Appendix A Table A.1 has 4 triangle-inequality violations ((0,8),(1,2),(4,5),(7,8)), motivating default 'none' plus explicit metric switches.",
+      "decision": "Job quantities q are discrete integers U{1..6}; TT entries lie on the 0.1-min integer tick grid with explicit triangle_inequality switch defaulting to 'none' (and controlled 'reject' and 'shortest_path_closure' modes).",
+      "evidence_strength": "medium",
+      "owner": "instance",
+      "spec_fields": [
+        "quantity.min_qty",
+        "quantity.max_qty",
+        "quantity.distribution",
+        "transport.resolution_ticks",
+        "transport.distribution",
+        "transport.triangle_inequality",
+        "transport.reject_max_attempts"
+      ],
+      "title": "Quantity discrete integer domain, TT grid resolution, and triangle inequality"
+    },
+    "G2": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G2: \u00a75.1, Fig. 8, and Algorithm 1; medium evidence (cannot assert the authors' generator behaves identically on every instance).",
+      "decision": "ding-replica-v1 does not force M0 visits between consecutive processing operations (inter_op_buffer_return='none'); returning to M0 to resolve blocking is a solver/decoder decision rather than encoded into synthetic routes. Appendix-derived datasets preserve real routes.",
+      "evidence_strength": "medium",
+      "owner": "instance",
+      "spec_fields": [
+        "route.discrete_visit_order",
+        "route.inter_op_buffer_return",
+        "route.inter_op_buffer_return_bps"
+      ],
+      "title": "Inter-operation return to M0 buffer"
+    },
+    "G3": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G3/G9 & Ding 2024 p. 346: each job undergoes exactly one batch operation.",
+      "decision": "Exactly 1 batch processing operation per job (ops_per_job=1), never skipped.",
+      "evidence_strength": "strong",
+      "owner": "instance",
+      "spec_fields": [
+        "batch_op.ops_per_job"
+      ],
+      "title": "Batch operations per job"
+    },
+    "G4": {
+      "basis": "DESIGN-v1.0 \u00a76.5 stress-dev: induces wide bimodal earliest-batch-arrival gaps (>=100 ticks, typically multiples of the 150-tick batch duration) while preserving standard processing bounds.",
+      "decision": "Discrete processing times remain inside Ding's [1..70] tick domain, stratified by batch cohort: early-cohort pre-batch ops draw from U{1..15} ticks, late-cohort pre-batch ops draw from U{40..70} ticks, and all post-batch ops draw from standard U{1..70} ticks; batch_ticks=150.",
+      "evidence_strength": "design_choice",
+      "owner": "instance",
+      "spec_fields": [
+        "processing_time.discrete_min_ticks",
+        "processing_time.discrete_max_ticks",
+        "stress_profile.early_pre_batch_p_min_ticks",
+        "stress_profile.early_pre_batch_p_max_ticks",
+        "stress_profile.late_pre_batch_p_min_ticks",
+        "stress_profile.late_pre_batch_p_max_ticks"
+      ],
+      "title": "Processing time stratification for staggered batch arrival"
+    },
+    "G5": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G5/G12: \u00a75.1(3) U[0.3, 0.7] min and Appendix A Table A.1 symmetric zero-diagonal matrix (containing 4 triangle-inequality violating pairs: (0,8),(1,2),(4,5),(7,8)).",
+      "decision": "Per-instance symmetric zero-diagonal transport matrix on the 0.1-min integer tick grid (off-diagonal U{3..7} ticks, strictly >= 1).",
+      "evidence_strength": "medium",
+      "owner": "instance",
+      "spec_fields": [
+        "transport.min_ticks",
+        "transport.max_ticks",
+        "transport.symmetric",
+        "transport.diag_zero",
+        "transport.min_offdiag_ticks",
+        "transport.scope"
+      ],
+      "title": "Transport matrix symmetry and scope"
+    },
+    "G6": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G6: Fig. 8 wide batch-entry bars suggest qty dependence, but job q values are undisclosed and batch-exit scaling is unidentifiable (Codex R5 refuted the 41-min exclusion).",
+      "decision": "Four modes parameterized (none / enter_bpm_by_q / enter_exit_bpm_by_q / all_by_q); synthetic inferred default recorded in rules_contract as enter_bpm_by_q (basis='real_job_qty', virtual_unit_qty=1). Generated instance@3 bytes remain 100% compatible with frozen rules@3 per_trip and per_unit_at_batch.",
+      "evidence_strength": "unidentifiable",
+      "owner": "rules",
+      "spec_fields": [
+        "rules_contract.intended_qty_transport_mode",
+        "rules_contract.qty_multiplier_basis",
+        "rules_contract.virtual_unit_qty",
+        "rules_contract.compatible_ding_m0_transport_times"
+      ],
+      "title": "Quantity effect on transport time"
+    },
+    "G7": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G7: medium evidence; \u00a75.1 specifies 0%/5%/10% skip rates for L=1/2/5, discrete-only preserves G3, and empty-job handling plus rejection counts are registered.",
+      "decision": "Skip discrete operations only via exact rational Bernoulli draws by L (L=1: 0 bps, L=2: 500 bps, L=5: 1000 bps); reject and resample a job if all discrete ops are skipped (min_discrete_ops_per_job=1); allow empty loops while logging skip_job_rejections, skip_loop_rejections, and empty_loops_observed.",
+      "evidence_strength": "medium",
+      "owner": "instance",
+      "spec_fields": [
+        "skip.target",
+        "skip.sampling_mode",
+        "skip.rate_bps_by_L",
+        "skip.rate_bps_override",
+        "skip.empty_discrete_job_policy",
+        "skip.empty_loop_policy",
+        "skip.min_discrete_ops_per_job"
+      ],
+      "title": "Discrete operation skip mechanism and empty-job policy"
+    },
+    "G8": {
+      "basis": "DESIGN-v1.0 \u00a76.2 G8: weak evidence; matches Ding 2024 Eq. (3) and frozen rules@3.",
+      "decision": "Empty robot travel is ignored (empty_travel='ignored'); any future variant modeling empty travel must explicitly define arm origin, destination, and objective inclusion.",
+      "evidence_strength": "weak",
+      "owner": "rules",
+      "spec_fields": [
+        "rules_contract.empty_travel"
+      ],
+      "title": "Empty robot travel"
+    },
+    "G9": {
+      "basis": "DESIGN-v1.0 \u00a76.5 stress-dev: stresses the batch-formation trade-off between immediate virtual-balanced dispatch of the early wave versus holding lots to co-batch with delayed arrivals.",
+      "decision": "Jobs are deterministically partitioned into shuffled early (5000 bps) and late (5000 bps) cohorts over L in {2, 5}: early jobs place their batch op at slot in {0, 1}, while late jobs place their batch op near the tail (>=80% of discrete ops and >=3 pre-batch discrete ops).",
+      "evidence_strength": "design_choice",
+      "owner": "instance",
+      "spec_fields": [
+        "batch_op.position_policy",
+        "batch_op.position_independence",
+        "stress_profile.early_cohort_bps",
+        "stress_profile.early_max_pre_batch_ops",
+        "stress_profile.late_min_slot_bps",
+        "stress_profile.late_min_pre_batch_ops"
+      ],
+      "title": "Bimodal early/late batch insertion cohorts"
+    }
+  },
+  "processing_time": {
+    "batch_ticks": 150,
+    "discrete_distribution": "discrete_uniform_ticks",
+    "discrete_hierarchy": "per_job_op",
+    "discrete_max_ticks": 70,
+    "discrete_min_ticks": 1,
+    "qty_correlation": "independent"
+  },
+  "quantity": {
+    "distribution": "discrete_uniform_int",
+    "enforce_qty_fits_batch": true,
+    "enforce_solo_balanceable": true,
+    "max_qty": 6,
+    "min_qty": 1
+  },
+  "route": {
+    "append_terminal_buffer_op": false,
+    "discrete_visit_order": "sequential_per_loop",
+    "inter_op_buffer_return": "none",
+    "inter_op_buffer_return_bps": 0
+  },
+  "rules_contract": {
+    "balance_predicate": "ding2024_layout",
+    "buffer_in_transit_occupies": false,
+    "buffer_initial_state": "all_real_lots_at_buffer_t0",
+    "buffer_occupancy_unit": "lot",
+    "capacity_check_target": "post_balance_loaded_qty",
+    "compatible_ding_m0_transport_times": [
+      "per_trip",
+      "per_unit_at_batch"
+    ],
+    "empty_travel": "ignored",
+    "intended_qty_transport_mode": "enter_bpm_by_q",
+    "owner": "rules",
+    "post_completion_cleanup": "optional_unblock_uncounted",
+    "qty_multiplier_basis": "real_job_qty",
+    "virtual_missing_unload_release": "never",
+    "virtual_occupies_buffer": false,
+    "virtual_unit_qty": 1,
+    "virtual_unload_final_batch": "none",
+    "virtual_unload_intermediate_batch": "none"
+  },
+  "schema": "fsp-bpm-lb-t/generator-spec@1",
+  "seed_strategy": {
+    "algorithm_domain": "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v1",
+    "instance_domain": "sapper-lab/fsp-bpm-lb-t/instance-seed@v1",
+    "prng_algorithm": "sha256-ctr-v1",
+    "sampling_hierarchy": {
+      "batch_position": "per_instance_cohorts",
+      "batch_processing_time": "constant",
+      "discrete_processing_time": "per_job_op",
+      "job_qty": "per_job",
+      "op_skip": "per_job_discrete_op",
+      "route_order": "per_job_loop",
+      "transport_matrix": "per_instance"
+    },
+    "substreams": [
+      "qty",
+      "route",
+      "skip",
+      "batch_pos",
+      "tp",
+      "tt"
+    ]
+  },
+  "skip": {
+    "empty_discrete_job_policy": "reject_and_resample_job",
+    "empty_loop_policy": "allow",
+    "max_resample_attempts": 1000,
+    "min_discrete_ops_per_job": 3,
+    "rate_bps_by_L": {
+      "1": 0,
+      "2": 500,
+      "5": 1000
+    },
+    "rate_bps_override": null,
+    "sampling_mode": "bernoulli_per_op",
+    "target": "discrete_only"
+  },
+  "spec_id": "ding-stress-staggered-batch-arrival-v1",
+  "stress_profile": {
+    "early_cohort_bps": 5000,
+    "early_max_pre_batch_ops": 1,
+    "early_pre_batch_p_max_ticks": 15,
+    "early_pre_batch_p_min_ticks": 1,
+    "family_id": "staggered_batch_arrival",
+    "kind": "staggered_batch_arrival",
+    "late_min_pre_batch_ops": 3,
+    "late_min_slot_bps": 8000,
+    "late_pre_batch_p_max_ticks": 70,
+    "late_pre_batch_p_min_ticks": 40,
+    "shuffle_cohort_order": true,
+    "strata_plan": [
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 3,
+        "n": 6,
+        "seed": 0
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 3,
+        "n": 6,
+        "seed": 1
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 6,
+        "seed": 2
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 6,
+        "seed": 3
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 10,
+        "n": 6,
+        "seed": 4
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 3,
+        "n": 10,
+        "seed": 0
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 3,
+        "n": 10,
+        "seed": 1
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 10,
+        "seed": 2
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 10,
+        "seed": 3
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 10,
+        "n": 10,
+        "seed": 4
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 3,
+        "n": 15,
+        "seed": 0
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 15,
+        "seed": 1
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 6,
+        "n": 15,
+        "seed": 2
+      },
+      {
+        "L": 2,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 10,
+        "n": 15,
+        "seed": 3
+      },
+      {
+        "L": 5,
+        "batch_capacity": 12,
+        "batch_layout": "cross",
+        "m": 10,
+        "n": 15,
+        "seed": 4
+      }
+    ]
+  },
+  "time_scale": {
+    "quantization_mode": "exact_integer_ticks",
+    "ticks_per_minute": 10,
+    "time_unit": "0.1min"
+  },
+  "topology": {
+    "batch_capacity": 12,
+    "batch_id_prefix": "M",
+    "batch_layout": "cross",
+    "buffer_capacity_lots_override": null,
+    "buffer_capacity_mode": "num_jobs",
+    "buffer_id": "M0",
+    "discrete_id_prefix": "M",
+    "job_id_prefix": "J",
+    "machine_count_convention": "m_processing_plus_separate_m0",
+    "num_batch_machines": 1,
+    "robot_home": "M0",
+    "robot_id": "R1"
+  },
+  "transport": {
+    "diag_zero": true,
+    "distribution": "discrete_uniform_ticks",
+    "max_ticks": 7,
+    "min_offdiag_ticks": 1,
+    "min_ticks": 3,
+    "reject_max_attempts": 100000,
+    "resolution_ticks": 1,
+    "scope": "per_instance",
+    "symmetric": true,
+    "triangle_inequality": "none"
+  },
+  "version": "1.0.0"
+}

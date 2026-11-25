@@ -1,0 +1,954 @@
+{
+  "algorithm_domain": "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v1",
+  "catalog_id": "ding-stress-staggered-batch-arrival-v1",
+  "compatible_ding_m0_rules_digests": {
+    "ding-m0-per-trip-none": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+    "ding-m0-per-trip-trip-to-supply": "sha256:7a4f103d2946c882c2c0fc96168600398d9da27701d09125571569a88062d27b",
+    "ding-m0-per-unit-at-batch-none": "sha256:3ad5f68a15501d0352e70d826ed56406a9a49b297fff3ad304dc8df05016da44",
+    "ding-m0-per-unit-at-batch-trip-to-supply": "sha256:716360a88cea81d9893711b44ceac7abfbc896720db398738d7e4816f9c68ebc"
+  },
+  "count": 15,
+  "entries": [
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 123904,
+      "bytes": 1634,
+      "instance_digest": "sha256:1602a63d2d9d87246813d4cfc6f8c3429733c0f6b764caf918238e739475a7e6",
+      "namespace": "stress-dev",
+      "path": "instances/1602a63d2d9d87246813d4cfc6f8c3429733c0f6b764caf918238e739475a7e6.json",
+      "salt": "family:staggered_batch_arrival:slot:0:c12:cross",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 24,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L2",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "early",
+          "late",
+          "early",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 3,
+        "n_late": 3,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "1bf469548c8ede7e8c9d71ca6f1c761edf549971cad89c487611c78ccf3da30a",
+        "qty": "21ad43ecf66a7ed0f742999ca5b318eb9856ee5650b5cbca273dd58226620ae9",
+        "route": "2af1a81363469b6dcc84aef1498a1577843beb7239fb66b10bd05c044b2e38ee",
+        "skip": "2336b48713bd888862fb9310c76c6d61b333a988c2317c4f37214642b3cce567",
+        "tp": "b16ba37c6d2344a435416879eae1747dffefdf18f68a7251f3377b775655b044",
+        "tt": "528c64bde52ca35b5d540a6bcbd5857567ca47d5c1de9f0bf5dc110a8f480ca8"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 169984,
+      "bytes": 2717,
+      "instance_digest": "sha256:47f58a979925af7e39b8f819f9d1a3fdf1befe5ea6723a1ea96b83e19eaf7884",
+      "namespace": "stress-dev",
+      "path": "instances/47f58a979925af7e39b8f819f9d1a3fdf1befe5ea6723a1ea96b83e19eaf7884.json",
+      "salt": "family:staggered_batch_arrival:slot:1:c12:cross",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 1,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 6
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L5",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "late",
+          "late",
+          "early",
+          "early",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 3,
+        "n_late": 3,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "b8bac937bb18d65a4a32f0de5c79d1de599d4e095e82167aae10786f0b43766d",
+        "qty": "9a3954c890a00cc05f8664ab0851eb4bdd342806c1cf5b9d2a752839d161f9e4",
+        "route": "f70cd976ec8a8250abd28ec5e704a46310e7ea1e4b664abefcd09793768a81c1",
+        "skip": "15d741d6bf2fa8a895de8923b1e768dcdce9c58d224a823d426d250deba9396b",
+        "tp": "eb43c88abc592b07916e446bd9a23ff5cba8d6fa5075cfa697331484d1e3a836",
+        "tt": "90b4ef55dd483f412fca1da6ad0f07bc66b4182c82eb8ef1a002dda1bcf18700"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 171520,
+      "bytes": 2936,
+      "instance_digest": "sha256:aa9ee001af9d2cfde30d02d0230a9d17eaf79280b83d40afe69f65868781eef3",
+      "namespace": "stress-dev",
+      "path": "instances/aa9ee001af9d2cfde30d02d0230a9d17eaf79280b83d40afe69f65868781eef3.json",
+      "salt": "family:staggered_batch_arrival:slot:2:c12:cross",
+      "seed": 2,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 5
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L2",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "late",
+          "early",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 3,
+        "n_late": 3,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "e976cff2b69658b2474bfbb8c0792913e9ecac1ebfc94040d3174945ee247045",
+        "qty": "a27bb0307c95f191c993186aa4af516a55786245e816ecf88b30075c92281f4a",
+        "route": "113a3c92a2644a615cc5edcb8c06b61ebdcbbb09aa2adde752ae977ab0e8ef56",
+        "skip": "badbe830990a0757cfa43bcb8a5ae86eb4ce6c4b1c529d032c9bdd702898965e",
+        "tp": "d22c24af244d5344dc2c3c12d7da7d2f461b5ed6d167d61784cb0e74519a8a84",
+        "tt": "3cda7529a9068bdad81f53fb1d3152ba5d5c4e580c74eeefe71e890808f3b6ed"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 300544,
+      "bytes": 6031,
+      "instance_digest": "sha256:bb3ad8bc9e41a7c6420738f22b5c21b3bf960e126330cd8e980c75b7d37e77ca",
+      "namespace": "stress-dev",
+      "path": "instances/bb3ad8bc9e41a7c6420738f22b5c21b3bf960e126330cd8e980c75b7d37e77ca.json",
+      "salt": "family:staggered_batch_arrival:slot:3:c12:cross",
+      "seed": 3,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 11
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L5",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "late",
+          "early",
+          "late",
+          "early",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 3,
+        "n_late": 3,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "ad99d52961312d50eb4d9d16f099969a038b3dc2d02adb993d74476e03a0f60e",
+        "qty": "ba8a1f14facf92b4a22e70f4feab2abdf3b08923bbbff7aa486bef1015e1b0dd",
+        "route": "91928b80e1921247287426065900480e9901a8fff74ed9838e5f0aefb0522a94",
+        "skip": "c4aa8d8feb754768b42a49280fbb62006af21e74577978e55d17333424cc402e",
+        "tp": "25fbfa71f81d5b2957f4bc0ec800b2457a40beba444c5fe24b5c554eaf50ea23",
+        "tt": "9c8533b71bd5c88c92356869611f2933ead9394f579e26ec8d3fff46a9cb9348"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 246784,
+      "bytes": 5038,
+      "instance_digest": "sha256:6e1f02e5c16bd4d5a15efc56a463a438fd06adcc60556fb24848a14747d933f0",
+      "namespace": "stress-dev",
+      "path": "instances/6e1f02e5c16bd4d5a15efc56a463a438fd06adcc60556fb24848a14747d933f0.json",
+      "salt": "family:staggered_batch_arrival:slot:4:c12:cross",
+      "seed": 4,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 108,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 4
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L2",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "late",
+          "early",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 3,
+        "n_late": 3,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "c0d979a9763b9372c374701ac19a1beb1043ff0c6c52c35f7208ce5de9f18d8d",
+        "qty": "10bb438dbe519785071785077ffef5f9e53b20c851837139f3b9f88923aa0b2d",
+        "route": "f8d51d62d27aad5b4098ab7eb0819513637f1815645d937ce83d1922fe326303",
+        "skip": "53141bb1f7139badc431f10ed0c7089c626d8ef8871d0f40b2775558e704c381",
+        "tp": "4e3edf09821230bc49eda2cae25f48f987eafd616151b3570e833d25a6932634",
+        "tt": "b6f605df6be4ae61627361dc57a4fbad22ca6ea117703eb4c66f9aba648f8374"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 7,
+        "final_tt_violating_triples": 14,
+        "raw_tt_violating_pairs": 7,
+        "raw_tt_violating_triples": 14,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 155136,
+      "bytes": 2301,
+      "instance_digest": "sha256:3f671f2c9b1678f1f7dec07af18fdce1c5d226683081e1a2f3bf5c1ddcd89915",
+      "namespace": "stress-dev",
+      "path": "instances/3f671f2c9b1678f1f7dec07af18fdce1c5d226683081e1a2f3bf5c1ddcd89915.json",
+      "salt": "family:staggered_batch_arrival:slot:5:c12:cross",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 40,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 5
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L2",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "early",
+          "early",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "late",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 5,
+        "n_late": 5,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "ce81cec4a47ffd52eaea99582c4c2531cd00429cce0ae8395a9c50f5145add26",
+        "qty": "5b1f8ce4ef37a1363b3122c3dcaf75fceffc185fc55d956cceac78cd106f9742",
+        "route": "e416cdc8eae95161c5a025d143908f8139a9574321242ac62909bdbd9a0d13d9",
+        "skip": "7c536271480c9dc75b3fb67a2e9c5ea989c31dc035c3ccdd25fc016f95042bdc",
+        "tp": "3c04e68137952cb25ca7f76c0c8ae8eeedd7bca15088b95cce7bfb06cec10e7a",
+        "tt": "fe8ea57ab2696fc9bac910e58e99d8eb4360dabd167d1c33ac5db979163edc2e"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 242688,
+      "bytes": 4371,
+      "instance_digest": "sha256:e70bed5cb1371f221ad2d0ec82f891978f1d9f004b642ff353748c9ea19a8b9c",
+      "namespace": "stress-dev",
+      "path": "instances/e70bed5cb1371f221ad2d0ec82f891978f1d9f004b642ff353748c9ea19a8b9c.json",
+      "salt": "family:staggered_batch_arrival:slot:6:c12:cross",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 8
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L5",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "early",
+          "late",
+          "late",
+          "late",
+          "early",
+          "late",
+          "early",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 5,
+        "n_late": 5,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "2d1e8c9f5c5000dbf78c4bbf18eaa46ab6c330603773489dbc9eb6c1b0fba2c5",
+        "qty": "7a74abdc5022321ceb4c00e7b001400d3d9901a4a22a80e93cc2aab6349adacf",
+        "route": "29110649719fa77e1e7ddd37622abdd39ee813c3498a01414f109e92f9592dd4",
+        "skip": "acc5af96c0f84498017e103e38973ad539f879541f7f6466f13b2b8ca03235ae",
+        "tp": "cbb81c274c0e509b1e278bb8c53a8bbb1cb7a8caf352fc1661d8cf3717339611",
+        "tt": "9ed2d0557367d771d465fc3acf1a0e9eb2ed5c7afbd215172ca1ca915fb16d8b"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 242688,
+      "bytes": 4544,
+      "instance_digest": "sha256:65653ccb855e97718920eeab06f82127a5d2993b2cf59aa144041c7dca210393",
+      "namespace": "stress-dev",
+      "path": "instances/65653ccb855e97718920eeab06f82127a5d2993b2cf59aa144041c7dca210393.json",
+      "salt": "family:staggered_batch_arrival:slot:7:c12:cross",
+      "seed": 2,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 8
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L2",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "early",
+          "early",
+          "early",
+          "late",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 5,
+        "n_late": 5,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "0edcd55813f80d057a32a5866c2e81b40566cbdcbb56c266ac17a2b117af08b0",
+        "qty": "f7cc42d14dc11c954cd140fda6a078716904c415d661791ec468b75fde4de7e5",
+        "route": "9551b65fdac6a886f07ffe2936124c89faf2ee546ec4172c894afc8819be0d63",
+        "skip": "038636614f8a3cb1f5ea5aeafda48b37e963e5891d03e3d11a868f2bbb4d5d78",
+        "tp": "64109a964bf86335c8fff60d67493a3f3964b2ed7587965920e9392755f13602",
+        "tt": "f29781691412c9957adbaef5a42c15031e4bc1c8dbd838bbf5171e9f9572c8d9"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 439296,
+      "bytes": 9283,
+      "instance_digest": "sha256:0d7101ade4c3bc93631796add420639acd75ab1a4804e1659984a1cd3e647f64",
+      "namespace": "stress-dev",
+      "path": "instances/0d7101ade4c3bc93631796add420639acd75ab1a4804e1659984a1cd3e647f64.json",
+      "salt": "family:staggered_batch_arrival:slot:8:c12:cross",
+      "seed": 3,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 250,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 30
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L5",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "early",
+          "early",
+          "early",
+          "late",
+          "late",
+          "early",
+          "early",
+          "late",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 5,
+        "n_late": 5,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "8aac84cbd4839a92c7a8356cd466416bf9a3a1c979eb95b9f83c01b417d75123",
+        "qty": "10eed9a051a2e4150fcc9e3b3f04f47f6f29d79f10fb18d78a952b5905c8b645",
+        "route": "978791f050d729c526a305ac436b11e101cbe5690674dba0f3ff5b22c7dc98dc",
+        "skip": "cc6cfabc5f18154e947a8769230529684be56eaf720bee5b6d9c13649d54be37",
+        "tp": "53883325a2d2a7907f9495de94d65f8cdcd2ee098749f24fddc15374f2e41b29",
+        "tt": "cbaabd9590a39d0edb6d6eac408df580fd87debefd26aa0798329f4ac1f6034c"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 720384,
+      "bytes": 16368,
+      "instance_digest": "sha256:110c62184ee5cb53202c8913452f0849d9f0c454b44581acea8cbf06281cbeab",
+      "namespace": "stress-dev",
+      "path": "instances/110c62184ee5cb53202c8913452f0849d9f0c454b44581acea8cbf06281cbeab.json",
+      "salt": "family:staggered_batch_arrival:slot:9:c12:cross",
+      "seed": 4,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 450,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 47
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L5",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "early",
+          "early",
+          "late",
+          "late",
+          "late",
+          "early",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 5,
+        "n_late": 5,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "f5dc80f36a94f586fc90698898913af522a63163b8c5c0ef5e6fa06388522d83",
+        "qty": "fda5d67f2259cf46207121c3a050a4b352f9cefdd9dc47c81e7d63121b08a0e0",
+        "route": "5af445c7fa88f6f52d7a170211213b09961e13977f39df5af137de95bd892ad0",
+        "skip": "45b4a3050f36c3229afd4618612e45fa1ebac198d6582cccac08aff8f4f881d7",
+        "tp": "342bbcd7a0bf8137c953557ac7aba32e4b70219231fe783952b238793b8be5d5",
+        "tt": "d6c5e4c46464c32cf28d7485191767cdefa8cc4e6f4e4ea697496aab6ff83963"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 326656,
+      "bytes": 6300,
+      "instance_digest": "sha256:7314b96064944a9994976b1bf5a0eab0b2b871df078b44d39163e03305bcdebf",
+      "namespace": "stress-dev",
+      "path": "instances/7314b96064944a9994976b1bf5a0eab0b2b871df078b44d39163e03305bcdebf.json",
+      "salt": "family:staggered_batch_arrival:slot:10:c12:cross",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 15
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L5",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "early",
+          "early",
+          "late",
+          "late",
+          "early",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "late",
+          "late",
+          "late",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 7,
+        "n_late": 8,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "139979dba4b0ffef8fc27838e6390b11336bdf9b6ff5dc0553f3c244ceff4679",
+        "qty": "5308e0b0070111e871a475d80f64a4dff5cda32a6711636713378ee9eba3e57c",
+        "route": "bddb44182d032c9d295c9c9281b68223cac16f761c55b5b1eacc03f1d6a76e21",
+        "skip": "ea0860e5103677a4ef23acd69262c596f2fe336894afb0305e5eeaf0027cd127",
+        "tp": "c32b8e284872bef742793d5ae2c7b70d8357fbc721e6836048faf9005fd33c7c",
+        "tt": "7c29bb2224152ae8e291f6e5df21c461ecb15109a94bd980620b91f688b6d444"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 332800,
+      "bytes": 6636,
+      "instance_digest": "sha256:e85c0c7b5398fea5e5630b24cd8caf0ca0b3b1b38a9dccd74190049976daec53",
+      "namespace": "stress-dev",
+      "path": "instances/e85c0c7b5398fea5e5630b24cd8caf0ca0b3b1b38a9dccd74190049976daec53.json",
+      "salt": "family:staggered_batch_arrival:slot:11:c12:cross",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 11
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L2",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "early",
+          "late",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "early",
+          "late",
+          "early",
+          "late",
+          "late",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 7,
+        "n_late": 8,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "6e3b20ab623c388bcd2c73d1e7239c4e3cea139e5f0aed32c24dea5652aebcff",
+        "qty": "77e6d657ee2b1220f025dd01e20a919b18c8852c68926a56d5e8dfdfef5787c2",
+        "route": "a73b9fc8245deab5285adb448eae52c15f7bb930f100be3a73d06421fc229877",
+        "skip": "b8a1a42548cc1a7121257de869acaaff5f4724dfbbb0ea3c51f015f52f0d4c87",
+        "tp": "a8a46f450511884127c2ebd40541f01f3f6cddac373eca2fac52665d3845da3e",
+        "tt": "03c7e5250a5524b3b855cadbc341db9bbc15038b1488a8616a760e9ee3767b03"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 8,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 8,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 630784,
+      "bytes": 13880,
+      "instance_digest": "sha256:324f31cb288339f0eace288b74edd6fda094153223085cda38babe5c30b1c976",
+      "namespace": "stress-dev",
+      "path": "instances/324f31cb288339f0eace288b74edd6fda094153223085cda38babe5c30b1c976.json",
+      "salt": "family:staggered_batch_arrival:slot:12:c12:cross",
+      "seed": 2,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 375,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 42
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L5",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "early",
+          "early",
+          "late",
+          "late",
+          "late",
+          "late",
+          "early",
+          "late",
+          "early",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 7,
+        "n_late": 8,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "846f078f0cd703d9e136d3aea774fb54ae882117a21ae86cfc16394009a312cb",
+        "qty": "b608a0ff114b702f9919660b34ea53b76d1a937f8dbde270de2900e0e454b255",
+        "route": "9cf585a35cf89474030b4b2f7bdb5619143afafb06964654921432c5ea976fc1",
+        "skip": "dc9c7903a8442ae0085cb3867285774a5ef6b85ddf9c2bb9a0b630d1d99d00cf",
+        "tp": "f0c87b2f9a677ceeb09f7ce4d03d614799d6068d3a4f10b4ae67de40cff9aaf5",
+        "tt": "6f23dd1debe3199390cec96c304ef3eec6fd5fb050289cd2678a162850b424ac"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 517120,
+      "bytes": 11418,
+      "instance_digest": "sha256:2c12993962e147406c5de74de87b9ffd1a3dc8ae9367b56cf4bcf35c70cfcc10",
+      "namespace": "stress-dev",
+      "path": "instances/2c12993962e147406c5de74de87b9ffd1a3dc8ae9367b56cf4bcf35c70cfcc10.json",
+      "salt": "family:staggered_batch_arrival:slot:13:c12:cross",
+      "seed": 3,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 270,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 11
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L2",
+      "stress_stats": {
+        "cohorts": [
+          "late",
+          "early",
+          "late",
+          "early",
+          "early",
+          "early",
+          "early",
+          "early",
+          "late",
+          "late",
+          "late",
+          "late",
+          "late",
+          "early",
+          "late"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 7,
+        "n_late": 8,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "809ec59991c1a5504fcebacca0041965ce3d405136b6561570e34fbae902c4e6",
+        "qty": "4b754ada47c1be4a781bffc76cf73a13adcdad52907651aaf99e921d1788d69e",
+        "route": "d8c7a10f372c343ee8c6b16487594afa0788e915f9f7ec9237f138afe1ac13e8",
+        "skip": "0dc546d8b4b7f3d6cbf999d67c84795ababe0507e63d88721d1f34763e13bba2",
+        "tp": "96eb4eb1dc606af4f552000ecdd3413ff494bb8682459e306cfcdc2470a01bc2",
+        "tt": "47879595426a86f526c247fe2833f599d5df5c2eb541dcce65752977f8e2e584"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 3,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 3,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "batch_capacity": 12,
+      "batch_layout": "cross",
+      "byte_bound": 1034752,
+      "bytes": 24012,
+      "instance_digest": "sha256:1706c5fd155759d9b1dbab3e95c60626f92ab7b55c8580d218d0d2a4df41eaaf",
+      "namespace": "stress-dev",
+      "path": "instances/1706c5fd155759d9b1dbab3e95c60626f92ab7b55c8580d218d0d2a4df41eaaf.json",
+      "salt": "family:staggered_batch_arrival:slot:14:c12:cross",
+      "seed": 4,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 675,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 79
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L5",
+      "stress_stats": {
+        "cohorts": [
+          "early",
+          "early",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "late",
+          "early",
+          "late",
+          "late",
+          "late",
+          "late",
+          "early",
+          "early"
+        ],
+        "family": "staggered_batch_arrival",
+        "n_early": 7,
+        "n_late": 8,
+        "stress_qty_rejections": 0
+      },
+      "substream_seeds_sha256": {
+        "batch_pos": "fac5bfde73fc629b837b051ee5e9f1c8a427dfdaaed947225cd0e3ca6fc33651",
+        "qty": "eae0e89cdd93045dbca52b9133cacf934f19480e57d1c5920341c2f10554e641",
+        "route": "5c0e7008f5ba513bf0826cf9ab8a7ec0e218680c9aa37744bd981c77025cc021",
+        "skip": "b081ab2f612170972531016668b94dc2621942801faea19fe7ee942241129272",
+        "tp": "0f9e89696088751404b5f8ca47f929f9959294f436270c202d22faf3b23dd4bb",
+        "tt": "e5d7df1e6d455f03dd9e2b9a26246c93004f797420d1f9374b5d606d130388bc"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 8,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 8,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    }
+  ],
+  "generator_spec_digest": "sha256:f1d9d4a812647a2e588c2fc4cf69706eaad6cde45c75b61d6d8b3de36ff3c373",
+  "generator_spec_id": "ding-stress-staggered-batch-arrival-v1",
+  "generator_spec_path": "generator_spec.json",
+  "generator_spec_schema": "fsp-bpm-lb-t/generator-spec@1",
+  "generator_spec_version": "1.0.0",
+  "instance_domain": "sapper-lab/fsp-bpm-lb-t/instance-seed@v1",
+  "instance_schema": "fsp-bpm-lb-t/instance@3",
+  "namespace": "stress-dev",
+  "per_stratum_counts": {
+    "n10_m10_L5": 1,
+    "n10_m3_L2": 1,
+    "n10_m3_L5": 1,
+    "n10_m6_L2": 1,
+    "n10_m6_L5": 1,
+    "n15_m10_L2": 1,
+    "n15_m10_L5": 1,
+    "n15_m3_L5": 1,
+    "n15_m6_L2": 1,
+    "n15_m6_L5": 1,
+    "n6_m10_L2": 1,
+    "n6_m3_L2": 1,
+    "n6_m3_L5": 1,
+    "n6_m6_L2": 1,
+    "n6_m6_L5": 1
+  },
+  "prng_algorithm": "sha256-ctr-v1",
+  "rejection_totals": {
+    "empty_loops_observed": 1,
+    "skip_job_rejections": 0,
+    "skip_loop_rejections": 0,
+    "stress_qty_rejections": 0,
+    "tt_rejections": 0
+  },
+  "schema": "sapper-lab/dataset-catalog@1",
+  "status": "stress_dev",
+  "unique_digests": 15
+}

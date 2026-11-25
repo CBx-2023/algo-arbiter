@@ -1,0 +1,198 @@
+{
+  "algorithm_domain": "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v1",
+  "anti_leakage_requirements": {
+    "checks": {
+      "exact_instance_digest_disjoint": true,
+      "job_relabeling_isomorphism_disjoint": true,
+      "namespace_and_salt_domain_separation": true,
+      "same_parent_near_neighbor_screening": true,
+      "structural_multiset_collision_audit": true
+    },
+    "forbidden_in_repo": [
+      "holdout_instances",
+      "holdout_secret_seed",
+      "holdout_secret_salt",
+      "unblinded_holdout_instance_digests"
+    ],
+    "on_collision_action": "reject_batch_and_increment_salt_epoch_before_unblinding",
+    "screen_against_partitions": [
+      "packages/scheduling/generator/v1/dev",
+      "packages/scheduling/generator/v1/stress_dev/balance_capacity_conflict",
+      "packages/scheduling/generator/v1/stress_dev/staggered_batch_arrival",
+      "packages/scheduling/generator/sample_54"
+    ]
+  },
+  "compatible_ding_m0_rules_digests": {
+    "ding-m0-per-trip-none": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+    "ding-m0-per-trip-trip-to-supply": "sha256:7a4f103d2946c882c2c0fc96168600398d9da27701d09125571569a88062d27b",
+    "ding-m0-per-unit-at-batch-none": "sha256:3ad5f68a15501d0352e70d826ed56406a9a49b297fff3ad304dc8df05016da44",
+    "ding-m0-per-unit-at-batch-trip-to-supply": "sha256:716360a88cea81d9893711b44ceac7abfbc896720db398738d7e4816f9c68ebc"
+  },
+  "generator_spec_digest": "sha256:2f45b1cf897183517f88ac95eed68d9e899ae3a1046d31a2a1933612670800e0",
+  "generator_spec_id": "ding-replica-v1",
+  "generator_spec_path": "generator_spec.json",
+  "generator_spec_version": "1.0.0",
+  "instance_domain": "sapper-lab/fsp-bpm-lb-t/instance-seed@v1",
+  "instance_schema": "fsp-bpm-lb-t/instance@3",
+  "instances_committed": 0,
+  "instances_generated": 0,
+  "mounting_isomorphism": {
+    "clear_writable_cache_between_instances": true,
+    "container_mount_mode": "single_instance_readonly_or_staged_dir",
+    "relative_path_isomorphic_with_dev": true
+  },
+  "namespace": "holdout",
+  "partition": "holdout",
+  "prng_algorithm": "sha256-ctr-v1",
+  "schema": "sapper-lab/holdout-spec@1",
+  "seed_derivation_protocol": {
+    "authority": "referee_L0_only",
+    "commitment_scheme": "sha256_of_secret_salt_published_in_preregistration",
+    "default_min_seeds_per_stratum": 5,
+    "derivation_gate": "after_preregistration_approved_by_auditor",
+    "retirement_policy": "publish_retired_seeds_only_after_study_close_and_human_approval",
+    "retry_policy": "reuse_exact_derived_batch_never_resample",
+    "secret_seed_storage": "L0_host_restricted_never_in_git_or_drive",
+    "seed_count_policy": "determined_by_preregistered_power_analysis_N_R",
+    "substream_derivation_formula": "sha256(f'{instance_domain}|holdout|{config_key}|{derived_seed}|{stream_name}|{secret_salt}')"
+  },
+  "status": "spec_only_unreleased",
+  "strata": [
+    {
+      "L": 1,
+      "m": 3,
+      "n": 6
+    },
+    {
+      "L": 2,
+      "m": 3,
+      "n": 6
+    },
+    {
+      "L": 5,
+      "m": 3,
+      "n": 6
+    },
+    {
+      "L": 1,
+      "m": 6,
+      "n": 6
+    },
+    {
+      "L": 2,
+      "m": 6,
+      "n": 6
+    },
+    {
+      "L": 5,
+      "m": 6,
+      "n": 6
+    },
+    {
+      "L": 1,
+      "m": 10,
+      "n": 6
+    },
+    {
+      "L": 2,
+      "m": 10,
+      "n": 6
+    },
+    {
+      "L": 5,
+      "m": 10,
+      "n": 6
+    },
+    {
+      "L": 1,
+      "m": 3,
+      "n": 10
+    },
+    {
+      "L": 2,
+      "m": 3,
+      "n": 10
+    },
+    {
+      "L": 5,
+      "m": 3,
+      "n": 10
+    },
+    {
+      "L": 1,
+      "m": 6,
+      "n": 10
+    },
+    {
+      "L": 2,
+      "m": 6,
+      "n": 10
+    },
+    {
+      "L": 5,
+      "m": 6,
+      "n": 10
+    },
+    {
+      "L": 1,
+      "m": 10,
+      "n": 10
+    },
+    {
+      "L": 2,
+      "m": 10,
+      "n": 10
+    },
+    {
+      "L": 5,
+      "m": 10,
+      "n": 10
+    },
+    {
+      "L": 1,
+      "m": 3,
+      "n": 15
+    },
+    {
+      "L": 2,
+      "m": 3,
+      "n": 15
+    },
+    {
+      "L": 5,
+      "m": 3,
+      "n": 15
+    },
+    {
+      "L": 1,
+      "m": 6,
+      "n": 15
+    },
+    {
+      "L": 2,
+      "m": 6,
+      "n": 15
+    },
+    {
+      "L": 5,
+      "m": 6,
+      "n": 15
+    },
+    {
+      "L": 1,
+      "m": 10,
+      "n": 15
+    },
+    {
+      "L": 2,
+      "m": 10,
+      "n": 15
+    },
+    {
+      "L": 5,
+      "m": 10,
+      "n": 15
+    }
+  ],
+  "strata_count": 27
+}
