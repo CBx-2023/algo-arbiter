@@ -27,7 +27,8 @@ grep -E "exact matches|vectors|chain" "$LOG" | tail -3
 echo "[5/5] dataset releases verify; unit tests of lab packages"
 cd "$ROOT"
 run "$PY" -B -m lab.dataset verify packages/scheduling/releases/tiny-v1 --lock packages/scheduling/releases.lock.json
-for t in lab/*/tests; do [ -d "$t" ] && run "$PY" -B -m unittest discover -s "$t"; done
+run "$PY" -B -m unittest discover -s lab -t . -p "test*.py"
+grep -E "^Ran [0-9]+ tests" "$LOG" | tail -1
 grep -E "^OK tiny-v1" "$LOG" | tail -1
 cd "$ROOT/spec"
 echo "ci: OK ($(wc -l < FREEZE.sha256 | tr -d ' ') frozen files)"
