@@ -36,3 +36,13 @@
   4. 需要管理员密码的系统改动（创建 macOS 用户、pf 规则），由 Claude 准备好脚本和说明，请用户用 `! sudo ...` 执行。委托本身不绕过系统鉴权。
   5. 不可逆或对外的动作（对外发布、推送远端），执行前在会话里先告知用户。
 - **有效期**：本会话及后续会话持续有效，直到用户撤回。
+
+## D-007 · 何时允许下一个 attempt（2026-11-25，Claude；采纳 Codex 在 WP8f 中的提案）
+- **背景**：冻结规范 §8 规定同一规格复用，§9 规定 infra_failure 不计分，但没有明确"什么情况下可以开下一个 attempt"。r16 发现：attempt 1 正常完成后仍能跑 attempt 2，同一 run_id 会产生第 2 条 selection。
+- **决定**（M0 Runner 的准入规则；不改冻结 schema）：
+  1. 只有前一个 attempt 的结局是 `infra_failure`、已完成清理、且原定的绝对总预算还没用完时，才可以**显式请求**下一个 attempt；
+  2. 结局为 completed、timeout、crashed、oom、killed_budget、cancelled 的，一律不再开新 attempt：timeout 在 anytime 模式下本身就是有效结果；
+  3. 同一个 attempt 重入，返回原结局（幂等）；
+  4. 新 attempt 不得延长原定的绝对截止时间。
+- **影响**：r16 的断言 `test_retry_attempt2_and_reentry_cannot_extend_sealed_deadline` 预期"timeout 之后 attempt 2 可运行、只是截止时间不延长"，与本决定不符；由 agy 在复验时按 D-007 改为"timeout 之后 attempt 2 被拒"。
+- **以后**：若冻结规范升级，把这张许可表正式写进 §9。
