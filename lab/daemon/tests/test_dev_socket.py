@@ -44,7 +44,7 @@ class DevSocketTest(SocketFixture):
 
     def start_card(self, task_id="T-dev", **changes):
         work = self.work(task_id=task_id, inputs=[{"kind": "dataset", "digest": self.catalog["sha256"]}])
-        work["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60)
+        work["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60, max_turns=10)
         work.update(changes)
         self.issue(work)
         self.advance(work)
@@ -102,18 +102,17 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(sorted(answer["ok"] for answer in answers), [False, True])
         accepted, = [a for a in answers if a["ok"]]
         rejected, = [a for a in answers if not a["ok"]]
-        self.assertEqual(rejected["error"], "budget_exhausted")
+        self.assertEqual(rejected["error"], "dev_budget_exhausted")
         id3 = accepted["result"]["dev_run_id"]
         self.assertEqual(len({id1, id2, id3}), 3)
         self.check_bga(work, id3, 10)
-        self.assertEqual(self.show(work)["state"], "budget_exhausted")
+        self.assertEqual(self.show(work)["state"], "in_progress")
         self.assertEqual(self.run_id(work, first), id1)
-        self.denied(self.do(other_card, "dev.run", **self.arguments("frozen-seat")))
+        self.success(self.do(work, "freeze", request_key="final"))
+        self.success(self.do(work, "task.done", expected_seq=3, request_key="done"))
+        self.assertEqual(self.show(work)["state"], "delivered")
+        self.assertEqual(self.show(other_card)["state"], "in_progress")
         self.assertEqual(len(self.records("dev-admissions")), 3)
-        budget_events = [e for e in self.records("task-events")
-                         if e["to"] == "budget_exhausted" and e["task_id"] == work["task_id"]]
-        self.assertEqual(len(budget_events), 1)
-        self.assertEqual(budget_events[0]["actor"]["kind"], "service")
 
     def test_empty_cpu_or_wall_budget_exhausts_without_admission(self):
         for meter in ("cpu_seconds", "wall_seconds"):
@@ -125,13 +124,13 @@ class DevSocketTest(SocketFixture):
                 budget[meter] = 0
                 work = self.start_card(f"T-{meter}", seat_id=sid, budget=budget)
                 denied = self.do(work, "dev.run", **self.arguments("zero"))
-                self.assertEqual(denied.get("error"), "budget_exhausted")
+                self.assertEqual(denied.get("error"), "dev_budget_exhausted")
                 event = self.show(work)["events"][-1]
-                self.assertEqual((event["to"], event["reason"]), ("budget_exhausted", meter))
+                self.assertEqual(event["to"], "in_progress")
         self.assertEqual(self.records("dev-admissions"), [])
 
-    def test_running_solver_uses_last_cpu_second_and_freezes_seat(self):
-        budget = dict(self.work()["budget"], cpu_seconds=1, wall_seconds=8, dev_runs=3)
+    def test_running_solver_uses_last_cpu_second_without_freezing_seat(self):
+        budget = dict(self.work()["budget"], cpu_seconds=1, wall_seconds=8, dev_runs=3, max_turns=10)
         work = self.start_card("T-metered", budget=budget)
         other = self.start_card("T-other")
         (self.workspace / "math_work.py").write_text(
@@ -148,26 +147,22 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(result["usage"]["source"], "cgroup_v2_cpu_stat")
         self.assertGreater(result["usage"]["cpu_seconds"], 0)
         self.assertLess(result["usage"]["wall_seconds"], budget["wall_seconds"])
-        event = self.show(work)["events"][-1]
-        self.assertEqual((event["to"], event["reason"], event["actor"]["kind"]),
-                         ("budget_exhausted", "cpu_seconds", "service"))
-        self.assertEqual(self.do(other, "dev.run", **self.arguments("frozen"))["error"], "budget_exhausted")
+        self.assertEqual(self.show(work)["state"], "in_progress")
+        self.assertEqual(self.do(work, "dev.run", **self.arguments("exhausted"))["error"], "dev_budget_exhausted")
+        self.success(self.do(work, "freeze", request_key="final"))
+        self.success(self.do(work, "task.done", request_key="done", expected_seq=self.show(work)["seq"]))
+        self.assertEqual(self.show(work)["state"], "delivered")
+        self.assertEqual(self.show(other)["state"], "in_progress")
         self.assertEqual(len(self.records("dev-admissions")), 1)
 
-    def test_reissue_releases_seat_budget_freeze(self):
+    def test_empty_development_quota_still_allows_report(self):
         limit = dict(self.work()["budget"], cpu_seconds=0)
-        exhausted = self.start_card("T-short", budget=limit)
-        other = self.start_card("T-second", deliverable="report",
-                                allowed_verbs=["task.ack", "task.start", "task.done", "report.submit"])
-        self.assertEqual(self.do(exhausted, "dev.run", **self.arguments("run"))["error"], "budget_exhausted")
-        submission = {"request_key": "deliver", "content": "same seat, separate task"}
-        self.assertEqual(self.do(other, "report.submit", **submission)["error"], "budget_exhausted")
-        self.assertEqual(self.records("task-deliveries"), [])
-        renewed = dict(exhausted, revision=2, attempt=2, budget=dict(limit, cpu_seconds=5))
-        self.issue(renewed)
-        self.assertEqual(self.show(renewed)["state"], "issued")
-        self.success(self.do(other, "report.submit", **submission))
-        self.success(self.do(renewed, "task.ack", expected_seq=5, request_key="reclaim"))
+        work = self.start_card("T-short", budget=limit, deliverable="report",
+                               allowed_verbs=["task.ack","task.start","task.done","dev.run","report.submit"])
+        self.assertEqual(self.do(work, "dev.run", **self.arguments("run"))["error"], "dev_budget_exhausted")
+        self.success(self.do(work, "report.submit", request_key="report", content="Budget spent; work completed"))
+        self.success(self.do(work, "task.done", expected_seq=3, request_key="done"))
+        self.assertEqual(self.show(work)["state"], "delivered")
         self.assertEqual(self.records("dev-admissions"), [])
 
     def test_run_freeze_done_read_accept_and_ownership(self):
@@ -253,6 +248,8 @@ class DevSocketTest(SocketFixture):
     def test_report_receipt_replays_and_can_be_read(self):
         report = self.work(task_id="T-report", role="pi", seat_id="seat-pi-1", deliverable="report",
                            allowed_verbs=["report.submit", "task.ack", "task.start", "task.done"])
+        # Report-only PI cards reserve no development runs.
+        report["budget"]["dev_runs"] = 0
         self.issue(report)
         self.success(self.do(report, "task.ack", expected_seq=1, request_key="ack"))
         content = "开发观察\nodd-pair = 10\n"
