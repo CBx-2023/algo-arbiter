@@ -167,6 +167,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
         self._container(self.ctrl, [
             "--network", "none", "--user", self.op_user, *groups, *HARDEN, *PROXY_FREE,
             *volumes, *bind(docker_socket, docker_socket), *code, *deps, *bind(self.repo/"spec", "/app/spec"),
+            *bind(self.repo/"solvers/bga", "/app/solvers/bga"),
             *bind(self.repo/"packages/scheduling", "/app/packages/scheduling"), *bind(self.repo/"ops/seat", "/app/ops/seat"),
             "-e", "PYTHONPATH=/app:/deps", "-e", "LAB_D3_STATE="+self.control_state, "-w", "/app",
             IMAGE, "python", "-B", "-m", "lab.daemon.server", "--state", self.control_state,
@@ -227,6 +228,17 @@ dst.chmod(0o400);os.chown(dst,21003,22003);src.unlink()
         docker("run","--rm","--network","none","--user","0:0","--cap-drop","ALL","--cap-add","CHOWN",
                "--cap-add","DAC_OVERRIDE","--cap-add","FOWNER","--read-only",
                *vol(self._authvol,"/source",False),*vol(self._audvol,"/dest",False),IMAGE,"python","-B","-c",code)
+
+    def check_peers(self):
+        # Only the trusted fixture can open both private credential files.
+        # The actual seat container never mounts the other seat's credential.
+        program = (self.repo / "ops/seat/check_container_peers.py").read_bytes()
+        cp = docker("run", "--rm", "-i", "--network", "none", "--user", "0:0", *HARDEN,
+                    "--cap-add", "SETUID", "--cap-add", "SETGID", "--cap-add", "DAC_OVERRIDE",
+                    *vol(self._authvol,self.auth), *vol(self._sockvol,self.sockets),
+                    *bind(self.repo/"lab/daemon/client.py","/app/lab/daemon/client.py"),
+                    "-e","PYTHONPATH=/app",IMAGE,"python","-B","-",data=program)
+        return json.loads(stdout(cp))
 
     def _agent_setup(self):
         # Delivery changes file ownership only. The helper cannot read anything
