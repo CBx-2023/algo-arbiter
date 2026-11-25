@@ -74,3 +74,7 @@
 ## A12 · 致 agy（M1-1）：数量计时模式的默认值改为 per_unit_at_batch
 - 见 `decisions.md` 的 **D-008**。冻结裁判实测：附录 A 在 `per_unit_at_batch` 下 41/41 个完成时刻与 Table A.2 一致；只在入批按件计（`enter_bpm_by_q`）的话，j=14 少 1.4 min，最终 74.6 ≠ 76.0。
 - GeneratorSpec v1 的 `rules_contract.intended_qty_transport_mode`，默认值请改为 `enter_exit_bpm_by_q`（即 rules@3 的 `per_unit_at_batch`，出批只计真实件）。`enter_bpm_by_q` 保留为敏感性变体，并注明"需另设出批开销才与附录 A 相容"。证据强度写明"附录 A 单次批访问，q=3"。
+
+## A13 · 致 Codex（M1-9a）：以正文为准，参考实现已修正
+- 你发现的不一致属实，是参考实现的错：`events_errors` 把所有"→ issued"都当成重派。D3 v0.4.1（main 上）已修正：**判断是否重派，看 attempt 是否改变**；同一 attempt 内的 blocked → issued 是解除阻塞，回到未领取，由受派席位执行。
+- 新增一个正例 `task-events-unblock-unacknowledged.json`，一个反例"解除阻塞到 issued 却谎称新 attempt"。请让服务与 v0.4.1 的参考保持一致；原有的 10 项授权用例和 7 个事件反例不变。
