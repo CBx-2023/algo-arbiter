@@ -14,7 +14,9 @@ METERS = ("cpu_seconds", "wall_seconds")
 
 def check_fields(params, required, optional):
     if not set(required) <= params.keys() <= set(required) | set(optional):
-        raise ServiceError("invalid_request", "missing or unexpected development parameter")
+        missing = sorted(set(required) - params.keys())
+        extra = sorted(params.keys() - set(required) - set(optional))
+        raise ServiceError("invalid_request", f"missing fields: {missing}; unexpected fields: {extra}")
 
 
 def positive(value):
@@ -35,6 +37,7 @@ class Development:
                 raise IntegrityError("development admission and receipt disagree")
         if self.outcomes.keys() - self.jobs.keys():
             raise IntegrityError("development outcome without an admission")
+        self.reconciling = self.jobs.keys() - self.outcomes.keys()
         self.workers = {}
         self.executing = set()
         self.slots = asyncio.Semaphore(4)
@@ -50,7 +53,7 @@ class Development:
 
     def start(self, stop):
         self.stop = stop
-        for rid in self.jobs.keys() - self.outcomes.keys():
+        for rid in self.reconciling:
             self.schedule(rid, recovering=True)
 
     def schedule(self, rid, recovering=False):
@@ -77,7 +80,7 @@ class Development:
             effective = dict(job)
             seconds_left = (job["deadline_utc_ms"] - time.time_ns() // 1_000_000) // 1000
             if not recovering and seconds_left < 1:
-                result = {"status": "failed", "detail": "card deadline before launch",
+                result = {"status": "failed", "detail": "card deadline before launch", "attempt_started": False,
                           "usage": dict.fromkeys(METERS, 0), "logs": {},
                           "verdict": "infra_failure", "objective": None}
             else:
@@ -96,40 +99,73 @@ class Development:
             measured = (result.get("usage") or {}).get(meter)
             charges[meter] = (measured if type(measured) in (float, int) and
                               math.isfinite(measured) and measured >= 0 else job[meter])
-        outcome = {**result, "dev_run_id": rid, "charged": charges}
+        started = result.get("attempt_started") is not False
+        outcome = {**result, "dev_run_id": rid, "charged": charges, "charged_dev_runs": int(started)}
         head = self.tasks.head(job["task_id"])
         changes = []
-        if coords(head) == coords(job) and head["to"] in ("acknowledged", "in_progress", "blocked", "delivered"):
+        if started and coords(head) == coords(job) and head["to"] in ("acknowledged", "in_progress", "blocked"):
             card = self.tasks.current_card(head)
             seat = self.tasks.registry.seats[job["seat_id"]]
             for meter in METERS:
                 # At settlement, exclude outstanding reservations: only measured
                 # or conservatively settled usage can exhaust an actual time budget.
                 available = self.available(card, seat, meter, completed_only=True)
-                hit_cap = result.get("budget_exhausted") == meter and job[meter] >= available
-                if charges[meter] >= available or hit_cap:
+                hit_cap = result.get("budget_exhausted") == meter and effective[meter] >= available
+                spent_for_freeze = charges[meter]
+                if meter == "wall_seconds" and result.get("runner_state") == "completed":
+                    # Bill the observed full wall (including confirmation) for
+                    # any future admission. Allow a timely natural exit to
+                    # finish delivery if only Q..F consumed the final margin.
+                    spent_for_freeze = (result.get("usage") or {}).get("wall_to_exit_seconds", spent_for_freeze)
+                if spent_for_freeze >= available or hit_cap:
                     changes = self.exhaustion(head, meter, rid)
                     break
         self.tasks.publish(changes, [("dev-outcomes", outcome, rid)])
         self.outcomes[rid] = outcome
+        self.reconciling.discard(rid)
 
-    def available(self, card, seat, meter, completed_only=False):
-        task_used = seat_used = 0
+    def budget_usage(self, card, seat, meter):
+        task_used = seat_used = task_reserved = seat_reserved = 0
         for rid, job in self.jobs.items():
             if job["seat_id"] != seat["seat_id"]:
                 continue
+            result = self.outcomes.get(rid)
             if meter == "dev_runs":
-                used = 1
-            elif rid in self.outcomes:
-                used = self.outcomes[rid]["charged"][meter]
-            elif completed_only:
-                continue
+                # Admission takes one slot immediately. An authoritative no-start
+                # settlement releases it; historical settlements charged one slot.
+                if result is not None:
+                    used, reserved = result.get("charged_dev_runs", 1), 0
+                elif rid in self.reconciling:
+                    used, reserved = 0, 1
+                else:
+                    used, reserved = 1, 0
+            elif result is None:
+                used, reserved = 0, job[meter]
             else:
-                used = job[meter]
+                used, reserved = result["charged"][meter], 0
             seat_used += used
+            seat_reserved += reserved
             if coords(job) == coords(card):
                 task_used += used
-        return min(card["budget"][meter] - task_used, seat["budget"][meter] - seat_used)
+                task_reserved += reserved
+        task_limit, seat_limit = card["budget"][meter], seat["budget"][meter]
+        remaining = min(task_limit - task_used - task_reserved, seat_limit - seat_used - seat_reserved)
+        return {"task_used": task_used, "seat_used": seat_used, "task_reserved": task_reserved,
+                "seat_reserved": seat_reserved, "task_limit": task_limit, "seat_limit": seat_limit,
+                "remaining": max(0, remaining)}
+
+    def budget_view(self, card, seat):
+        own_ids = [rid for rid, job in self.jobs.items()
+                   if coords(job) == coords(card) and job["seat_id"] == seat["seat_id"]]
+        return {"budget_usage": {m: self.budget_usage(card, seat, m) for m in ("dev_runs", *METERS)},
+                "dev_run_ids": own_ids}
+
+    def available(self, card, seat, meter, completed_only=False):
+        summary = self.budget_usage(card, seat, meter)
+        if completed_only:
+            return min(summary["task_limit"] - summary["task_used"],
+                       summary["seat_limit"] - summary["seat_used"])
+        return summary["remaining"]
 
     def exhaustion(self, head, meter, cause):
         key = "budget/" + digest([meter, cause])[7:]
@@ -189,6 +225,7 @@ class Development:
             return previous["receipt"]
         if key in self.tasks.call_keys:
             raise ServiceError("conflict", "request key already used by a task operation")
+        self.tasks.ensure_unexpired(card)
         self.ensure_thawed(seat["seat_id"])
         if head["to"] not in ("acknowledged", "in_progress"):
             raise ServiceError("invalid_transition", "work must have been acknowledged")
@@ -203,11 +240,13 @@ class Development:
                 if meter in params and not positive(params[meter]):
                     raise ServiceError("invalid_request", "positive integer run caps required")
             inputs = resolve_input(card, params["catalog"], params["instance"])
-            caps = self.limits(card, seat, head, params, key)
         else:
             needed = "freeze_receipt" if verb == "freeze" else "report"
             if card["deliverable"] != needed:
                 raise ServiceError("invalid_deliverable", "card requires another delivery type")
+        if verb == "freeze" and any(coords(job) == coords(card) and rid not in self.outcomes
+                                    for rid, job in self.jobs.items()):
+            raise ServiceError("runs_pending", "development runs are still pending on this task segment")
         if verb in ("dev.run", "freeze"):
             owner = self.tasks.registry.credentials[seat["seat_id"]]["owner_uid"]
             bundle = snapshot(self.ledger, seat, params.get("path", "."), owner_uid=owner)
@@ -215,6 +254,7 @@ class Development:
             entry = params["entry"]
             solver_params, seed = params.get("params", {}), params.get("seed", 0)
             validate_run_options(self.ledger, bundle, entry, solver_params, seed)
+            caps = self.limits(card, seat, head, params, key)
             rid = "dev-" + digest(list(key))[7:]
             job = {**dict(zip(COORDS, coords(card))), **inputs, **caps, "key": list(key),
                    "dev_run_id": rid, "card": head["card"], "seat_id": seat["seat_id"],
@@ -230,7 +270,7 @@ class Development:
                 payload = report_payload(params["content"])
             record = self.tasks.prepare_delivery(card, head, payload)
             response = dict(record, receipt=digest(record))
-            extras = [("task-deliveries", record, digest(list(coords(card))))]
+            extras = [self.tasks.delivery_item(record, key)]
         index = {"key": list(key), "params": params_hash, "receipt": response}
         extras.append(("dev-requests", index, digest(list(key))))
         self.tasks.publish(changes, extras)

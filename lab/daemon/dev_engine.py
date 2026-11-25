@@ -5,41 +5,13 @@ import re
 
 from jsonschema import ValidationError
 
-from lab.dataset.verify import pinned, sha
+from lab.dataset.verify import sha
 from .policy import ServiceError, digest
 
-ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "packages/scheduling"
-GEN_DEV = PACKAGE / "generator/v1/dev"
-# Admission is an allowlist of immutable *catalogs*. Neither an arbitrary path nor
-# a digest found elsewhere in the repository confers access to a dataset.
-GEN_CATALOG = "sha256:53b958d5dfcec4545857097c6a413d45115cfbd58096ad5e2d39ff3a8a31839b"
+# The M1-8 benchmark also consumes these pinned input identifiers and bytes.
+from .catalogs import GEN_CATALOG, GEN_DEV, input_bytes as _inputs
+
 LOG_LIMIT = 16 * 1024
-
-
-def _inputs(catalog, instance):
-    lock = json.loads((PACKAGE / "releases.lock.json").read_bytes())
-    tiny = lock["releases"]["tiny-v1.1"]["catalog"]
-    if catalog == tiny["sha256"]:
-        raw = pinned(PACKAGE, tiny, "releases/tiny-v1.1/catalog.json")
-        for item in json.loads(raw)["entries"]:
-            if item["partition"] == "tiny" and item["instance"]["sha256"] == instance:
-                return raw, pinned(PACKAGE, item["instance"]), pinned(PACKAGE, item["rules"])
-    elif catalog == GEN_CATALOG:
-        from packages.scheduling.generator.core import make_ding_m0_rules
-        raw = pinned(GEN_DEV, {"path": "catalog.json", "sha256": GEN_CATALOG})
-        obj = json.loads(raw)
-        rules_id = "ding-m0-per-unit-at-batch-none"  # D-008
-        for item in obj["entries"]:
-            if item["namespace"] == "dev" and item["instance_digest"] == instance:
-                data = pinned(GEN_DEV, {"path": item["path"], "sha256": instance},
-                              f"instances/{instance[7:]}.json")
-                rules = make_ding_m0_rules(rules_id=rules_id, transport_time="per_unit_at_batch")
-                encoded = json.dumps(rules, sort_keys=True, separators=(",", ":")).encode()
-                if sha(encoded) != obj["compatible_ding_m0_rules_digests"][rules_id]:
-                    raise RuntimeError("approved development rules digest mismatch")
-                return raw, data, encoded
-    raise ServiceError("denied", "instance is not in the approved development catalog")
 
 
 def resolve_input(card, catalog, instance):
@@ -134,10 +106,14 @@ def execute(l0, source_ledger, job, *, recovering=False):
         runner.recover()
         outcomes = runner.ledger.records("run-outcomes")
         if not outcomes:
-            return {"status": "failed", "reason": "interrupted_before_runner_attempt",
+            if runner.ledger.records("attempt-plans"):
+                raise RuntimeError("Runner attempt remains unsettled after recovery")
+            # A plan durably precedes provisioning. Its absence proves this
+            # admission never reached an attempt; no CPU, wall or run was spent.
+            return {"status": "failed", "reason": "interrupted_before_runner_attempt", "attempt_started": False,
                     "runner_run_id": None, "verdict": "infra_failure", "objective": None,
                     "selection_digest": None, "verdict_digest": None,
-                    "usage": None, "logs": {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT}}
+                    "usage": {"cpu_seconds": 0, "wall_seconds": 0}, "logs": {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT}}
         outcome, = outcomes
         rid = outcome["run_id"]
     else:
@@ -177,6 +153,10 @@ def execute(l0, source_ledger, job, *, recovering=False):
         close, = closes
         result["usage"]["solver_wall_seconds"] = result["usage"]["wall_seconds"]
         result["usage"]["wall_seconds"] = (close["confirmed_ms"] - plan["start_ms"]) / 1000
+        if outcome["state"] == "completed" and close["kind"] == "exit":
+            # Q follows the trusted observation of a natural exit; Q..F is
+            # the cost of confirming closure rather than further solver work.
+            result["usage"]["wall_to_exit_seconds"] = (close["requested_ms"] - plan["start_ms"]) / 1000
 
     # The referee derives verdicts and the signed selection from captured bytes.
     judge_run(l0, rid)
