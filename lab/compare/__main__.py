@@ -160,7 +160,8 @@ def render(rows, config, audit, stats, power):
     lines = ["# M1-7b · 三种调度算法的开发试点比较（非签署）", "",
              "**这是探索性小批，不足以支持任何确认性结论。** "
              "同一批 6 个 tiny-v1.1 与 9 个 GeneratorSpec v1 dev 实例，对每个算法配对运行种子 101、202。"
-             "dev 只含 n=6，各 (m,L) 组合一个生成器 seed=0 实例。三个算法均按 D-008 计时，BGA 用论文忠实版。", "",
+             "dev 只含 n=6，各 (m,L) 组合一个生成器 seed=0 实例。三个算法均按 D-008 计时，BGA 用论文忠实版。"
+             "LRPT 为确定性规则，两个种子用于协议配对，分析单位仍是实例。", "",
              "## 数据来源与调度", "",
              f"共 {len(rows)} 个子运行，{stats['n_instances']} 个独立分析单位。仅从私有 L0 读取已发布记录。"
              "逐一核对预期实例、规则、算法 bundle、种子、封存预算、裁判签名与生产选胜结果。"
@@ -192,14 +193,15 @@ def render(rows, config, audit, stats, power):
                              for source in paper_source) else "")
     lines.extend(["", render_audits(audit).strip(), "", "## 复跑与复算", "",
                   "从项目根目录执行。第一条命令用一个全新的仓库外目录重跑 Docker 小批；"
-                  "后两条从本次已留存的同一份 L0 独立生成和比对报告。"
+                  "随后从本次已留存的同一份 L0 独立生成和比对报告。"
                   "使用相同版本的 pilot 配置和论文输入。M1-7a 已合入时文件在仓库的标准目录；"
                   f"若其数据在另一工作树，将 paper 指向含上述 SHA-256 文件的目录。{table_snapshot}", "",
                   "```sh", "PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python",
                   '"$PY" -B -m solvers.baselines.compare_docker --wall-seconds 10 --max-workers 3 \\',
                   '  --l0 "$HOME/.sapper-lab/l0/m1-7-replay" --out /tmp/m1-7-driver.json',
-                  "paper=packages/scheduling/derived/paper_tables",
-                  '"$PY" -B -m lab.compare --l0 "$HOME/.sapper-lab/l0/m1-7-pilot" --paper-tables "$paper" --out /tmp/m1-7.md',
+                  *(["paper=packages/scheduling/derived/paper_tables"] if paper_source else []),
+                  '"$PY" -B -m lab.compare --l0 "$HOME/.sapper-lab/l0/m1-7-pilot" '
+                  + ('--paper-tables "$paper" ' if paper_source else '') + '--out /tmp/m1-7.md',
                   "cmp /tmp/m1-7.md docs/reports/M1-7.md", "```", ""])
     return "\n".join(lines)
 
