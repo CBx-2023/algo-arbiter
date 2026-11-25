@@ -20,7 +20,6 @@ from jsonschema import Draft202012Validator
 from lab.ledger import IntegrityError, Ledger
 from .backend import Backend, BackendError, LocalProcessBackend
 from .intake import SPEC_DIR, frozen, intake
-from .publication import capture
 
 
 class RunnerError(RuntimeError):
@@ -415,14 +414,23 @@ class Runner:
                 [("receipts", v, key + "/" + v["capture_id"]) for v in prefix]
             )
 
+        diagnosed = set()
+
         def observe(basis, query_time):
             mode = proto["mode"]
             if basis == "live_capture" and mode == "oneshot":
                 return
             # backend.snapshot returns only published final names relative to output.
-            for rel in sorted(
-                self.backend.snapshot(folder, mode), key=lambda x: x.encode()
-            ):
+            names = self.backend.snapshot(folder, mode)
+            rejected = sorted(set(self.backend.snapshot_rejections(folder)))
+            # These are diagnostics, never candidate contents; keep the frozen close untouched.
+            if rejected:
+                diagnostic = dict(**ident, kind="snapshot_rejected", basis=basis, paths=rejected)
+                fingerprint = frozen.digest(diagnostic)
+                if fingerprint not in diagnosed:
+                    self._publish([("run-diagnostics", diagnostic, key + "/" + fingerprint)])
+                    diagnosed.add(fingerprint)
+            for rel in sorted(names, key=lambda x: x.encode()):
                 name = PurePosixPath(rel).name
                 expected = (
                     "solution.json" if mode == "oneshot" else f"candidates/{name}"
@@ -434,7 +442,7 @@ class Runner:
                     or name in seen
                 ):
                     continue
-                data, size, nread, complete = capture(
+                data, size, nread, complete = self.backend.read_candidate(
                     folder, rel, proto["max_candidate_bytes"]
                 )
                 raw = self.ledger.put(data) if data is not None else None
@@ -542,6 +550,7 @@ class Runner:
                     observed = backend_f
             frozen_record = dict(**ident, confirmed_ms=observed)
             self._publish([("freeze-confirmations", frozen_record, key)])
+        self._at("freeze_durable")
         confirmed = frozen_record["confirmed_ms"]
         if not self.backend.confirm_paused(folder):
             raise BackendError("frozen output is no longer stable")

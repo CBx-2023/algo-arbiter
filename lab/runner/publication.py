@@ -91,6 +91,22 @@ def capture(attempt_dir: Path, relative: str, max_bytes: int):
         return None, None, nread, False
 
 
+def directory_rejections(attempt_dir: Path) -> list[str]:
+    """Classify a replaced output/candidates directory without resolving its target."""
+    with ExitStack() as stack:
+        try:
+            output = _parent(stack, attempt_dir, "solution.json")
+        except FileNotFoundError:
+            return []
+        except OSError:
+            return ["."]
+        try:
+            item = os.stat("candidates", dir_fd=output, follow_symlinks=False)
+        except FileNotFoundError:
+            return []
+        return [] if stat.S_ISDIR(item.st_mode) else ["candidates"]
+
+
 def published_names(attempt_dir: Path, mode: str):
     if mode not in ("oneshot", "anytime"):
         raise ValueError("unknown candidate mode")
