@@ -50,6 +50,8 @@ run "$PY" -B -m unittest discover -s packages/scheduling/derived/fig8/tests -p "
 printf "     %-20s %s\n" "fig8 digitizer" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s solvers/bga/tests -p "test*.py"
 printf "     %-20s %s\n" "solvers/bga" "$(grep "^Ran " "$LOG" | tail -1)"
+run "$PY" -B -m unittest discover -s solvers/baselines/tests -p "test*.py" -t .
+printf "     %-20s %s\n" "solvers/baselines" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s runners/colab/tests -p "test*.py"
 printf "     %-20s %s\n" "runners/colab" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s conformance/review-wp9 -p "test*.py"
