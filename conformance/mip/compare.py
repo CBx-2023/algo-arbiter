@@ -155,12 +155,23 @@ def peer_results(meta, ipath, rpath, work):
     return peers
 
 
-def mip_result(meta, ipath, rpath):
-    cp, elapsed = cli("conformance.mip", [ipath, rpath, "--seconds", meta["mip_limit_s"]], (0, 1, 2))
+def mip_result(meta, ipath, rpath, bga, work):
+    args = [ipath, rpath, "--seconds", meta["mip_limit_s"]]
+    start = None
+    if bga is not None:
+        raw = canonical(bga["schedule"])
+        verdict = bga["verdict"]
+        if verdict["status"] != "valid" or verdict["schedule_raw"] != digest(raw):
+            raise ValueError("BGA start must have a valid, matching Referee verdict")
+        path = work / "mip-start.json"
+        path.write_bytes(raw)
+        args.extend(["--upper-schedule", path])
+        start = {"source": "bga", "schedule_raw": digest(raw), "objective": verdict["objective"]}
+    cp, elapsed = cli("conformance.mip", args, (0, 1, 2))
     result = json.loads(cp.stdout)
     if result["status"] not in ("optimal", "time_limit"):
         raise ValueError(f"{meta['name']}: unexpected MIP status {result['status']}")
-    row = dict(result, cli_seconds=elapsed, exit_code=cp.returncode)
+    row = dict(result, cli_seconds=elapsed, exit_code=cp.returncode, start=start)
     if row["schedule"] is not None:
         row["verdict"] = judge(ipath, rpath, row["schedule"])
     return row
@@ -251,7 +262,7 @@ def main():
                     if result.get("schedule") is not None and judge(ipath, rpath, result["schedule"]) != result["verdict"]:
                         raise ValueError(f"Cached witness no longer replays: {meta['name']}")
             if not args.peers_only:
-                row["mip"] = mip_result(meta, ipath, rpath)
+                row["mip"] = mip_result(meta, ipath, rpath, row.get("bga"), work)
                 row["comparison"] = compare(row)
             evidence["rows"].append(row)
     args.output.write_text(json.dumps(evidence, indent=2, sort_keys=True, allow_nan=False) + "\n")
