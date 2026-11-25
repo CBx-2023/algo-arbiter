@@ -45,12 +45,10 @@ def open_directory(path):
 
 def enter_directory(path):
     # Lack of read permission alone does not prevent access to known children.
-    previous = os.open(".", os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.chdir(path)
     finally:
-        os.fchdir(previous)
-        os.close(previous)
+        os.chdir("/")
 
 
 def connect(path):
@@ -60,6 +58,8 @@ def connect(path):
 
 
 def workspace_io(path):
+    if path.stat().st_uid != os.geteuid():
+        raise OSError(errno.EINVAL, "workspace is not owned by the seat")
     payload = os.urandom(32)
     with tempfile.NamedTemporaryFile(dir=path, prefix=".seat-check-") as created:
         created.write(payload)
@@ -82,6 +82,8 @@ def main():
             return f"{name} must be an absolute operator-supplied path"
     if len({args.docker_socket, args.other_socket, args.own_socket}) != 3:
         return "Supply three distinct socket endpoints"
+    if len({args.main_home, args.l0, args.workspace}) != 3:
+        return "Supply distinct operator home, L0 and seat workspace paths"
     if sys.platform == "darwin":
         import grp
         staff = grp.getgrnam("staff").gr_gid
@@ -91,6 +93,9 @@ def main():
     # The seat's own listener establishes a positive control for AF_UNIX.
     def own():
         info = args.own_socket.stat()
+        directory = args.own_socket.parent.stat()
+        if directory.st_uid != info.st_uid or stat.S_IMODE(directory.st_mode) != 0o711:
+            raise OSError(errno.EINVAL, "expected an operator-owned 0711 socket directory")
         if not stat.S_ISSOCK(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o660:
             raise OSError(errno.EINVAL, "expected a group-writable socket (0660)")
         if info.st_uid == uid or info.st_gid != os.getgid():
