@@ -15,6 +15,9 @@ from .policy import ServiceError, digest
 MAX_BYTES = 8 * 1024 * 1024
 MAX_ENTRIES = 2048
 DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+# Opening a named child requires traversal only. Linux O_PATH and Darwin
+# O_SEARCH both support openat without reading or listing private ancestors.
+TRAVERSE = getattr(os, "O_SEARCH", getattr(os, "O_PATH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
 @contextmanager
@@ -119,14 +122,14 @@ def walk(workspace, selected, owner_uid, contents):
             raise ServiceError("denied", "workspace bundle requires ordinary directories and single-link files")
 
     with ExitStack() as stack:
-        fd = stack.enter_context(opened("/", DIRECTORY))
+        fd = stack.enter_context(opened("/", TRAVERSE))
         for part in workspace.parts[1:]:
-            fd = stack.enter_context(opened(part, DIRECTORY, fd))
+            fd = stack.enter_context(opened(part, TRAVERSE, fd))
         root = os.fstat(fd)
         device = root.st_dev
         verify_owner(root, owner_uid, device)
         for part in selected.parts[:-1]:
-            fd = stack.enter_context(opened(part, DIRECTORY, fd))
+            fd = stack.enter_context(opened(part, TRAVERSE, fd))
             verify_owner(os.fstat(fd), owner_uid, device)
         name = selected.name if selected.parts else "."
         selected_info = os.stat(name, dir_fd=fd, follow_symlinks=False)
@@ -153,6 +156,9 @@ def snapshot(ledger, seat, path=".", *, owner_uid):
             raise changed()
     except ServiceError:
         raise
+    except PermissionError as exc:
+        raise ServiceError("workspace_unreadable", "the daemon needs workspace traversal and file read "
+                           "access through the dedicated seat group") from exc
     except (OSError, ValueError, UnicodeError) as exc:
         raise ServiceError("invalid_path", "cannot snapshot the registered workspace selection") from exc
     files = {name: ledger.put(raw) for name, raw in contents.items()}
