@@ -82,7 +82,7 @@ check_parents() {
     for dir in /Users /Users/Shared; do
         [[ -d $dir && ! -L $dir && $(/usr/bin/stat -f %u "$dir") == 0 ]] ||
             die "expected a root-owned real directory at $dir"
-        mode=$(/usr/bin/stat -f %Lp "$dir")
+        mode=$(/usr/bin/stat -f %Op "$dir") # Full octal mode includes the sticky bit.
         if ((8#$mode & 022)); then
             [[ $dir == /Users/Shared ]] && ((8#$mode & 01000)) ||
                 die "shared writable parent must have sticky-bit protection: $dir"
@@ -114,7 +114,7 @@ fi
 if [[ -e $sockets || -L $sockets ]]; then
     [[ -d $sockets && ! -L $sockets ]] || die "socket directory path is already occupied"
     if ((apply)); then
-        [[ $(/usr/bin/stat -f '%u:%Lp' "$sockets") == "$operator_uid:711" ]] ||
+        [[ $(/usr/bin/stat -f '%u:%Op' "$sockets") == "$operator_uid:40711" ]] ||
             die "existing socket directory requires the operator UID and mode 0711"
         no_acl "$sockets"
     fi
@@ -152,7 +152,7 @@ if ((apply)); then
     groups=" $(/usr/bin/id -Gn "$seat") "
     [[ $groups != *' staff '* && $groups != *' admin '* && $groups != *' wheel '* ]] ||
         die "seat has unexpected group membership; inspect it before use"
-    [[ $(/usr/bin/stat -f '%u:%g:%Lp' "$seat_home") == "$seat_uid:$seat_gid:700" ]] ||
+    [[ $(/usr/bin/stat -f '%u:%g:%Op' "$seat_home") == "$seat_uid:$seat_gid:40700" ]] ||
         die "seat HOME ownership or mode mismatch"
 fi
 privileged 'Allow the daemon operator to set the group of this seat socket without root.' \
