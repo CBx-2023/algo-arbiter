@@ -9,3 +9,4 @@
 - `m15_mip_vs_cpsat.py <mip-worktree> <main> <tmpdir>`：MIP 与 CP-SAT 在 Codex 没用过的规则变体上逐例对拍，冻结裁判复判 MIP 时间表。
 - `daemon/test_claude_daemon_probe.py`：M1-9a 守护进程对抗测试，复用 Codex 的夹具类；运行时拷进 `lab/daemon/tests/` 再执行。
 - `daemon/test_claude_freeze_probe.py`：M1-9b 的 freeze 不跟随目录级符号链接，也不接受本身是符号链接的工作区根目录。
+- `m16_baselines.py <worktree>`：用枚举器重算 tiny 在 D-008 规则下的最优值；两个基线的候选全部判定；检查 LRPT 的确定性。
