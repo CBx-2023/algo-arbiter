@@ -1,0 +1,16 @@
+{
+  "schema": "lab/seat@1",
+  "seat_id": "seat-alg-1",
+  "role": "algorithm",
+  "adapter": "codex",
+  "model": "gpt-6.2-astra",
+  "side": "container",
+  "workspace": "/work",
+  "budget": {
+    "tokens": 2000000,
+    "dev_runs": 200,
+    "cpu_seconds": 7200,
+    "wall_seconds": 14400
+  },
+  "inbox": "/inbox"
+}

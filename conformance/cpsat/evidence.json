@@ -1,0 +1,2636 @@
+{
+  "cases": [
+    {
+      "name": "g11-none",
+      "instance_digest": "sha256:93aeb4ef457269229d78bc16136af72e85908d28fc2c273eb906d15f0e783afd",
+      "rules_digest": "sha256:541238f615a7df66d27e81a7e115448d8f0f395eda2fa536a751ea442e5acd1b",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 24,
+        "best_bound": 24.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:93aeb4ef457269229d78bc16136af72e85908d28fc2c273eb906d15f0e783afd",
+          "rules": "sha256:541238f615a7df66d27e81a7e115448d8f0f395eda2fa536a751ea442e5acd1b",
+          "claimed_objective": 24,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T8",
+              "lot": "V1",
+              "from": "SUPPLY",
+              "to": "M2",
+              "purpose": "balance_in",
+              "batch": "B1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T3",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 12,
+              "end": 13
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 13,
+              "end": 14
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.2",
+              "start": 15,
+              "end": 16
+            },
+            {
+              "id": "T7",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 24,
+              "end": 25
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "batch": "B1",
+              "start": 2,
+              "end": 12
+            },
+            {
+              "op": "J1.2",
+              "start": 13,
+              "end": 15
+            },
+            {
+              "op": "J2.1",
+              "batch": "B2",
+              "start": 14,
+              "end": 24
+            }
+          ],
+          "batches": [
+            {
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.1"
+              ],
+              "virtual": [
+                "V1"
+              ],
+              "start": 2,
+              "end": 12
+            },
+            {
+              "id": "B2",
+              "machine": "M2",
+              "ops": [
+                "J2.1"
+              ],
+              "virtual": [],
+              "start": 14,
+              "end": 24
+            }
+          ],
+          "virtual_units": [
+            {
+              "id": "V1",
+              "qty": 1,
+              "batch": "B1"
+            }
+          ]
+        },
+        "branches": 50,
+        "conflicts": 3,
+        "wall_seconds": 0.002385,
+        "model_sha256": "d0cd6091009e27b6ee5998dcc209476fc08599c9d5cbc7ab507a62f3869e731f",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 24\nbest_bound: 24\nintegers: 20\nbooleans: 19\nconflicts: 3\nbranches: 50\npropagations: 45\ninteger_propagations: 343\nrestarts: 0\nlp_iterations: 4\nwalltime: 0.002385\nusertime: 0.002385\ndeterministic_time: 8.44778e-05\ngap_integral: 0\nsolution_fingerprint: 0x1fcea322956e65e0\n",
+        "model_and_solve_seconds": 0.003986750030890107,
+        "peak_rss_bytes": 96223232
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 3
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 14
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 2
+        }
+      }
+    },
+    {
+      "name": "g11-trip",
+      "instance_digest": "sha256:93aeb4ef457269229d78bc16136af72e85908d28fc2c273eb906d15f0e783afd",
+      "rules_digest": "sha256:9c13827d28319b90cf8719c74434da0a7adda7218a3f69d4961cc75256d1bf8c",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 25,
+        "best_bound": 25.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:93aeb4ef457269229d78bc16136af72e85908d28fc2c273eb906d15f0e783afd",
+          "rules": "sha256:9c13827d28319b90cf8719c74434da0a7adda7218a3f69d4961cc75256d1bf8c",
+          "claimed_objective": 25,
+          "transports": [
+            {
+              "id": "T8",
+              "lot": "V1",
+              "from": "SUPPLY",
+              "to": "M2",
+              "purpose": "balance_in",
+              "batch": "B1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T3",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 12,
+              "end": 13
+            },
+            {
+              "id": "T9",
+              "lot": "V1",
+              "from": "M2",
+              "to": "SUPPLY",
+              "purpose": "balance_out",
+              "batch": "B1",
+              "start": 13,
+              "end": 14
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 14,
+              "end": 15
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.2",
+              "start": 15,
+              "end": 16
+            },
+            {
+              "id": "T7",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 25,
+              "end": 26
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "batch": "B1",
+              "start": 2,
+              "end": 12
+            },
+            {
+              "op": "J1.2",
+              "start": 13,
+              "end": 15
+            },
+            {
+              "op": "J2.1",
+              "batch": "B2",
+              "start": 15,
+              "end": 25
+            }
+          ],
+          "batches": [
+            {
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.1"
+              ],
+              "virtual": [
+                "V1"
+              ],
+              "start": 2,
+              "end": 12
+            },
+            {
+              "id": "B2",
+              "machine": "M2",
+              "ops": [
+                "J2.1"
+              ],
+              "virtual": [],
+              "start": 15,
+              "end": 25
+            }
+          ],
+          "virtual_units": [
+            {
+              "id": "V1",
+              "qty": 1,
+              "batch": "B1"
+            }
+          ]
+        },
+        "branches": 68,
+        "conflicts": 9,
+        "wall_seconds": 0.0021950000000000003,
+        "model_sha256": "d1bda2e2e947f29d92c9f050e8ff7436d2811a287dc0c6613ae126630d6069d8",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 25\nbest_bound: 25\nintegers: 22\nbooleans: 25\nconflicts: 9\nbranches: 68\npropagations: 76\ninteger_propagations: 534\nrestarts: 0\nlp_iterations: 4\nwalltime: 0.002195\nusertime: 0.002195\ndeterministic_time: 0.00012092\ngap_integral: 0\nsolution_fingerprint: 0x59883110497b9cb1\n",
+        "model_and_solve_seconds": 0.00361483299639076,
+        "peak_rss_bytes": 95780864
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 3
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 14
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 2
+        }
+      }
+    },
+    {
+      "name": "circle-boundary",
+      "instance_digest": "sha256:2b499e9e25e3956906ee3c6ce07278ee72eb6782a30ab20c8ad61f517711ba91",
+      "rules_digest": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 12,
+        "best_bound": 12.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:2b499e9e25e3956906ee3c6ce07278ee72eb6782a30ab20c8ad61f517711ba91",
+          "rules": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+          "claimed_objective": 12,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T3",
+              "lot": "V1",
+              "from": "SUPPLY",
+              "to": "M1",
+              "purpose": "balance_in",
+              "batch": "B1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.1",
+              "start": 12,
+              "end": 13
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "batch": "B1",
+              "start": 2,
+              "end": 12
+            }
+          ],
+          "batches": [
+            {
+              "id": "B1",
+              "machine": "M1",
+              "ops": [
+                "J1.1"
+              ],
+              "virtual": [
+                "V1"
+              ],
+              "start": 2,
+              "end": 12
+            }
+          ],
+          "virtual_units": [
+            {
+              "id": "V1",
+              "qty": 1,
+              "batch": "B1"
+            }
+          ]
+        },
+        "branches": 8,
+        "conflicts": 0,
+        "wall_seconds": 0.0013440000000000001,
+        "model_sha256": "51787e07c7467110cf94630241456eeabae80305d2249e43dd711d137b9086ef",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 12\nbest_bound: 12\nintegers: 6\nbooleans: 5\nconflicts: 0\nbranches: 8\npropagations: 5\ninteger_propagations: 32\nrestarts: 0\nlp_iterations: 0\nwalltime: 0.001344\nusertime: 0.001344\ndeterministic_time: 1.2702e-05\ngap_integral: 0\nsolution_fingerprint: 0x4bc3f6394e1a51c0\n",
+        "model_and_solve_seconds": 0.0024852079804986715,
+        "peak_rss_bytes": 95617024
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 1
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 11
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 0
+        }
+      }
+    },
+    {
+      "name": "unequal-p",
+      "instance_digest": "sha256:2ca33e982c0ebb322381d5c6e5b518ae52810d5aec4f7ee48dc3eed72b29f2ec",
+      "rules_digest": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 17,
+        "best_bound": 17.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:2ca33e982c0ebb322381d5c6e5b518ae52810d5aec4f7ee48dc3eed72b29f2ec",
+          "rules": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+          "claimed_objective": 17,
+          "transports": [
+            {
+              "id": "T3",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.1",
+              "start": 17,
+              "end": 18
+            },
+            {
+              "id": "T4",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 18,
+              "end": 19
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "batch": "B3",
+              "start": 2,
+              "end": 17
+            },
+            {
+              "op": "J2.1",
+              "batch": "B3",
+              "start": 2,
+              "end": 17
+            }
+          ],
+          "batches": [
+            {
+              "id": "B3",
+              "machine": "M1",
+              "ops": [
+                "J1.1",
+                "J2.1"
+              ],
+              "virtual": [],
+              "start": 2,
+              "end": 17
+            }
+          ],
+          "virtual_units": []
+        },
+        "branches": 71,
+        "conflicts": 7,
+        "wall_seconds": 0.002442,
+        "model_sha256": "c947256b222cdb796794bfc4dc0c255f27af0fc87590a3fa133276cdd8c0c2dc",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 17\nbest_bound: 17\nintegers: 30\nbooleans: 31\nconflicts: 7\nbranches: 71\npropagations: 61\ninteger_propagations: 576\nrestarts: 0\nlp_iterations: 0\nwalltime: 0.002442\nusertime: 0.002442\ndeterministic_time: 0.00011739\ngap_integral: 0\nsolution_fingerprint: 0x888dfc702831d96c\n",
+        "model_and_solve_seconds": 0.003937416011467576,
+        "peak_rss_bytes": 96026624
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 2
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 16
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 0
+        }
+      }
+    },
+    {
+      "name": "terminal-unblock-needed",
+      "instance_digest": "sha256:3cc5ac2b3645dc3e5f55a6ee2736890bb410749542eff3009696396c215fe98e",
+      "rules_digest": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 7,
+        "best_bound": 7.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:3cc5ac2b3645dc3e5f55a6ee2736890bb410749542eff3009696396c215fe98e",
+          "rules": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+          "claimed_objective": 7,
+          "transports": [
+            {
+              "id": "T3",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T4",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.1",
+              "start": 7,
+              "end": 8
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 5,
+              "end": 7
+            },
+            {
+              "op": "J2.1",
+              "start": 1,
+              "end": 3
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 11,
+        "conflicts": 0,
+        "wall_seconds": 0.0016,
+        "model_sha256": "7467411d6474f6f76a8228e4cd806eb0959cac616ea8c993acf0357097d902d2",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 7\nbest_bound: 7\nintegers: 13\nbooleans: 6\nconflicts: 0\nbranches: 11\npropagations: 20\ninteger_propagations: 149\nrestarts: 0\nlp_iterations: 2\nwalltime: 0.0016\nusertime: 0.0016\ndeterministic_time: 5.38992e-05\ngap_integral: 0\nsolution_fingerprint: 0x524b15979c46ab96\n",
+        "model_and_solve_seconds": 0.002753541979473084,
+        "peak_rss_bytes": 95715328
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 2
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 3
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 4
+        }
+      }
+    },
+    {
+      "name": "no-transport-needed",
+      "instance_digest": "sha256:719defa4c528d46848cd66d1cd5fa3c7fb8b3a433a3dd222d566c854a27b5cf5",
+      "rules_digest": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 6,
+        "best_bound": 6.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:719defa4c528d46848cd66d1cd5fa3c7fb8b3a433a3dd222d566c854a27b5cf5",
+          "rules": "sha256:55e030d699aeb186cd752f29ade864e68acfe6e9bc64d296fbdf67e7d1fe83d6",
+          "claimed_objective": 6,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T4",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.3",
+              "start": 6,
+              "end": 7
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J1.2",
+              "start": 1,
+              "end": 3
+            },
+            {
+              "op": "J1.3",
+              "start": 3,
+              "end": 6
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 10,
+        "conflicts": 0,
+        "wall_seconds": 0.001799,
+        "model_sha256": "1943d1fa2e2c69cca600914f986edb506fa7aa8ec1c07092fd7d830d6a18bab6",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 6\nbest_bound: 6\nintegers: 13\nbooleans: 6\nconflicts: 0\nbranches: 10\npropagations: 6\ninteger_propagations: 61\nrestarts: 0\nlp_iterations: 2\nwalltime: 0.001799\nusertime: 0.001799\ndeterministic_time: 2.64244e-05\ngap_integral: 0\nsolution_fingerprint: 0x12c69c4c429207b7\n",
+        "model_and_solve_seconds": 0.0032078750082291663,
+        "peak_rss_bytes": 95502336
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 1
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 5
+        }
+      }
+    },
+    {
+      "name": "zero-buffer-blocked",
+      "instance_digest": "sha256:6a9521755a5193f549fdfbccfc86b26f79fbb6dcbb6b4484bb0e45911ef13d9a",
+      "rules_digest": "sha256:3eb0162be60e71f9b720c0a8d96eb9392e7abe0cf9f6928b706009a83321ec69",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 9,
+        "best_bound": 9.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:6a9521755a5193f549fdfbccfc86b26f79fbb6dcbb6b4484bb0e45911ef13d9a",
+          "rules": "sha256:3eb0162be60e71f9b720c0a8d96eb9392e7abe0cf9f6928b706009a83321ec69",
+          "claimed_objective": 9,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "id": "T3",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 6,
+              "end": 7
+            },
+            {
+              "id": "T4",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 9,
+              "end": 10
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 1,
+              "end": 5
+            },
+            {
+              "op": "J1.2",
+              "start": 6,
+              "end": 6
+            },
+            {
+              "op": "J2.1",
+              "start": 7,
+              "end": 9
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 11,
+        "conflicts": 0,
+        "wall_seconds": 0.00152,
+        "model_sha256": "d651cb7ef3384e1f0567091ca14ad220b64a2da8551bced4b2d8410f88c7a45f",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 9\nbest_bound: 9\nintegers: 12\nbooleans: 8\nconflicts: 0\nbranches: 11\npropagations: 7\ninteger_propagations: 90\nrestarts: 0\nlp_iterations: 3\nwalltime: 0.00152\nusertime: 0.00152\ndeterministic_time: 2.64278e-05\ngap_integral: 0\nsolution_fingerprint: 0x4561a6404ea1e845\n",
+        "model_and_solve_seconds": 0.002654333016835153,
+        "peak_rss_bytes": 95551488
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 3
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 6
+        }
+      }
+    },
+    {
+      "name": "tiny/odd-pair",
+      "instance_digest": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+      "rules_digest": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 9,
+        "best_bound": 9.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "claimed_objective": 9,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T12",
+              "lot": "V2",
+              "from": "SUPPLY",
+              "to": "M2",
+              "purpose": "balance_in",
+              "batch": "B3",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T3",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T8",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.2",
+              "start": 9,
+              "end": 10
+            },
+            {
+              "id": "T10",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.2",
+              "start": 10,
+              "end": 11
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "op": "J1.2",
+              "batch": "B3",
+              "start": 6,
+              "end": 9
+            },
+            {
+              "op": "J2.1",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "op": "J2.2",
+              "batch": "B3",
+              "start": 6,
+              "end": 9
+            }
+          ],
+          "batches": [
+            {
+              "id": "B3",
+              "machine": "M2",
+              "ops": [
+                "J1.2",
+                "J2.2"
+              ],
+              "virtual": [
+                "V2"
+              ],
+              "start": 6,
+              "end": 9
+            }
+          ],
+          "virtual_units": [
+            {
+              "id": "V2",
+              "qty": 1,
+              "batch": "B3"
+            }
+          ]
+        },
+        "branches": 141,
+        "conflicts": 13,
+        "wall_seconds": 0.002919,
+        "model_sha256": "b6a49be201848ac935fe44f2283679527e991a5497b2fb2656781b94a323f354",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 9\nbest_bound: 9\nintegers: 41\nbooleans: 42\nconflicts: 13\nbranches: 141\npropagations: 136\ninteger_propagations: 1152\nrestarts: 0\nlp_iterations: 4\nwalltime: 0.002919\nusertime: 0.002919\ndeterministic_time: 0.000223463\ngap_integral: 0\nsolution_fingerprint: 0x55c09464302cd236\n",
+        "model_and_solve_seconds": 0.004440334043465555,
+        "peak_rss_bytes": 96010240
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 4
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 2
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J1.2",
+                "machine": "M2",
+                "p": 3
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 2,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J2.2",
+                "machine": "M2",
+                "p": 2
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 2,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          },
+          {
+            "capacity": 4,
+            "id": "M2",
+            "kind": "batch",
+            "layout": "cross"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "none"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-whole",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_trip",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    },
+    {
+      "name": "tiny/buffer-detour",
+      "instance_digest": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+      "rules_digest": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 7,
+        "best_bound": 7.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "claimed_objective": 7,
+          "transports": [
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T7",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.1",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.1",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T4",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "id": "T9",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.2",
+              "start": 6,
+              "end": 7
+            },
+            {
+              "id": "T10",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J2.2",
+              "start": 7,
+              "end": 8
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "op": "J1.2",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "op": "J2.1",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "op": "J2.2",
+              "start": 6,
+              "end": 7
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 66,
+        "conflicts": 4,
+        "wall_seconds": 0.002461,
+        "model_sha256": "2c83dea2326203ec6064e8beffca6d7dc638c36b128794828455e34da81e7c8c",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 7\nbest_bound: 7\nintegers: 27\nbooleans: 21\nconflicts: 4\nbranches: 66\npropagations: 70\ninteger_propagations: 765\nrestarts: 0\nlp_iterations: 5\nwalltime: 0.002461\nusertime: 0.002461\ndeterministic_time: 0.000154483\ngap_integral: 0\nsolution_fingerprint: 0xaad1499744986fb7\n",
+        "model_and_solve_seconds": 0.0036906669847667217,
+        "peak_rss_bytes": 95846400
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 5
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 2
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J1.2",
+                "machine": "M2",
+                "p": 1
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J2.2",
+                "machine": "M1",
+                "p": 1
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 2,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          },
+          {
+            "id": "M2",
+            "kind": "discrete"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              3
+            ],
+            [
+              1,
+              3,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "none"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-whole",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_trip",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    },
+    {
+      "name": "tiny/same-machine",
+      "instance_digest": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+      "rules_digest": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 7,
+        "best_bound": 7.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "claimed_objective": 7,
+          "transports": [
+            {
+              "id": "T5",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J2.3",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T4",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.3",
+              "start": 7,
+              "end": 8
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J1.2",
+              "start": 4,
+              "end": 6
+            },
+            {
+              "op": "J1.3",
+              "start": 6,
+              "end": 7
+            },
+            {
+              "op": "J2.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J2.2",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "op": "J2.3",
+              "start": 4,
+              "end": 4
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 28,
+        "conflicts": 2,
+        "wall_seconds": 0.002189,
+        "model_sha256": "de8f4b360993c099ffbfe9017271141ad9a03007393d536180f99444a7da05b8",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 7\nbest_bound: 7\nintegers: 19\nbooleans: 13\nconflicts: 2\nbranches: 28\npropagations: 19\ninteger_propagations: 239\nrestarts: 0\nlp_iterations: 5\nwalltime: 0.002189\nusertime: 0.002189\ndeterministic_time: 5.88268e-05\ngap_integral: 0\nsolution_fingerprint: 0x8f2c10cd248a7b6b\n",
+        "model_and_solve_seconds": 0.0035565419821068645,
+        "peak_rss_bytes": 95813632
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 3
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 4
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 4
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J1.2",
+                "machine": "M1",
+                "p": 2
+              },
+              {
+                "id": "J1.3",
+                "machine": "M1",
+                "p": 1
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J2.2",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J2.3",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 2,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "none"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-whole",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_trip",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    },
+    {
+      "name": "tiny/four-ops",
+      "instance_digest": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+      "rules_digest": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 7,
+        "best_bound": 7.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "claimed_objective": 7,
+          "transports": [
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "unblock",
+              "after_op": "J1.2",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "T8",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J2.3",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T4",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.3",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "id": "T10",
+              "lot": "J2",
+              "from": "M1",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J2.4",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J1.4",
+              "start": 6,
+              "end": 7
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J1.2",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "op": "J1.3",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "op": "J1.4",
+              "start": 7,
+              "end": 7
+            },
+            {
+              "op": "J2.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J2.2",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "op": "J2.3",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "op": "J2.4",
+              "start": 6,
+              "end": 6
+            }
+          ],
+          "batches": [],
+          "virtual_units": []
+        },
+        "branches": 53,
+        "conflicts": 2,
+        "wall_seconds": 0.0023450000000000003,
+        "model_sha256": "d9c8d8864c1544f55df2d15c822733c5bcf92e89dafc5146cc97913388abe188",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 7\nbest_bound: 7\nintegers: 23\nbooleans: 24\nconflicts: 2\nbranches: 53\npropagations: 39\ninteger_propagations: 366\nrestarts: 0\nlp_iterations: 6\nwalltime: 0.002345\nusertime: 0.002345\ndeterministic_time: 8.34272e-05\ngap_integral: 0\nsolution_fingerprint: 0x922f6c9f8e4d786b\n",
+        "model_and_solve_seconds": 0.0037162500084377825,
+        "peak_rss_bytes": 96043008
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 5
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 2
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J1.2",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J1.3",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J1.4",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 1,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J2.2",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J2.3",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J2.4",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 2,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          },
+          {
+            "id": "M2",
+            "kind": "discrete"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "none"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-whole",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_trip",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    },
+    {
+      "name": "tiny/circle-unload",
+      "instance_digest": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+      "rules_digest": "sha256:783d7a4e0cbfa10515df9f55e8c51cac3483c4eea74cde06db82b10fd299ec38",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 14,
+        "best_bound": 14.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+          "rules": "sha256:783d7a4e0cbfa10515df9f55e8c51cac3483c4eea74cde06db82b10fd299ec38",
+          "claimed_objective": 14,
+          "transports": [
+            {
+              "id": "T3",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.1",
+              "start": 0,
+              "end": 2
+            },
+            {
+              "id": "T4",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 3,
+              "end": 5
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 5,
+              "end": 8
+            },
+            {
+              "id": "T5",
+              "lot": "V1",
+              "from": "SUPPLY",
+              "to": "M2",
+              "purpose": "balance_in",
+              "batch": "B1",
+              "start": 8,
+              "end": 9
+            },
+            {
+              "id": "T2",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 11,
+              "end": 14
+            },
+            {
+              "id": "T6",
+              "lot": "V1",
+              "from": "M2",
+              "to": "SUPPLY",
+              "purpose": "balance_out",
+              "batch": "B1",
+              "start": 14,
+              "end": 15
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "batch": "B1",
+              "start": 9,
+              "end": 11
+            },
+            {
+              "op": "J1.2",
+              "start": 14,
+              "end": 14
+            },
+            {
+              "op": "J2.1",
+              "batch": "B2",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "op": "J2.2",
+              "start": 9,
+              "end": 9
+            }
+          ],
+          "batches": [
+            {
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.1"
+              ],
+              "virtual": [
+                "V1"
+              ],
+              "start": 9,
+              "end": 11
+            },
+            {
+              "id": "B2",
+              "machine": "M2",
+              "ops": [
+                "J2.1"
+              ],
+              "virtual": [],
+              "start": 2,
+              "end": 3
+            }
+          ],
+          "virtual_units": [
+            {
+              "id": "V1",
+              "qty": 1,
+              "batch": "B1"
+            }
+          ]
+        },
+        "branches": 14,
+        "conflicts": 1,
+        "wall_seconds": 0.001763,
+        "model_sha256": "bb65daca1fc5272be446cdc572e298916b1e0206a486c5a909e68114e257346b",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 14\nbest_bound: 14\nintegers: 15\nbooleans: 13\nconflicts: 1\nbranches: 14\npropagations: 10\ninteger_propagations: 156\nrestarts: 0\nlp_iterations: 3\nwalltime: 0.001763\nusertime: 0.001763\ndeterministic_time: 2.92732e-05\ngap_integral: 0\nsolution_fingerprint: 0xaa1e500f023c2a62\n",
+        "model_and_solve_seconds": 0.003178709011990577,
+        "peak_rss_bytes": 95600640
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 10
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 8
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 0
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 3,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M2",
+                "p": 2
+              },
+              {
+                "id": "J1.2",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 2,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J2.2",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 2,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          },
+          {
+            "capacity": 4,
+            "id": "M2",
+            "kind": "batch",
+            "layout": "circle"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "trip_to_supply"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-by-unit",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_unit_at_batch",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    },
+    {
+      "name": "tiny/batch-window",
+      "instance_digest": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+      "rules_digest": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+      "solution": {
+        "status": "OPTIMAL",
+        "objective": 9,
+        "best_bound": 9.0,
+        "schedule": {
+          "schema": "fsp-bpm-lb-t/schedule@3",
+          "instance": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+          "rules": "sha256:7d63f6d0595ebeec3bdcc0aa063475acbb1d94ec3d5fa670d5b73bfae0f3c5cc",
+          "claimed_objective": 9,
+          "transports": [
+            {
+              "id": "T8",
+              "lot": "J3",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J3.2",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "id": "T6",
+              "lot": "J2",
+              "from": "M0",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J2.2",
+              "start": 1,
+              "end": 2
+            },
+            {
+              "id": "T1",
+              "lot": "J1",
+              "from": "M0",
+              "to": "M1",
+              "purpose": "route",
+              "op": "J1.1",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "id": "T7",
+              "lot": "J2",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J2.3",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "id": "T9",
+              "lot": "J3",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J3.3",
+              "start": 4,
+              "end": 5
+            },
+            {
+              "id": "T3",
+              "lot": "J1",
+              "from": "M1",
+              "to": "M2",
+              "purpose": "route",
+              "op": "J1.2",
+              "start": 5,
+              "end": 6
+            },
+            {
+              "id": "T5",
+              "lot": "J1",
+              "from": "M2",
+              "to": "M0",
+              "purpose": "route",
+              "op": "J1.3",
+              "start": 8,
+              "end": 9
+            }
+          ],
+          "processes": [
+            {
+              "op": "J1.1",
+              "start": 3,
+              "end": 4
+            },
+            {
+              "op": "J1.2",
+              "batch": "B1",
+              "start": 6,
+              "end": 8
+            },
+            {
+              "op": "J1.3",
+              "start": 9,
+              "end": 9
+            },
+            {
+              "op": "J2.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J2.2",
+              "batch": "B6",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "op": "J2.3",
+              "start": 6,
+              "end": 6
+            },
+            {
+              "op": "J3.1",
+              "start": 0,
+              "end": 0
+            },
+            {
+              "op": "J3.2",
+              "batch": "B6",
+              "start": 2,
+              "end": 3
+            },
+            {
+              "op": "J3.3",
+              "start": 6,
+              "end": 6
+            }
+          ],
+          "batches": [
+            {
+              "id": "B1",
+              "machine": "M2",
+              "ops": [
+                "J1.2"
+              ],
+              "virtual": [],
+              "start": 6,
+              "end": 8
+            },
+            {
+              "id": "B6",
+              "machine": "M2",
+              "ops": [
+                "J2.2",
+                "J3.2"
+              ],
+              "virtual": [],
+              "start": 2,
+              "end": 3
+            }
+          ],
+          "virtual_units": []
+        },
+        "branches": 127,
+        "conflicts": 13,
+        "wall_seconds": 0.00302,
+        "model_sha256": "83618328793ab0484b140d6d3959e47427da6a39f713cc5cb0285eed09483912",
+        "response_stats": "CpSolverResponse summary:\nstatus: OPTIMAL\nobjective: 9\nbest_bound: 9\nintegers: 40\nbooleans: 35\nconflicts: 13\nbranches: 127\npropagations: 181\ninteger_propagations: 1293\nrestarts: 0\nlp_iterations: 0\nwalltime: 0.00302\nusertime: 0.00302\ndeterministic_time: 0.000247427\ngap_integral: 0\nsolution_fingerprint: 0xc6d9359b9a8b960e\n",
+        "model_and_solve_seconds": 0.004506082972511649,
+        "peak_rss_bytes": 95862784
+      },
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 7
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 6
+        },
+        "batch_load_15min": {
+          "status": "not_applicable",
+          "ticks": null
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 1
+        }
+      },
+      "instance": {
+        "jobs": [
+          {
+            "id": "J1",
+            "qty": 2,
+            "route": [
+              {
+                "id": "J1.1",
+                "machine": "M1",
+                "p": 1
+              },
+              {
+                "id": "J1.2",
+                "machine": "M2",
+                "p": 2
+              },
+              {
+                "id": "J1.3",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "id": "J2",
+            "qty": 2,
+            "route": [
+              {
+                "id": "J2.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J2.2",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J2.3",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "id": "J3",
+            "qty": 2,
+            "route": [
+              {
+                "id": "J3.1",
+                "machine": "M0",
+                "p": 0
+              },
+              {
+                "id": "J3.2",
+                "machine": "M2",
+                "p": 1
+              },
+              {
+                "id": "J3.3",
+                "machine": "M0",
+                "p": 0
+              }
+            ]
+          }
+        ],
+        "machines": [
+          {
+            "capacity_lots": 3,
+            "id": "M0",
+            "kind": "buffer"
+          },
+          {
+            "id": "M1",
+            "kind": "discrete"
+          },
+          {
+            "capacity": 4,
+            "id": "M2",
+            "kind": "batch",
+            "layout": "cross"
+          }
+        ],
+        "robot": {
+          "home": "M0",
+          "id": "R1"
+        },
+        "schema": "fsp-bpm-lb-t/instance@3",
+        "time_unit": "0.1min",
+        "transport": {
+          "matrix": [
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "order": [
+            "M0",
+            "M1",
+            "M2"
+          ]
+        }
+      },
+      "rules": {
+        "batch": {
+          "balance_predicate": "ding2024_layout",
+          "capacity_applies_to": "loaded_qty",
+          "duration": "max_member_p",
+          "release": "after_all_members_leave",
+          "virtual": {
+            "missing_unload_release": "never",
+            "occupies_buffer": false,
+            "qty": 1,
+            "reuse": false,
+            "supply_location": "buffer",
+            "unload": "none"
+          }
+        },
+        "buffer": {
+          "in_transit_occupies": false,
+          "initial": "all_real_lots_at_buffer_t0",
+          "occupancy_unit": "lot"
+        },
+        "co_loading": false,
+        "completion": "last_route_op_end",
+        "discrete": {
+          "reservation": "inbound_start_to_outbound_end"
+        },
+        "empty_travel": "ignored",
+        "id": "tiny-whole",
+        "objective": {
+          "direction": "min",
+          "name": "makespan",
+          "scope": "real_jobs",
+          "unit": "tick"
+        },
+        "process": {
+          "duration": "exact_p",
+          "start": "at_or_after_arrival"
+        },
+        "profile": "ding-m0",
+        "route": {
+          "self_transport": "forbidden",
+          "transport_required": "iff_lot_not_at_op_machine"
+        },
+        "schema": "fsp-bpm-lb-t/rules@3",
+        "transport_time": "per_trip",
+        "unblock": {
+          "after_last_op": "allowed",
+          "max_per_op": 1,
+          "to": "buffer",
+          "when_next_op_at_buffer": "forbidden"
+        },
+        "zero_duration": "buffer_ops_only"
+      }
+    }
+  ],
+  "appendix": {
+    "appendix-a-trip": {
+      "feasible_ub": 732,
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 211
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 717
+        },
+        "batch_load_15min": {
+          "status": "ok",
+          "ticks": 150
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 96
+        }
+      }
+    },
+    "appendix-a-units": {
+      "feasible_ub": 760,
+      "bounds": {
+        "robot": {
+          "status": "ok",
+          "ticks": 227
+        },
+        "job_chain": {
+          "status": "ok",
+          "ticks": 733
+        },
+        "batch_load_15min": {
+          "status": "ok",
+          "ticks": 150
+        },
+        "discrete_load": {
+          "status": "ok",
+          "ticks": 96
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "baseline": {
+    "ding_m0_ref.py": "sha256:8d42b3f3e4078facc93a8f953cb734f2e2a8ccaa0b64a0e6fe1c9755d7e9d983",
+    "schemas/expect-v2.schema.json": "sha256:8b9ef16fa70f2d0809826b584cad0fa13d6731d9456bd0614acb841d60388aca",
+    "schemas/instance-v3.schema.json": "sha256:f93788388ec4dd2094533b858c10159548788a8be7424db37830d1809821d75b",
+    "schemas/rules-v3.schema.json": "sha256:ce04192435cbe44a80b18170db19a6a1d66c7ddda7893a229912804d5497a86d",
+    "schemas/schedule-v3.schema.json": "sha256:7b6f9a7a288ce82a0b147ac57efb617368aaf8968d163a20af8b836ddf92143f"
+  },
+  "releases": {
+    "tiny-v1": {
+      "catalog": {
+        "path": "releases/tiny-v1/catalog.json",
+        "sha256": "sha256:bce5f1e35c02b0f6616fb168575d65f078faa3e593dbb8ec0b39054a1c167bce"
+      },
+      "datasheet": {
+        "path": "releases/tiny-v1/DATASHEET.md",
+        "sha256": "sha256:4d5b33537f192ae25c7e6c4008d85d236441d1ed7b31986b95119e022fb91f68"
+      },
+      "refs": {
+        "path": "releases/tiny-v1/refs.lock.json",
+        "sha256": "sha256:05cc7e6e9912783b4f97fa1382d9b77b94c824bdf46e843d476d48874b2604b5"
+      }
+    },
+    "tiny-v1.1": {
+      "catalog": {
+        "path": "releases/tiny-v1.1/catalog.json",
+        "sha256": "sha256:ca749306e6e4a59c689222bcd79a66086b88d35e0df767c0028b54c0a9009aea"
+      },
+      "datasheet": {
+        "path": "releases/tiny-v1.1/DATASHEET.md",
+        "sha256": "sha256:493f7777e7fd857f4b4c3083271e6c8df3c8fc35b3a15be0527af3d94e6c075b"
+      },
+      "reference_schema": {
+        "path": "schemas/reference-v2.schema.json",
+        "sha256": "sha256:5586b46e75b773f2c686afd87690016297fe81fb94f76cbe5b789512ead3510c"
+      },
+      "refs": {
+        "path": "releases/tiny-v1.1/refs.lock.json",
+        "sha256": "sha256:6814ed8fd92bd33da242f0d5f09c30cf354014db4659ef2b30f25987bb6e3267"
+      },
+      "source_release": "tiny-v1"
+    }
+  },
+  "schema": "lab/dataset-lock@1",
+  "schemas": {
+    "catalog-v1": {
+      "path": "schemas/catalog-v1.schema.json",
+      "sha256": "sha256:84cf1820df9d747740e4fc3fba552ac2f2a9a9bbd0f5e6786fd6331d00b608d8"
+    },
+    "reference-v1": {
+      "path": "schemas/reference-v1.schema.json",
+      "sha256": "sha256:f2890b58764b87885b73344b745d3cd45a6249e7dd96f9ed2649fdaec3da62e7"
+    },
+    "refs-lock-v1": {
+      "path": "schemas/refs-lock-v1.schema.json",
+      "sha256": "sha256:1995b7c77e08ff5e700470835e185aee55f9e9cfa50ea1401417fc61689a6067"
+    }
+  }
+}

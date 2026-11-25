@@ -1,0 +1,1 @@
+{"note":"The transport for J1.2 carries J2.","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"invalid_format","violations_exact":[{"code":"S.owner","refs":[{"id":"T1","kind":"transport"},{"id":"J1.2","kind":"op"}]}]}

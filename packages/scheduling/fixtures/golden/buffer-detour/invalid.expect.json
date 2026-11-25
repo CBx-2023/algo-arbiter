@@ -1,0 +1,1 @@
+{"note":"Second processing interval on M1 lasts two ticks; one is required.","objective":null,"objective_matches_claim":null,"schema":"lab/expect@2","stage":"judge","status":"infeasible","violations_exact":[{"code":"C8.process_duration","refs":[{"id":"J2.2","kind":"op"}]}]}

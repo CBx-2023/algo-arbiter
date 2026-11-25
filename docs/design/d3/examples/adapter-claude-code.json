@@ -1,0 +1,28 @@
+{
+  "schema": "lab/agent-adapter@1",
+  "name": "claude-code",
+  "launch": {
+    "interactive": [
+      "claude"
+    ],
+    "headless": [
+      "claude",
+      "-p"
+    ]
+  },
+  "ready": {
+    "prompt_regex": "^> ",
+    "busy_regex": "esc to interrupt"
+  },
+  "deliver": {
+    "method": "file_and_prompt"
+  },
+  "completion": {
+    "method": "hook_emit"
+  },
+  "model": {
+    "flag": "--model"
+  },
+  "metering": "self_report",
+  "limits": []
+}

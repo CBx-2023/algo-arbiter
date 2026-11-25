@@ -1,0 +1,31 @@
+{
+  "schema": "lab/agent-adapter@1",
+  "name": "codex",
+  "launch": {
+    "interactive": [
+      "codex"
+    ],
+    "headless": [
+      "codex",
+      "exec"
+    ]
+  },
+  "ready": {
+    "prompt_regex": "Ask Codex to do anything",
+    "busy_regex": "Working \\(|esc to interrupt"
+  },
+  "deliver": {
+    "method": "file_and_prompt"
+  },
+  "completion": {
+    "method": "hook_emit"
+  },
+  "model": {
+    "flag": "--model"
+  },
+  "metering": "self_report",
+  "limits": [
+    "needs an approval mode that allows writing its worktree",
+    "a scrolled transcript view changes the footer; wait for 'for agents'"
+  ]
+}
