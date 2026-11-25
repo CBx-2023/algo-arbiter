@@ -1,0 +1,581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sapper-lab.local/schemas/fsp-bpm-lb-t/paper-tables-v1.schema.json",
+  "title": "Ding et al. (2024) Paper-Reported Tables 6, 7, 8 with Cell Provenance and Self-Consistency Audit (v1)",
+  "description": "Double-entry numerical transcription of Tables 6, 7, and 8 and Section 5.3.4 prose averages from Ding et al. (2024). Every numeric cell carries explicit page/table/row/col provenance. Pure numbers only (zero images/screenshots). Strictly restricted to DESIGN-v1.0 §6.4 external diagnostics — never for generator parameter fitting.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "data_class",
+    "usage_restriction",
+    "source",
+    "double_entry_reconciliation",
+    "table_6",
+    "table_7",
+    "table_8",
+    "section_5_3_4_prose",
+    "self_consistency_audit"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fsp-bpm-lb-t/paper-tables@1"
+    },
+    "data_class": {
+      "const": "paper_reported"
+    },
+    "usage_restriction": {
+      "const": "external_diagnostic_only_not_for_generator_fitting"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "citation",
+        "doi",
+        "pdf_sha256",
+        "page_count",
+        "journal_page_range",
+        "contains_images_or_screenshots"
+      ],
+      "properties": {
+        "citation": { "type": "string", "minLength": 1 },
+        "doi": { "type": "string", "minLength": 1 },
+        "pdf_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "page_count": { "type": "integer", "minimum": 1 },
+        "journal_page_range": { "type": "string", "minLength": 1 },
+        "contains_images_or_screenshots": { "const": false }
+      }
+    },
+    "double_entry_reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transcribers",
+        "total_fields_compared",
+        "table_cells_compared",
+        "table_cell_discrepancies",
+        "prose_discrepancies",
+        "discrepancy_log"
+      ],
+      "properties": {
+        "transcribers": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "method", "independent_isolation"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "method": { "type": "string", "minLength": 1 },
+              "independent_isolation": { "const": true }
+            }
+          }
+        },
+        "total_fields_compared": { "type": "integer", "minimum": 1 },
+        "table_cells_compared": { "type": "integer", "minimum": 1 },
+        "table_cell_discrepancies": { "type": "integer", "minimum": 0 },
+        "prose_discrepancies": { "type": "integer", "minimum": 0 },
+        "discrepancy_log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "transcriber_a", "transcriber_b", "resolution", "provenance_note"],
+            "properties": {
+              "field": { "type": "string", "minLength": 1 },
+              "transcriber_a": {},
+              "transcriber_b": {},
+              "resolution": { "type": "string", "minLength": 1 },
+              "provenance_note": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "table_6": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table_id",
+        "title",
+        "pdf_page",
+        "journal_page",
+        "unit",
+        "columns",
+        "column_labels",
+        "rows",
+        "printed_average_row"
+      ],
+      "properties": {
+        "table_id": { "const": "Table 6" },
+        "title": { "type": "string", "minLength": 1 },
+        "pdf_page": { "const": 12 },
+        "journal_page": { "const": 344 },
+        "unit": { "type": "string", "minLength": 1 },
+        "columns": {
+          "type": "array",
+          "minItems": 12,
+          "maxItems": 12,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "column_labels": {
+          "type": "object",
+          "minProperties": 12,
+          "maxProperties": 12,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 27,
+          "maxItems": 27,
+          "items": { "$ref": "#/$defs/numericTableRow" }
+        },
+        "printed_average_row": { "$ref": "#/$defs/averageRow" }
+      }
+    },
+    "table_7": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table_id",
+        "title",
+        "pdf_page",
+        "journal_page",
+        "columns",
+        "column_labels",
+        "blank_cell_note",
+        "rows"
+      ],
+      "properties": {
+        "table_id": { "const": "Table 7" },
+        "title": { "type": "string", "minLength": 1 },
+        "pdf_page": { "const": 13 },
+        "journal_page": { "const": 345 },
+        "columns": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "column_labels": {
+          "type": "object",
+          "minProperties": 3,
+          "maxProperties": 3,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "blank_cell_note": { "type": "string", "minLength": 1 },
+        "rows": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "$ref": "#/$defs/pValueTableRow" }
+        }
+      }
+    },
+    "table_8": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table_id",
+        "title",
+        "pdf_page",
+        "journal_page",
+        "unit",
+        "columns",
+        "column_labels",
+        "rows",
+        "printed_average_row"
+      ],
+      "properties": {
+        "table_id": { "const": "Table 8" },
+        "title": { "type": "string", "minLength": 1 },
+        "pdf_page": { "const": 14 },
+        "journal_page": { "const": 346 },
+        "unit": { "type": "string", "minLength": 1 },
+        "columns": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "column_labels": {
+          "type": "object",
+          "minProperties": 8,
+          "maxProperties": 8,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 27,
+          "maxItems": 27,
+          "items": { "$ref": "#/$defs/numericTableRow" }
+        },
+        "printed_average_row": { "$ref": "#/$defs/averageRow" }
+      }
+    },
+    "section_5_3_4_prose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pdf_page",
+        "journal_page",
+        "reported_averages",
+        "reported_reductions_pct",
+        "reported_bga_avg_cv_pct",
+        "reported_iterations"
+      ],
+      "properties": {
+        "pdf_page": { "const": 14 },
+        "journal_page": { "const": 346 },
+        "reported_averages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["imoead_mu", "mcoga_mu", "iga_mu", "bga_mu"],
+          "properties": {
+            "imoead_mu": { "$ref": "#/$defs/proseNumericItem" },
+            "mcoga_mu": { "$ref": "#/$defs/proseNumericItem" },
+            "iga_mu": { "$ref": "#/$defs/proseNumericItem" },
+            "bga_mu": { "$ref": "#/$defs/proseNumericItem" }
+          }
+        },
+        "reported_reductions_pct": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["vs_imoead", "vs_mcoga", "vs_iga", "overall"],
+          "properties": {
+            "vs_imoead": { "$ref": "#/$defs/proseNumericItem" },
+            "vs_mcoga": { "$ref": "#/$defs/proseNumericItem" },
+            "vs_iga": { "$ref": "#/$defs/proseNumericItem" },
+            "overall": { "$ref": "#/$defs/proseNumericItem" }
+          }
+        },
+        "reported_bga_avg_cv_pct": { "$ref": "#/$defs/proseNumericItem" },
+        "reported_iterations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["imoead", "mcoga", "iga", "bga"],
+          "properties": {
+            "imoead": { "$ref": "#/$defs/proseIntItem" },
+            "mcoga": { "$ref": "#/$defs/proseIntItem" },
+            "iga": { "$ref": "#/$defs/proseIntItem" },
+            "bga": { "$ref": "#/$defs/proseIntItem" }
+          }
+        }
+      }
+    },
+    "self_consistency_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "table_6_column_means_vs_printed_average",
+        "design_6_3_item1_table6_vs_section_5_3_4_prose",
+        "design_6_3_item3_9_18_pct_claim",
+        "table_6_row_derived_columns_check",
+        "table_6_bga_vs_table_8_c12_cross_check",
+        "table_8_column_means_vs_printed_average",
+        "design_6_4_table_8_external_diagnostics"
+      ],
+      "properties": {
+        "policy": { "const": "record_facts_only_never_modify_printed_paper_values" },
+        "table_6_column_means_vs_printed_average": {
+          "type": "object",
+          "minProperties": 12,
+          "maxProperties": 12,
+          "additionalProperties": { "$ref": "#/$defs/columnMeanCheck" }
+        },
+        "design_6_3_item1_table6_vs_section_5_3_4_prose": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["by_algorithm", "all_four_printed_diffs_equal_0_35", "table_6_bottom_matches_27_rows"],
+          "properties": {
+            "by_algorithm": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["imoead_mu", "mcoga_mu", "iga_mu", "bga_mu"],
+              "properties": {
+                "imoead_mu": { "$ref": "#/$defs/proseVsTable6Item" },
+                "mcoga_mu": { "$ref": "#/$defs/proseVsTable6Item" },
+                "iga_mu": { "$ref": "#/$defs/proseVsTable6Item" },
+                "bga_mu": { "$ref": "#/$defs/proseVsTable6Item" }
+              }
+            },
+            "all_four_printed_diffs_equal_0_35": { "type": "boolean" },
+            "table_6_bottom_matches_27_rows": { "type": "boolean" }
+          }
+        },
+        "design_6_3_item3_9_18_pct_claim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reported_overall_pct",
+            "reported_pairwise_pct",
+            "unweighted_mean_of_reported_pairwise_pct",
+            "unweighted_mean_of_recomputed_27_rows_pct",
+            "matches_unweighted_mean_of_three_baselines",
+            "strongest_baseline_name",
+            "strongest_baseline_reduction_pct"
+          ],
+          "properties": {
+            "reported_overall_pct": { "type": "number" },
+            "reported_pairwise_pct": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number" }
+            },
+            "unweighted_mean_of_reported_pairwise_pct": { "type": "number" },
+            "unweighted_mean_of_recomputed_27_rows_pct": { "type": "number" },
+            "matches_unweighted_mean_of_three_baselines": { "type": "boolean" },
+            "strongest_baseline_name": { "type": "string" },
+            "strongest_baseline_reduction_pct": { "type": "number" }
+          }
+        },
+        "table_6_row_derived_columns_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_abs_cv_diff_pct", "max_abs_reduction_diff_pct", "anomalies_exceeding_0_015"],
+          "properties": {
+            "max_abs_cv_diff_pct": { "type": "number", "minimum": 0 },
+            "max_abs_reduction_diff_pct": { "type": "number", "minimum": 0 },
+            "anomalies_exceeding_0_015": { "type": "array" }
+          }
+        },
+        "table_6_bga_vs_table_8_c12_cross_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all_27_rows_mu_sigma_identical", "average_row_identical", "mismatch_count"],
+          "properties": {
+            "all_27_rows_mu_sigma_identical": { "type": "boolean" },
+            "average_row_identical": { "type": "boolean" },
+            "mismatch_count": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "table_8_column_means_vs_printed_average": {
+          "type": "object",
+          "minProperties": 8,
+          "maxProperties": 8,
+          "additionalProperties": { "$ref": "#/$defs/columnMeanCheck" }
+        },
+        "design_6_4_table_8_external_diagnostics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "c24_worse_than_c12_total",
+            "c24_better_than_c12_total",
+            "c24_tie_c12_total",
+            "total_configs",
+            "overall_mean_diff_c24_minus_c12",
+            "overall_mean_diff_c6_minus_c12",
+            "overall_mean_diff_circle_minus_c12",
+            "by_L"
+          ],
+          "properties": {
+            "c24_worse_than_c12_total": { "type": "integer", "minimum": 0, "maximum": 27 },
+            "c24_better_than_c12_total": { "type": "integer", "minimum": 0, "maximum": 27 },
+            "c24_tie_c12_total": { "type": "integer", "minimum": 0, "maximum": 27 },
+            "total_configs": { "const": 27 },
+            "overall_mean_diff_c24_minus_c12": { "type": "number" },
+            "overall_mean_diff_c6_minus_c12": { "type": "number" },
+            "overall_mean_diff_circle_minus_c12": { "type": "number" },
+            "by_L": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["1", "2", "5"],
+              "properties": {
+                "1": { "$ref": "#/$defs/table8StratumCheck" },
+                "2": { "$ref": "#/$defs/table8StratumCheck" },
+                "5": { "$ref": "#/$defs/table8StratumCheck" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cellProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pdf_page", "journal_page", "table", "row", "col"],
+      "properties": {
+        "pdf_page": { "type": "integer", "minimum": 1 },
+        "journal_page": { "type": "integer", "minimum": 1 },
+        "table": { "type": "string", "minLength": 1 },
+        "row": { "type": "string", "minLength": 1 },
+        "col": { "type": "string", "minLength": 1 }
+      }
+    },
+    "numericCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "provenance"],
+      "properties": {
+        "value": { "type": "number" },
+        "provenance": { "$ref": "#/$defs/cellProvenance" }
+      }
+    },
+    "pValueCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "relation", "value", "provenance"],
+      "properties": {
+        "raw": { "type": ["string", "null"] },
+        "relation": { "type": "string", "enum": ["lt", "eq", "blank"] },
+        "value": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "provenance": { "$ref": "#/$defs/cellProvenance" },
+        "printed_symbol_note": { "type": "string" }
+      }
+    },
+    "numericTableRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row_index", "config", "n", "m", "L", "cells"],
+      "properties": {
+        "row_index": { "type": "integer", "minimum": 1, "maximum": 27 },
+        "config": { "type": "string", "pattern": "^(6|10|15)x(3|6|10)x(1|2|5)$" },
+        "n": { "type": "integer", "enum": [6, 10, 15] },
+        "m": { "type": "integer", "enum": [3, 6, 10] },
+        "L": { "type": "integer", "enum": [1, 2, 5] },
+        "cells": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/numericCell" }
+        }
+      }
+    },
+    "pValueTableRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row_index", "config", "n", "m", "L", "cells"],
+      "properties": {
+        "row_index": { "type": "integer", "minimum": 1, "maximum": 9 },
+        "config": { "type": "string", "pattern": "^(6|10|15)x(3|6|10)x(1|2|5)$" },
+        "n": { "type": "integer", "enum": [6, 10, 15] },
+        "m": { "type": "integer", "enum": [3, 6, 10] },
+        "L": { "type": "integer", "enum": [1, 2, 5] },
+        "cells": {
+          "type": "object",
+          "minProperties": 3,
+          "maxProperties": 3,
+          "additionalProperties": { "$ref": "#/$defs/pValueCell" }
+        }
+      }
+    },
+    "averageRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row_label", "cells"],
+      "properties": {
+        "row_label": { "const": "Average" },
+        "cells": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/numericCell" }
+        }
+      }
+    },
+    "proseProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pdf_page", "journal_page", "section", "field"],
+      "properties": {
+        "pdf_page": { "type": "integer", "minimum": 1 },
+        "journal_page": { "type": "integer", "minimum": 1 },
+        "section": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proseNumericItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "provenance"],
+      "properties": {
+        "value": { "type": "number" },
+        "provenance": { "$ref": "#/$defs/proseProvenance" }
+      }
+    },
+    "proseIntItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "provenance"],
+      "properties": {
+        "value": { "type": "integer", "minimum": 1 },
+        "provenance": { "$ref": "#/$defs/proseProvenance" }
+      }
+    },
+    "columnMeanCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recomputed_mean",
+        "recomputed_round2",
+        "printed_average",
+        "printed_minus_recomputed",
+        "matches_within_0_01"
+      ],
+      "properties": {
+        "recomputed_mean": { "type": "number" },
+        "recomputed_round2": { "type": "number" },
+        "printed_average": { "type": "number" },
+        "printed_minus_recomputed": { "type": "number" },
+        "matches_within_0_01": { "type": "boolean" }
+      }
+    },
+    "proseVsTable6Item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recomputed_27_rows",
+        "table_6_printed_average",
+        "section_5_3_4_prose",
+        "table_6_minus_prose",
+        "recomputed_minus_prose"
+      ],
+      "properties": {
+        "recomputed_27_rows": { "type": "number" },
+        "table_6_printed_average": { "type": "number" },
+        "section_5_3_4_prose": { "type": "number" },
+        "table_6_minus_prose": { "type": "number" },
+        "recomputed_minus_prose": { "type": "number" }
+      }
+    },
+    "table8StratumCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "c24_worse_than_c12",
+        "c24_better_than_c12",
+        "c24_tie_c12",
+        "c24_worse_configs",
+        "mean_diff_c24_minus_c12",
+        "mean_diff_c24_minus_c12_round2",
+        "mean_diff_c6_minus_c12",
+        "mean_diff_c6_minus_c12_round2",
+        "mean_diff_circle_minus_c12",
+        "mean_diff_circle_minus_c12_round2"
+      ],
+      "properties": {
+        "count": { "const": 9 },
+        "c24_worse_than_c12": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "c24_better_than_c12": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "c24_tie_c12": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "c24_worse_configs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "mean_diff_c24_minus_c12": { "type": "number" },
+        "mean_diff_c24_minus_c12_round2": { "type": "number" },
+        "mean_diff_c6_minus_c12": { "type": "number" },
+        "mean_diff_c6_minus_c12_round2": { "type": "number" },
+        "mean_diff_circle_minus_c12": { "type": "number" },
+        "mean_diff_circle_minus_c12_round2": { "type": "number" }
+      }
+    }
+  }
+}
