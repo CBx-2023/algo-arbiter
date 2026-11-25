@@ -310,6 +310,9 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
                 if source.wait(timeout=30) != 0 or audit.returncode != 0:
                     raise RuntimeError(f"gateway secret scan failed for {role}")
                 results[role] = json.loads(audit.stdout)
+        audited = self.gateway(["python", "-B", "-m", "lab.gateway", "audit", "--state", "/meter",
+                                *key_args, "--stdin-log"], self._exec_log)
+        results["agent_exec"] = json.loads(audited)
         return results
 
     def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None):
@@ -318,4 +321,5 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
                     "--task-id", task_id, "--model", model, "--max-turns", max_turns,
                     timeout=1800, check=False)
+        self._exec_log = cp.stdout + cp.stderr
         return {"exit_code": cp.returncode, "output": stdout(cp), "isolation": proof}
