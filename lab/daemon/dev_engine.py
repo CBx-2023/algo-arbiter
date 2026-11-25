@@ -81,8 +81,15 @@ def validate_run_options(source_ledger, bundle, entry, params, seed):
         raise ServiceError("invalid_request", "invalid entry, parameters or seed") from exc
 
     files = json.loads(source_ledger.get(bundle))["files"]
-    if entry[0] != "python3":
-        raise ServiceError("invalid_entry", "use python3 and a script or module in the workspace")
+    # A binary or script with a shebang may be run directly from the bundle.
+    # Require a path for direct execution so PATH cannot select a system binary.
+    executable = entry[0]
+    if executable.startswith(("/solver/", "/work/", "./")):
+        member = executable.removeprefix("/solver/").removeprefix("/work/").removeprefix("./")
+        if member in files and executable in ("/solver/" + member, "/work/" + member, "./" + member):
+            return
+    if executable != "python3":
+        raise ServiceError("invalid_entry", "entry must name a workspace executable or Python module/script")
     args = iter(entry[1:])
     arg = next(args, None)
     isolated = False
