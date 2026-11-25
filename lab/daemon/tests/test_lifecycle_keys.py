@@ -4,7 +4,7 @@ import time
 
 from lab.daemon.policy import digest
 from lab.daemon.tests.test_socket import SocketFixture
-from lab.daemon.workflow import COORDS, SERVICE, projection, receipt
+from lab.daemon.workflow import COORDS, SERVICE, encoding, projection, receipt
 from lab.ledger import Ledger
 
 
@@ -89,29 +89,48 @@ class LifecycleTest(SocketFixture):
         self.assertEqual(self.show(work)["state"], "accepted")
         self.assertEqual(len(self.records("task-decisions")), 1)
 
-    def seed_legacy_segment(self, card):
-        """Build the exact pre-S4 index shape for a card issued and acknowledged."""
+    def seed_legacy_segment(self, card, *, delivered=False):
+        """Build actual pre-S4 index shapes, including service delivery on behalf of a seat."""
         self.stop_service()
         ledger = Ledger(self.state / "l0")
         card_hash = digest(card)
+        address = self.address(card)
         items = [("cards", card, card_hash)]
-        origin = "issue/1/1"
-        ack = dict(self.address(card), expected_seq=1, request_key="old-ack")
         seat = {"kind": "seat", "id": card["seat_id"], "generation": 1}
-        for seq, src, dst, actor, key, params_hash in [
-                (1, None, "issued", SERVICE, origin, digest(card)),
-                (2, "issued", "acknowledged", seat, ack["request_key"], digest({"verb":"task.ack","params":ack}))]:
-            event = {"schema": "lab/task-event@1", **self.address(card), "seq": seq, "from": src,
-                     "to": dst, "actor": actor, "request_key": key, "params": params_hash,
-                     "service_ms": time.time_ns() // 1_000_000, "card": card_hash, "evidence": None}
-            idx = {"key": [*(event[k] for k in COORDS), actor["id"], key], "caller": actor["id"],
+        states = [("issued", SERVICE, "issue/1/1", digest(card), None)]
+        calls = [("task.ack", "acknowledged", seat, None)]
+        if delivered:
+            record = {**address, "deliverer_seat": card["seat_id"], "kind": card["deliverable"],
+                      "card": card_hash, "artifact": ledger.put(encoding({"fixture": 1})),
+                      "checks": ledger.put(encoding({"ok": True}))}
+            items.append(("task-deliveries", record, digest(list(address.values()))))
+            calls.extend([("task.start", "in_progress", seat, None),
+                          ("task.done", "delivered", SERVICE, digest(record))])
+        for verb, state, actor, evidence in calls:
+            args = dict(address, expected_seq=len(states), request_key="old-" + verb)
+            states.append((state, actor, args["request_key"], digest({"verb": verb, "params": args}), evidence))
+        previous = None
+        for seq, (state, actor, key, params_hash, evidence) in enumerate(states, start=1):
+            event = {"schema": "lab/task-event@1", **address, "seq": seq, "from": previous,
+                     "to": state, "actor": actor, "request_key": key, "params": params_hash,
+                     "service_ms": time.time_ns() // 1_000_000, "card": card_hash, "evidence": evidence}
+            idx = {"key": [*(event[k] for k in COORDS), actor["id"], key],
+                   "caller": SERVICE["id"] if seq == 1 else seat["id"],
                    "params": params_hash, "receipt": receipt(event)}
             seq_key = f"{card['task_id']}/{seq}"
             items.extend([("task-events", event, seq_key), ("task-requests", idx, digest(idx["key"])),
                           ("task-outbox", projection(event), seq_key)])
+            previous = state
         self.assertEqual(ledger.append_batch(items), ["new"] * len(items))
         self.start_service()
-        return ack, receipt(event)
+        return args, receipt(event)
+
+    def test_legacy_done_with_service_actor_still_replays_for_the_original_seat(self):
+        work = self.work()
+        args, original = self.seed_legacy_segment(work, delivered=True)
+        self.assertEqual(self.success(self.invoke(work["seat_id"], "task.done", **args)), original)
+        self.assertEqual(self.show(work)["caller_keys"]["4"], "old-task.done")
+        self.assertEqual(self.show(work)["seq"], 4)
 
     def test_old_receipt_and_new_caller_keys_survive_mixed_format_restart(self):
         work = self.work()

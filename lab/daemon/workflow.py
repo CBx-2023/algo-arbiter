@@ -264,9 +264,9 @@ class TaskService:
         seq = len(chain) + 1
         if caller == SERVICE["id"]:
             caller = None
-        if caller is None:
+        if caller is None or actor["kind"] == "service":
             event_key = f"@service/{seq}"
-        elif actor["kind"] == "service" or key.startswith("@"):
+        elif key.startswith("@"):
             event_key = "@caller/" + digest([caller, key])[7:]
         else:
             event_key = key
