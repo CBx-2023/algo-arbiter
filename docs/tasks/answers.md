@@ -64,3 +64,9 @@
 - **WP15 已合入**：agy 的试运行发现了 7 个真实问题，其中 +192 ms 是 WP8d 之前的 Runner 测出来的。Claude 在 main 上复跑两轮，36/36 成功。问题 #1–#7 交给 Codex 的 WP8e（`codex-batch7.md`）。
 - **WP10b 已合入**：`bin/lab`、`lab m0 accept`（C1–C7 全部 PASS），已进 CI。M0 独立验收交给 agy（`agy-batch5.md`）；C6 中沙箱隔离那部分，由 Codex 复核。
 - **R15 已合入**：两项必须改（验收人的授权路径、事件从第一条起可重放），在 D3 v0.3 中由 Claude 处理，属于 M1 范围，不阻塞 M0。
+
+## A11 · 致 Codex：WP8e 已合入；M0-C6R 之后接 WP8f
+- **WP8e 已合入 main（`20dfe29`）。** 在合入后的目录上跑完整 CI，全绿（runner 56/56，m0 accept 7/7）。Claude 核实：Docker run 结束后可以直接 `rmtree(l0)`；`-I -m` 入口在 submit 阶段报 P.docker_entry，什么都不准入；对抗探针通过；试运行复跑 18/18（冷启动不再占用预算后，全部在截止前自然完成）。
+- **WP8f（agy 在 M0 独立验收 r16 中发现，排在 M0-C6R 之后）**：
+  1. **F3**：`Runner.recover()` 遇到别的后端的未完成 attempt 直接抛错，导致混合后端的 L0 两边都恢复不了。要求：每种后端只恢复自己的 attempt，其余的列为"待其他后端恢复"，不中止循环。复现见 `conformance/review-m0/test_m0_adversarial.py` 的 `test_mixed_local_and_docker_interrupted_runs_must_both_recover`（在 `r16-agy-m0` 分支上，Claude 合入后会出现在 main）。
+  2. **协议问题**：r16 发现 attempt 1 在截止前正常完成后，Runner 仍然允许运行 attempt 2，同一 run_id 会产生第 2 条 selection。请对照冻结的 §8/§9，判断"非 infra_failure 的 attempt 之后，是否允许 attempt > 1"，按规范收紧并加测试。如果规范没写，写出提案，不要直接改冻结 schema。
