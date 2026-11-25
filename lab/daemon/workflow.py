@@ -293,12 +293,12 @@ class TaskService:
 
     def publish(self, changes, extra=()):
         items = list(extra)
+        allocations = self.reservations.transitions(changes, items)
         for event, index in changes:
             seq_key = f"{event['task_id']}/{event['seq']}"
             items.extend((("task-events", event, seq_key),
                           ("task-requests", index, digest(index["key"])),
                           ("task-outbox", projection(event), seq_key)))
-        allocations = self.reservations.transitions(changes, extra)
         for row in allocations:
             items.append((BUDGET_STREAM, row, digest([row["event"], row["action"]])))
         with self.model_usage.locked_usage() if allocations else nullcontext({}) as usage:

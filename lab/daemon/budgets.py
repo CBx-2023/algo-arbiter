@@ -14,6 +14,10 @@ def segment(record):
     return record["task_id"], record["revision"], record["attempt"]
 
 
+def valid_amount(value):
+    return (type(value) is int or (type(value) is float and math.isfinite(value))) and value >= 0
+
+
 def limits(budget):
     # Advisory token limits can be shown to agents but are not a hard host guarantee.
     token_limit = budget["tokens"]["limit"] if budget["tokens"]["enforcement"] == "hard" else 0
@@ -52,8 +56,8 @@ class BudgetReservations:
                     used = snapshot["charged"][meter]
                     pending = snapshot["retained_pending"][meter]
                     released = snapshot["released_unused"][meter]
-                    if (any(type(v) not in (int, float) or not math.isfinite(v) or v < 0
-                            for v in (used, pending, released)) or released != max(0, cap - used - pending)):
+                    if (not all(valid_amount(v) for v in (used, pending, released))
+                            or released != max(0, cap - used - pending)):
                         raise IntegrityError("inconsistent released card budget")
             actual.append(row)
         # Pre-reservation ledgers need no rewrite. Their outstanding promises are
@@ -134,14 +138,14 @@ class BudgetReservations:
                 charged[key]["dev_runs"] += result.get("charged_dev_runs", 1)
                 for meter in ("cpu_seconds", "wall_seconds"):
                     measured = (result.get("usage") or {}).get(meter)
-                    target = charged if type(measured) in (int, float) and math.isfinite(measured) and measured >= 0 else pending
+                    target = charged if valid_amount(measured) else pending
                     target[key][meter] += result["charged"][meter]
         return charged, pending
 
     @staticmethod
     def _check_capacity(seat, held, charged, pending):
         capacity = limits(seat["budget"])
-        keys = {key for key in held.keys() | charged.keys() | pending.keys() if key[0] == seat["seat_id"]}
+        keys = sorted(key for key in held.keys() | charged.keys() | pending.keys() if key[0] == seat["seat_id"])
         for meter in METERS:
             # A known overrun of a held card still counts. A returned allocation
             # frees only its unused room; a previous segment may still have a job.
