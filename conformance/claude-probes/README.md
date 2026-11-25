@@ -4,3 +4,4 @@
 
 - `wp8_runner_adversarial.py <worktree> e2e|setup|child|after`：Runner 对抗测试，覆盖非原子写、改名后的符号链接（指向宿主哨兵文件）、非法 JSON、50 ms 容差，以及随机时刻 SIGKILL 后的恢复。
 - `wp12_bga_vs_opt.py <bga-worktree> <main> tiny|wp11`：BGA 与 tiny-v1.1 已证最优值对比，候选必须不低于最优值；另在未见过的 WP11 实例上，逐份判定全部候选，并检查都不低于下界。
+- `wp8b_docker_adversarial.py <worktree>`：Runner 加 DockerBackend 的对抗测试，覆盖终名直写、改名后的符号链接、改名后的 FIFO、晚期把 candidates 整个换成宿主目录、持续占满 CPU；判定与选取走 `judge_capture` / `select_attempt`。
