@@ -1,0 +1,167 @@
+{
+  "rules": "sha256:e674a80e3eb752c2e5b403f45f4d6ad760ca64b262da93b38f53189fde679b20",
+  "cpsat_seconds": 30.0,
+  "rows": [
+    {
+      "family": "single-q",
+      "qty": [
+        1
+      ],
+      "ops": 29,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 575,
+      "cpsat_bound": 575.0,
+      "bga_best": 582,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "single-q",
+      "qty": [
+        2
+      ],
+      "ops": 35,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 664,
+      "cpsat_bound": 664.0,
+      "bga_best": 664,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "single-q",
+      "qty": [
+        3
+      ],
+      "ops": 41,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 753,
+      "cpsat_bound": 753.0,
+      "bga_best": 760,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "single-q",
+      "qty": [
+        4
+      ],
+      "ops": 47,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 842,
+      "cpsat_bound": 842.0,
+      "bga_best": 842,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "single-q",
+      "qty": [
+        5
+      ],
+      "ops": 53,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 931,
+      "cpsat_bound": 931.0,
+      "bga_best": 938,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "single-q",
+      "qty": [
+        6
+      ],
+      "ops": 59,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 1020,
+      "cpsat_bound": 1020.0,
+      "bga_best": 1020,
+      "bga_candidates": 2,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "multi-job",
+      "qty": [
+        3,
+        3
+      ],
+      "ops": 82,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 942,
+      "cpsat_bound": 942.0,
+      "bga_best": 956,
+      "bga_candidates": 70,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "multi-job",
+      "qty": [
+        1,
+        2
+      ],
+      "ops": 64,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 741,
+      "cpsat_bound": 741.0,
+      "bga_best": 780,
+      "bga_candidates": 48,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "multi-job",
+      "qty": [
+        2,
+        5
+      ],
+      "ops": 88,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 1019,
+      "cpsat_bound": 1019.0,
+      "bga_best": 1069,
+      "bga_candidates": 67,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "multi-job",
+      "qty": [
+        1,
+        2,
+        3
+      ],
+      "ops": 105,
+      "cpsat_status": "OPTIMAL",
+      "cpsat_objective": 926,
+      "cpsat_bound": 926.0,
+      "bga_best": 1031,
+      "bga_candidates": 99,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    },
+    {
+      "family": "multi-job",
+      "qty": [
+        3,
+        3,
+        3
+      ],
+      "ops": 123,
+      "cpsat_status": "FEASIBLE",
+      "cpsat_objective": 1110,
+      "cpsat_bound": 827.0,
+      "bga_best": 1271,
+      "bga_candidates": 115,
+      "bga_invalid": 0,
+      "bga_not_below_bound": true
+    }
+  ]
+}
