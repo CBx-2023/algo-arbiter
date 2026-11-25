@@ -1,0 +1,138 @@
+[
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 1,
+    "from": null,
+    "to": "issued",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "issue/1",
+    "params": "sha256:5ac03858fe3f8993c15753ad598241a3a3af451e3d764d700e39c3f7d7cbc70e",
+    "service_ms": 1795600001000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 2,
+    "from": "issued",
+    "to": "acknowledged",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "ack-1",
+    "params": "sha256:b46216ca9b0bccc0b6d1c25a3364ae7fdb4ad96dbdf89397767f18346ddb2215",
+    "service_ms": 1795600002000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 3,
+    "from": "acknowledged",
+    "to": "in_progress",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "start-1",
+    "params": "sha256:52399c8b4c8cef867e63f8a7e7e067667732cdd69076d2ffbde9f7dfbae9d6aa",
+    "service_ms": 1795600003000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 4,
+    "from": "in_progress",
+    "to": "blocked",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "block-1",
+    "params": "sha256:16973a6f90366a2af1702b97fed3967163e06b98ddad2a49d749d1484fd61ab3",
+    "service_ms": 1795600004000,
+    "evidence": null,
+    "resume_to": "in_progress",
+    "reason": "dev catalog unreachable"
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 5,
+    "from": "blocked",
+    "to": "in_progress",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "unblock-1",
+    "params": "sha256:b1f244cbc1d05c612332c52e532332ac01d703924a98d3235075079c8bf583f8",
+    "service_ms": 1795600005000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 6,
+    "from": "in_progress",
+    "to": "budget_exhausted",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "budget/6",
+    "params": "sha256:77fb1a94c2977f3dde9c3c57bd2ecb60a496aed2291345852d97737c41c837e0",
+    "service_ms": 1795600006000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 7,
+    "from": "budget_exhausted",
+    "to": "abandoned",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-pi-1",
+      "generation": 1
+    },
+    "request_key": "abandon-1",
+    "params": "sha256:ddc94338cabdbffeb7b5f19c9f3129f1ea60201999190459bd3d1004cb071818",
+    "service_ms": 1795600007000,
+    "evidence": null,
+    "reason": "hypothesis withdrawn"
+  }
+]
