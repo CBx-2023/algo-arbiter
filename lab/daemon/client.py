@@ -8,7 +8,7 @@ from pathlib import Path
 MAX_FRAME = 1024 * 1024
 
 
-def call(path, token, verb, *, seat_id=None, generation=None, **params):
+def call(endpoint, token, verb, *, seat_id=None, generation=None, **params):
     request = {"verb": verb, "params": params, "token": token}
     if seat_id is not None:
         request.update(seat_id=seat_id, generation=generation)
@@ -17,7 +17,7 @@ def call(path, token, verb, *, seat_id=None, generation=None, **params):
         raise ValueError("request exceeds frame limit")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(15)
-        conn.connect(str(path))
+        conn.connect(str(endpoint))
         conn.sendall(wire)
         with conn.makefile("rb") as stream:
             # A list projection can join many individually bounded requests.
