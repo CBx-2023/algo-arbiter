@@ -24,8 +24,8 @@
         "--output-format",
         "stream-json"
       ],
-      "turn_boundary": "stream-json turn end event",
-      "verified": "agy 1.5.16 (R12, agy)"
+      "turn_boundary": "stdin frames {\"event\":\"user\",\"message\":{\"content\":...}}; stdout init -> step_update* -> one result per turn; success = result.status SUCCESS and no result.denied_actions (a denied tool still reports SUCCESS, rc 0); rc 1 frame/arg error, 2 flag error, 3 backend error, EOF = unknown; usage and num_turns are session-cumulative",
+      "verified": "agy 1.5.16, Darwin arm64 (R17, agy)"
     },
     "tui_fallback": {
       "argv": [
@@ -40,19 +40,58 @@
       "--settings"
     ],
     "isolation_env": [
-      "HOME",
-      "XDG_CONFIG_HOME"
+      "HOME"
     ],
+    "home_policy": "persistent_dedicated",
     "disabled_capabilities": [
-      "web_search",
-      "mcp_nonessential",
-      "persistent_schedule",
-      "subagents",
-      "slash_commands"
+      {
+        "capability": "web_search",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "subagents",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "persistent_schedule",
+        "enforced_by": "hooks"
+      },
+      {
+        "capability": "mcp_nonessential",
+        "enforced_by": "settings"
+      },
+      {
+        "capability": "slash_commands",
+        "enforced_by": "cli_flag"
+      }
+    ],
+    "settings_template": {
+      "agentMode": "",
+      "toolPermission": "request-review",
+      "artifactReviewPolicy": "always-proceed",
+      "allowNonWorkspaceAccess": false,
+      "disableSlashCommands": true,
+      "permissions": {
+        "allow": [
+          "command(lab)"
+        ],
+        "deny": [
+          "read_url(*)",
+          "execute_url(*)",
+          "mcp(*)"
+        ]
+      }
+    },
+    "preflight": [
+      "$HOME/.gemini/config/hooks.json PreToolUse denies search_web, define_subagent, invoke_subagent, schedule (digest pinned)",
+      "$HOME/.gemini/config/mcp_config.json has no non-essential servers",
+      "one negative probe per disabled capability fails before the seat receives work"
     ]
   },
   "limits": [
-    "macOS arm64 native binary: cannot run in the linux/arm64 container",
-    "reactive wakeup: an idle-looking TUI may be awaiting a background callback"
+    "the installed binary is macOS arm64: it cannot be mounted into the linux/arm64 container",
+    "OAuth: an empty temporary HOME blocks forever on a login URL; the seat OS user logs in once, interactively",
+    "--settings silently ignores tool names it does not know: web_search, subagents and schedule are disabled only by hooks",
+    "reactive wakeup: an idle-looking TUI may be awaiting a background callback (hooks Stop fullyIdle can confirm)"
   ]
 }

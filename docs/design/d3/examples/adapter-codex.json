@@ -53,10 +53,23 @@
       "CODEX_HOME",
       "XDG_CONFIG_HOME"
     ],
+    "home_policy": "ephemeral",
     "disabled_capabilities": [
-      "web_search",
-      "mcp_nonessential",
-      "subagents"
+      {
+        "capability": "web_search",
+        "enforced_by": "settings"
+      },
+      {
+        "capability": "mcp_nonessential",
+        "enforced_by": "settings"
+      },
+      {
+        "capability": "subagents",
+        "enforced_by": "settings"
+      }
+    ],
+    "preflight": [
+      "CODEX_HOME config pins web_search=disabled, agents.enabled=false, no MCP; one negative probe per capability"
     ]
   },
   "limits": [
