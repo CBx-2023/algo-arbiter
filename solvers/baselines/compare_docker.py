@@ -10,7 +10,7 @@ Dataset (15 instances, unified D-008 rule `per_unit_at_batch` / `appendix-a-unit
   - `GeneratorSpec v1 dev/`: 9 instances with n=6 (1 per (m, L) in {3,6,10} x {1,2,5}, seed=0)
 
 Equal wall-clock budget (default 10 s), 2 seeds [101, 202] -> 15 x 3 x 2 = 90 Docker child runs.
-Keeps temporary L0 strictly outside the git repository (mode 0700) and cleans it up on exit.
+Default L0 is temporary; --l0 retains a new, private external directory for the D-009 pilot.
 """
 
 from __future__ import annotations

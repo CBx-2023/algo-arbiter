@@ -186,11 +186,15 @@ def render(rows, config, audit, stats, power):
     effects(lines, stats)
     case_means(lines, rows, config["solvers"])
     planning(lines, power)
+    paper_source = audit["table6"].get("sources", [])
+    table_snapshot = ("本批 M1-7a 输入可从提交 `cbb9381` 取回。"
+                      if any(source["sha256"] == "8247e681b8704f943239043bb1b899ca3ae9bd5cda0a6f60b32966f03e567a27"
+                             for source in paper_source) else "")
     lines.extend(["", render_audits(audit).strip(), "", "## 复跑与复算", "",
                   "从项目根目录执行。第一条命令用一个全新的仓库外目录重跑 Docker 小批；"
                   "后两条从本次已留存的同一份 L0 独立生成和比对报告。"
                   "使用相同版本的 pilot 配置和论文输入。M1-7a 已合入时文件在仓库的标准目录；"
-                  "若其数据在另一工作树，将 paper 指向含上述 SHA-256 文件的目录。", "",
+                  f"若其数据在另一工作树，将 paper 指向含上述 SHA-256 文件的目录。{table_snapshot}", "",
                   "```sh", "PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python",
                   '"$PY" -B -m solvers.baselines.compare_docker --wall-seconds 10 --max-workers 3 \\',
                   '  --l0 "$HOME/.sapper-lab/l0/m1-7-replay" --out /tmp/m1-7-driver.json',
