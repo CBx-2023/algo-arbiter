@@ -1,10 +1,12 @@
 """Settlement boundaries that cannot be timed precisely with a live Docker worker."""
+from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 from lab.daemon.development import Development
+from lab.daemon.dev_result import LOG_LIMIT, projection
 from lab.ledger import Ledger
 
 
@@ -13,9 +15,10 @@ class SettlementTest(unittest.IsolatedAsyncioTestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         tasks = Mock()
+        tasks.reservations.open_segments.return_value = {}
         tasks.ledger = Ledger(Path(folder.name) / "l0")
         self.budget = {"dev_runs": 1, "wall_seconds": 1, "cpu_seconds": 1}
-        self.card = dict(task_id="T", revision=1, attempt=1, seat_id="S", budget=self.budget)
+        self.card = dict(task_id="T", revision=1, attempt=1, seat_id="S", budget=self.budget, allowed_verbs=["dev.run"])
         self.seat = dict(seat_id="S", budget=self.budget)
         tasks.head.return_value = dict(self.card, to="in_progress", card="sha256:" + "a" * 64)
         tasks.current_card.return_value = self.card
@@ -51,4 +54,63 @@ class SettlementTest(unittest.IsolatedAsyncioTestCase):
             await self.dev.run(self.job, recovering=True)
         self.assertEqual(self.dev.outcomes["job"]["charged_dev_runs"], 1)
         self.assertEqual(self.dev.outcomes["job"]["charged"], {"cpu_seconds": 1, "wall_seconds": 1})
-        self.dev.tasks.plan.assert_called_once()
+        self.dev.tasks.plan.assert_not_called()
+
+    async def test_deadline_before_launch_sets_zero_and_the_same_failure_shape(self):
+        await self.dev.run(self.job, recovering=False)
+        result = self.dev.outcomes["job"]
+        self.assertEqual((result["reason"], result["attempt_started"], result["charged_dev_runs"]),
+                         ("deadline_before_launch", False, 0))
+        self.assertEqual(result["usage"], dict.fromkeys(("cpu_seconds", "wall_seconds"), 0))
+        self.assertEqual(result["logs"], {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT})
+
+    def test_historical_failure_projection_and_charges_survive_restart(self):
+        ledger = self.dev.ledger
+        coords = {k: self.card[k] for k in ("task_id", "revision", "attempt")}
+        key = [*coords.values(), "S", "request"]
+        ledger.append("dev-admissions", dict(self.job, key=key), "job")
+        ledger.append("dev-requests", {"key": key, "params": "digest", "receipt": {"dev_run_id":"job"}}, "request")
+        old = {"dev_run_id":"job", "status":"failed", "detail":"card deadline before launch",
+               "logs":{}, "usage":None, "charged":{"cpu_seconds":1,"wall_seconds":1}}
+        ledger.append("dev-outcomes", old, "job")
+        restored = Development(self.dev.tasks)
+        args = dict(coords, dev_run_id="job")
+        result = restored.call(self.seat, "dev.result", args, {}, self.card)
+        logs = restored.call(self.seat, "dev.logs", args, {}, self.card)
+        self.assertEqual((result["reason"], result["runner_state"], result["attempt_started"], result["usage"]),
+                         ("deadline_before_launch", "infra_failure", None, None))
+        self.assertNotIn("detail", result)
+        self.assertEqual(logs["logs"], {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT})
+        self.assertEqual((result["charged"], ledger.records("dev-outcomes")), (old["charged"], [old]))
+        self.assertEqual(restored.requests[tuple(key)]["receipt"], {"dev_run_id":"job"})
+        partially_logged = dict(old, logs={"progress":"earlier progress"})
+        cp = deepcopy(partially_logged)
+        self.assertEqual(projection(partially_logged)["logs"]["progress"], "earlier progress")
+        self.assertEqual(partially_logged, cp)
+
+    def test_cross_card_pledges_and_unresolved_meter_are_not_free(self):
+        # A late close on an older segment of this seat can coexist with new
+        # pledges. Count the same-seat room once, and ignore a different seat.
+        card = dict(self.card, budget=dict.fromkeys(self.budget, 4))
+        seat = dict(self.seat, budget=dict.fromkeys(self.budget, 10))
+        self.dev.jobs.clear()
+        self.dev.tasks.reservations.open_segments.return_value = {
+            ("S", "T", 1, 1): card["budget"], ("S", "U", 1, 1): dict.fromkeys(self.budget, 6),
+            ("other", "V", 1, 1): dict.fromkeys(self.budget, 100)}
+        for rid, sid, tid, amount in (("uncertain", "S", "U", 2), ("late", "S", "old", 1),
+                                     ("foreign", "other", "V", 100)):
+            self.dev.jobs[rid] = dict(self.job, dev_run_id=rid, task_id=tid, seat_id=sid)
+            self.dev.outcomes[rid] = {"usage": None if rid == "uncertain" else {"cpu_seconds": amount},
+                                      "charged": {"cpu_seconds": amount}}
+        view = self.dev.budget_usage(card, seat, "cpu_seconds")
+        self.assertEqual((view["seat_used"], view["seat_reserved"], view["other_card_unspent_reservations"],
+                          view["remaining"]), (1, 2, 4, 3))
+
+
+    def test_legacy_dev_exhaustion_does_not_freeze_another_card_on_this_seat(self):
+        for meter in ("dev_runs", "cpu_seconds", "wall_seconds", "deadline_utc_ms", "max_turns", "tokens", None):
+            with self.subTest(reason=meter):
+                old = {"to": "budget_exhausted", "reason": meter}
+                self.dev.tasks.chains = {"old-task": [old]}
+                self.assertEqual(self.dev.frozen("S"), meter not in ("dev_runs", "cpu_seconds", "wall_seconds"))
+                self.assertEqual(old["to"], "budget_exhausted")

@@ -1,11 +1,14 @@
 """D3 task service. The daemon serializes authenticated calls to this projection."""
 from collections import defaultdict
+from contextlib import nullcontext
 import json
 import time
 from uuid import uuid4
 
 from lab.ledger import IntegrityError
 from .artifacts import read_artifact, verify_artifact
+from .budgets import BudgetReservations, STREAM as BUDGET_STREAM
+from .checks import CHECKSET, evaluate
 from .policy import ServiceError, authorize, card_errors, digest, events_errors, validate
 
 
@@ -13,7 +16,7 @@ SERVICE = {"kind": "service", "id": "lab-daemon", "generation": 0}
 DEV_VERBS = {"dev.run", "dev.result", "dev.logs", "freeze", "report.submit"}
 REVIEW = {"deliverable.read", "task.accept", "task.reject"}
 WRITES = {"task.ack", "task.start", "task.block", "task.unblock", "task.done",
-          "task.accept", "task.reject"}
+          "task.accept", "task.reject", "task.abandon"}
 COORDS = ("task_id", "revision", "attempt")
 
 
@@ -56,7 +59,9 @@ def chain_valid(events):
 
 
 class TaskService:
-    def __init__(self, ledger, registry):
+    def __init__(self, ledger, registry, gateway_state=None):
+        from .turns import ModelUsage
+        self.model_usage = ModelUsage(ledger, gateway_state)
         self.ledger, self.registry = ledger, registry
         self.cards = {}
         for card in ledger.records("cards"):
@@ -119,6 +124,7 @@ class TaskService:
 
         from .development import Development
         self.development = Development(self)
+        self.reservations = BudgetReservations(self)
 
     def verify_delivery(self, record):
         card = self.cards.get(record["card"])
@@ -126,15 +132,30 @@ class TaskService:
                 or card["seat_id"] != record["deliverer_seat"] or card["deliverable"] != record["kind"]):
             raise IntegrityError("delivery disagrees with its issued card")
         verify_artifact(self.ledger, record, json.loads(self.ledger.get(record["artifact"])))
-        self.ledger.get(record["checks"])
+        checks = json.loads(self.ledger.get(record["checks"]))
+        if "machine_checks" in record:
+            if (checks.get("schema") != CHECKSET or checks["summary"] != record["machine_checks"]
+                    or (record["kind"] == "freeze_receipt" and checks["bundle"] != record["artifact"])):
+                raise IntegrityError("delivery and machine-check assessment disagree")
 
     def index_request(self, idx):
         key = tuple(idx["key"])
-        caller_key = (*key[:3], idx["caller"], key[-1])
-        if key in self.requests or caller_key in self.call_keys:
-            raise IntegrityError("duplicate request in task ledger")
+        if key in self.requests:
+            raise IntegrityError("duplicate event key in task ledger")
         self.requests[key] = idx
-        self.call_keys[caller_key] = idx
+        # Old rows used the event key for caller retries as well. New rows carry
+        # a separate caller key, or null for daemon-generated housekeeping.
+        caller_key = idx.get("caller_request_key", key[-1])
+        if idx["caller"] in (None, SERVICE["id"]):
+            if idx.get("caller_request_key") is not None:
+                raise IntegrityError("internal event claims a caller request")
+            return
+        if not isinstance(caller_key, str) or not 1 <= len(caller_key) <= 128:
+            raise IntegrityError("invalid caller request key")
+        scoped = (*key[:3], idx["caller"], caller_key)
+        if scoped in self.call_keys:
+            raise IntegrityError("duplicate caller request in task ledger")
+        self.call_keys[scoped] = idx
 
     def head(self, task_id):
         if not isinstance(task_id, str) or not self.chains.get(task_id):
@@ -146,6 +167,15 @@ class TaskService:
         # effective attempt comes from the current segment of the event chain.
         return dict(self.cards[head["card"]], attempt=head["attempt"])
 
+    def closed(self, head):
+        return coords(head) in self.decisions or head["to"] in ("accepted", "rejected", "abandoned")
+
+    def check_issuer(self, seat, card):
+        # The recipient's grant controls work on its own card. Cancellation is
+        # an issuer action on the PI's own issuance, including a stale review.
+        if not authorize(seat, "task.abandon", card).startswith("allow"):
+            raise ServiceError("denied", "task unavailable to this issuer")
+
     def show(self, head, seat):
         card = self.current_card(head)
         decision = self.decisions.get(coords(head))
@@ -154,10 +184,15 @@ class TaskService:
         offset = len(chain)
         while offset and self.cards[chain[offset - 1]["card"]]["seat_id"] == card["seat_id"]:
             offset -= 1
+        own_keys = {}
+        for event in chain[offset:]:
+            index = self.requests[(*coords(event), event["actor"]["id"], event["request_key"])]
+            if index["caller"] == seat["seat_id"]:
+                own_keys[str(event["seq"])] = index.get("caller_request_key", event["request_key"])
         return {**receipt(head), "card": card, "events": chain[offset:],
                 **self.development.budget_view(card, seat),
                 "previous_event": digest(chain[offset - 1]) if offset else None,
-                "closed": bool(decision or head["to"] in ("accepted", "rejected", "abandoned")),
+                "caller_keys": own_keys, "closed": self.closed(head),
                 "decision": digest(decision) if decision else None}
 
     def progress_context(self, seat, task_id):
@@ -204,6 +239,8 @@ class TaskService:
                 "available_actions": [v for v in actions if authorize(seat, v, card, target).startswith("allow")]}
 
     def admin(self, verb, params):
+        if verb == "adapter.turn.admit":
+            return self.model_usage.admit_local(self, params)
         if verb == "card.issue":
             fields(params, ("card",))
             return self.issue(params["card"])
@@ -223,9 +260,25 @@ class TaskService:
             # Validate an additional event of the same yet-to-commit batch.
             chain = [*chain, after]
         last = chain[-1] if chain else None
+        # task-event@1 has one string key. Reserve @service for generated events
+        # and @caller for encoded keys. Preserve ordinary seat event keys for
+        # existing readers. A pre-upgrade event could contain any string.
+        seq = len(chain) + 1
+        if caller == SERVICE["id"]:
+            caller = None
+        if caller is None or actor["kind"] == "service":
+            event_key = f"@service/{seq}"
+        elif key.startswith("@"):
+            event_key = "@caller/" + digest([caller, key])[7:]
+        else:
+            event_key = key
+        suffix = 0
+        while (*coords(card), actor["id"], event_key) in self.requests:
+            suffix += 1
+            event_key = f"@service/{seq}/{suffix}"
         event = {"schema": "lab/task-event@1", **dict(zip(COORDS, coords(card))),
-                 "seq": len(chain) + 1, "from": last["to"] if last else None, "to": state,
-                 "actor": actor, "card": card_hash, "request_key": key, "params": params_hash,
+                 "seq": seq, "from": last["to"] if last else None, "to": state,
+                 "actor": actor, "card": card_hash, "request_key": event_key, "params": params_hash,
                  "service_ms": time.time_ns() // 1_000_000, "evidence": evidence}
         if state == "blocked":
             event["resume_to"] = event["from"]
@@ -235,19 +288,25 @@ class TaskService:
         errors = events_errors([*chain, event])
         if errors:
             raise ServiceError("invalid_transition", errors[0])
-        index = {"key": [*coords(event), actor["id"], key], "caller": caller,
+        index = {"key": [*coords(event), actor["id"], event_key], "caller": caller,
+                 "caller_request_key": key if caller is not None else None,
                  "params": params_hash, "receipt": receipt(event)}
         return event, index
 
     def publish(self, changes, extra=()):
         items = list(extra)
+        allocations = self.reservations.transitions(changes, items)
         for event, index in changes:
             seq_key = f"{event['task_id']}/{event['seq']}"
             items.extend((("task-events", event, seq_key),
                           ("task-requests", index, digest(index["key"])),
                           ("task-outbox", projection(event), seq_key)))
-        if "conflict" in self.ledger.append_batch(items):
-            raise ServiceError("conflict", "a concurrent or conflicting task record exists")
+        for row in allocations:
+            items.append((BUDGET_STREAM, row, digest([row["event"], row["action"]])))
+        with self.model_usage.locked_usage() if allocations else nullcontext({}) as usage:
+            self.reservations.check(allocations, usage)
+            if "conflict" in self.ledger.append_batch(items):
+                raise ServiceError("conflict", "a concurrent or conflicting task record exists")
         for event, index in changes:
             self.chains[event["task_id"]].append(event)
             self.index_request(index)
@@ -322,14 +381,32 @@ class TaskService:
                 or (params["revision"], params["attempt"]) != (head["revision"], head["attempt"])):
             raise ServiceError("stale", "current card revision and attempt required")
 
-    @staticmethod
-    def ensure_unexpired(card):
+    def hard_exhaustion(self, head, meter):
+        if head["to"] not in ("issued", "acknowledged", "in_progress", "blocked"):
+            return
+        card = self.current_card(head)
+        change = self.plan(card, head["card"], "budget_exhausted", SERVICE, None, None,
+                           digest([*coords(head), meter]), reason=meter)
+        self.publish([change])
+
+    def ensure_unexpired(self, card):
         if card["deadline_utc_ms"] <= time.time_ns() // 1_000_000:
+            self.hard_exhaustion(self.head(card["task_id"]), "deadline_utc_ms")
             raise ServiceError("expired", "card has expired")
 
+    def model_boundary(self, head, seat):
+        card = self.current_card(head)
+        if head["to"] not in ("issued", "acknowledged", "in_progress", "blocked"):
+            return
+        self.ensure_unexpired(card)
+        with self.model_usage.locked_usage() as usage:
+            reason = self.model_usage.exhausted(usage, card, seat)
+            if reason:
+                self.hard_exhaustion(head, reason)
+
+
     def review_start(self, card, head, actor, params_hash):
-        return self.plan(card, head["card"], "in_progress", actor, actor["id"],
-                         "review-start/" + uuid4().hex, params_hash)
+        return self.plan(card, head["card"], "in_progress", actor, None, None, params_hash)
 
     def call(self, seat, verb, params):
         # Check the role and seat first, including for verbs deferred to M1-9b.
@@ -338,15 +415,29 @@ class TaskService:
             raise ServiceError("denied", first)
         if verb == "task.list":
             fields(params, ())
-            tasks = [receipt(chain[-1]) for chain in self.chains.values()
+            tasks = [dict(receipt(chain[-1]), closed=self.closed(chain[-1])) for chain in self.chains.values()
                      if self.current_card(chain[-1])["seat_id"] == seat["seat_id"]]
             return {"tasks": tasks}
         if verb == "task.show":
-            fields(params, ("task_id",))
+            if params.get("view") == "issuer":
+                fields(params, ("task_id", "view"))
+                head = self.head(params["task_id"])
+                self.check_issuer(seat, self.current_card(head))
+                return dict(receipt(head), closed=self.closed(head))
+            boundary = params.get("view") == "turn_boundary"
+            fields(params, ("task_id", "view") if boundary else ("task_id",))
             head = self.head(params["task_id"])
             if self.current_card(head)["seat_id"] != seat["seat_id"]:
                 raise ServiceError("denied", "task unavailable")
+            if boundary:
+                self.model_boundary(head, seat)
+                head = self.head(head["task_id"])
             return self.show(head, seat)
+        if verb == "task.abandon":
+            head = self.head(params.get("task_id"))
+            self.check_issuer(seat, self.current_card(head))
+            self.match_segment(head, params)
+            return self.write(seat, verb, params, head, None, None)
         if first.startswith("allow"):  # other seat-scoped verbs
             raise ServiceError("not_implemented", "seat operation not implemented in M1-9a")
         head = self.head(params.get("task_id"))
@@ -396,7 +487,7 @@ class TaskService:
 
     def write(self, seat, verb, params, card_head, target_head, delivery):
         required = [*COORDS, "request_key", "expected_seq"]
-        if verb in ("task.block", "task.reject"):
+        if verb in ("task.block", "task.reject", "task.abandon"):
             required.append("reason")
         if verb in ("task.accept", "task.reject"):
             required.append("checks")
@@ -418,17 +509,20 @@ class TaskService:
             if previous["params"] != params_hash:
                 raise ServiceError("conflict", "request key already bound to other parameters")
             return previous["receipt"]
-        self.ensure_unexpired(self.current_card(card_head))
-        self.development.ensure_thawed(caller)
+        if verb != "task.abandon":
+            self.ensure_unexpired(self.current_card(card_head))
+            self.development.ensure_thawed(caller)
         if seq != head["seq"]:
             raise ServiceError("stale", "expected sequence no longer current")
-        if coords(card_head) in self.decisions or card_head["to"] in ("accepted", "rejected", "abandoned", "budget_exhausted"):
+        if self.closed(card_head) or (card_head["to"] == "budget_exhausted" and verb != "task.abandon"):
             raise ServiceError("closed", "task segment is closed")
         before = head["to"]
         actor = {"kind": "seat", "id": caller, "generation": seat["generation"]}
         extras, changes = [], []
         evidence, decision = None, None
-        if verb == "task.done":
+        if verb == "task.abandon":
+            state = "abandoned"
+        elif verb == "task.done":
             record = self.deliveries.get(coords(head))
             if record is None:
                 raise ServiceError("missing_delivery", "no trusted receipt for this task segment")
@@ -444,9 +538,12 @@ class TaskService:
             decision = {"review": {k: card_head[k] for k in COORDS},
                         "review_card": card_head["card"], "target": self.current_card(card_head)["target"],
                         "actor": actor, "state": state, "checks": delivery["checks"], "reason": reason}
+            review = self.current_card(card_head)
+            decision["target_check_status"] = delivery.get("machine_checks", "legacy_or_operator_supplied")
+            decision["decision_checks"] = evaluate(review["acceptance"]["machine_checks"], "review",
+                                                   reviewer=actor["id"], deliverer=delivery["deliverer_seat"])
             evidence = digest(decision)
             extras.append(("task-decisions", decision, digest(list(coords(card_head)))))
-            review = self.current_card(card_head)
             start_event = None
             if card_head["to"] == "acknowledged":
                 start = self.review_start(review, card_head, actor, params_hash)

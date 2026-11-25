@@ -70,7 +70,7 @@ def trace(record):
 
 
 def play(tools, gateway, max_turns, emit=trace, private_values=()):
-    head = tools.show()
+    head = tools.show(turn_boundary=True)
     turn_cap = min(max_turns, head["card"]["budget"]["max_turns"])
     session = secrets.token_hex(16)
     errors = 0
@@ -83,10 +83,13 @@ def play(tools, gateway, max_turns, emit=trace, private_values=()):
         return True
     for turn in range(1, turn_cap + 1):
         if turn > 1:
-            head = tools.show()
+            head = tools.show(turn_boundary=True)
         if head["state"] == "delivered":
             emit({"event": "stop", "status": "already_delivered", "turns": turn - 1})
             return True
+        if head["state"] == "budget_exhausted":
+            emit({"event": "stop", "status": "budget_exhausted", "turns": turn - 1})
+            return False
         current = tools.status()
         progress = json.dumps(current, sort_keys=True)
         no_progress_turns = no_progress_turns + 1 if progress == previous_progress else 0
@@ -105,8 +108,15 @@ def play(tools, gateway, max_turns, emit=trace, private_values=()):
         message = json.dumps(observation, ensure_ascii=False, allow_nan=False)
         if any(value and value in message for value in private_values):
             raise ToolError("private_content")
-        content, usage = gateway.ask([{"role": "system", "content": INSTRUCTIONS},
+        try:
+            content, usage = gateway.ask([{"role": "system", "content": INSTRUCTIONS},
                                       {"role": "user", "content": message}], f"lite-{session}-{turn}")
+        except GatewayError as exc:
+            if str(exc) == "gateway_http_429":
+                # The trusted meter, not the seat's interpretation of the HTTP error,
+                # determines whether the segment is actually exhausted.
+                tools.show(turn_boundary=True)
+            raise
         record = {"event": "turn", "turn": turn, "usage": usage,
                   "observed_state": current["state"], "observed_seq": current["seq"],
                   "no_progress": no_progress_turns}
@@ -150,6 +160,7 @@ def play(tools, gateway, max_turns, emit=trace, private_values=()):
             emit({"event": "stop", "status": "delivered", "turns": turn, "errors": errors,
                   "receipt": tools.frozen})
             return True
+    tools.show(turn_boundary=True)
     emit({"event": "stop", "status": "max_turns", "turns": turn_cap, "errors": errors})
     return False
 

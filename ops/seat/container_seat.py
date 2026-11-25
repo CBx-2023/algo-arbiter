@@ -210,12 +210,12 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
         groups = [arg for g in sorted({socket_gid, "22001", "22002", "22003", "22004"}) for arg in ("--group-add", g)]
         self._container(self.ctrl, [
             "--network", "none", "--user", self.op_user, *groups, *HARDEN, *PROXY_FREE,
-            *volumes, *bind(docker_socket, docker_socket), *code, *deps, *bind(self.repo/"spec", "/app/spec"),
+            *volumes, *vol(self.gateway_state_volume, "/meter", ro=True), *bind(docker_socket, docker_socket), *code, *deps, *bind(self.repo/"spec", "/app/spec"),
             *bind(self.repo/"solvers/bga", "/app/solvers/bga"),
             *bind(self.repo/"packages/scheduling", "/app/packages/scheduling"), *bind(self.repo/"ops/seat", "/app/ops/seat"),
             "-e", "PYTHONPATH=/app:/deps", "-e", "LAB_D3_STATE="+self.control_state, "-w", "/app",
             IMAGE, "python", "-B", "-m", "lab.daemon.server", "--state", self.control_state,
-            "--sockets", self.sockets, "--admin-token-file", self.auth+"/admin.token"])
+            "--sockets", self.sockets, "--admin-token-file", self.auth+"/admin.token", "--gateway-state", "/meter"])
         self._wait(self.ctrl, "import socket;s=socket.socket(socket.AF_UNIX);s.connect('/run/d3/admin.sock');s.close()")
         if self.phase == "fake":
             self._container(self.prefix + "-upstream", [

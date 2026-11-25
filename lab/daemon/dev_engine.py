@@ -1,17 +1,16 @@
 """Approved D3 dev inputs and execution of one immutable, isolated Docker child."""
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 
 from jsonschema import ValidationError
 
 from lab.dataset.verify import sha
 from .policy import ServiceError, digest
+from .dev_result import LOG_LIMIT, failure
 
 # The M1-8 benchmark also consumes these pinned input identifiers and bytes.
 from .catalogs import GEN_CATALOG, GEN_DEV, input_bytes as _inputs
-
-LOG_LIMIT = 16 * 1024
 
 
 def resolve_input(card, catalog, instance):
@@ -110,10 +109,7 @@ def execute(l0, source_ledger, job, *, recovering=False):
                 raise RuntimeError("Runner attempt remains unsettled after recovery")
             # A plan durably precedes provisioning. Its absence proves this
             # admission never reached an attempt; no CPU, wall or run was spent.
-            return {"status": "failed", "reason": "interrupted_before_runner_attempt", "attempt_started": False,
-                    "runner_run_id": None, "verdict": "infra_failure", "objective": None,
-                    "selection_digest": None, "verdict_digest": None,
-                    "usage": {"cpu_seconds": 0, "wall_seconds": 0}, "logs": {"progress": "", "truncated": False, "limit_bytes": LOG_LIMIT}}
+            return failure("interrupted_before_runner_attempt", started=False)
         outcome, = outcomes
         rid = outcome["run_id"]
     else:
@@ -144,8 +140,7 @@ def execute(l0, source_ledger, job, *, recovering=False):
                            ("cpu_seconds", "wall_seconds", "memory_peak_bytes", "output_bytes", "source")}
     closes = runner.ledger.records("attempt-close")
     if not closes:
-        return dict(result, status="failed", verdict="infra_failure", objective=None,
-                    reason="runner_failed_before_attempt_close")
+        return failure("runner_failed_before_attempt_close", started=True, result=result)
     if result["usage"] is not None:
         # Docker reports solver-side elapsed time after releasing the gate.
         # The card also pays for staging/provisioning under total_wall_seconds.
@@ -171,9 +166,8 @@ def execute(l0, source_ledger, job, *, recovering=False):
     if witness is not None:
         result["verdict_digest"] = source_ledger.put(runner.ledger.get(digest(witness)))
     verdict = witness["status"] if witness else selection["outcome"]
-    status = "completed"
+    result.update(selection=selection["outcome"], selected_seq=seq)
     if outcome["state"] == "infra_failure" or selection["outcome"] == "infra_failure":
-        verdict, status = "infra_failure", "failed"
-    return dict(result, status=status, verdict=verdict,
-                objective=witness["objective"] if seq is not None else None,
-                selection=selection["outcome"], selected_seq=seq)
+        return failure("runner_infrastructure_failure", started=True, result=result)
+    return dict(result, status="completed", verdict=verdict,
+                objective=witness["objective"] if seq is not None else None)

@@ -1,7 +1,7 @@
 """Local D3 daemon. Seat listeners and the operator listener have separate credentials."""
 import argparse
 import asyncio
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import ctypes
 import fcntl
 import hashlib
@@ -18,6 +18,7 @@ import struct
 import sys
 
 from lab.ledger import Ledger
+from .budgets import limits
 from .client import MAX_FRAME
 from .policy import ServiceError, VERBS, digest, validate
 from .registry import Registry, now_ms, token_hash
@@ -84,10 +85,10 @@ def decode(raw):
 
 
 class Server:
-    def __init__(self, state, sockets, admin_hash, test_same_uid):
+    def __init__(self, state, sockets, admin_hash, test_same_uid, gateway_state=None):
         self.ledger = Ledger(state / "l0")
         self.registry = Registry(self.ledger, sockets, test_same_uid)
-        self.tasks = TaskService(self.ledger, self.registry)
+        self.tasks = TaskService(self.ledger, self.registry, gateway_state)
         self.admin_hash = admin_hash
         self.admin_id = digest("operator/" + admin_hash)
         self.sockets = sockets
@@ -95,7 +96,7 @@ class Server:
         self.stop = asyncio.Event()
         self.serial = asyncio.Lock()
         self.verbs = {v for verbs in VERBS["by_role"].values() for v in verbs}
-        self.verbs.update({"seat.register", "seat.renew", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
+        self.verbs.update({"adapter.turn.admit", "seat.register", "seat.renew", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
 
     @staticmethod
     def socket_permissions(path, gid):
@@ -149,7 +150,14 @@ class Server:
                 self.socket_permissions(path, previous_gid)
             raise ServiceError("invalid_endpoint", "cannot provision seat socket with requested group") from exc
         try:
-            self.registry.register(seat, approval, cred)
+            previous = self.registry.seats.get(sid)
+            old_caps = limits(previous["budget"]) if previous else {}
+            new_caps = limits(seat["budget"])
+            shrinking = any(new_caps[m] < value for m, value in old_caps.items())
+            with self.tasks.model_usage.locked_usage() if shrinking else nullcontext() as usage:
+                if shrinking:
+                    self.tasks.reservations.check_capacity(seat, usage)
+                self.registry.register(seat, approval, cred)
         except BaseException:
             if new_listener:
                 self.listeners.pop(sid).close()
@@ -285,6 +293,7 @@ def main():
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--sockets", type=Path, required=True)
     parser.add_argument("--admin-token-file", type=Path, required=True)
+    parser.add_argument("--gateway-state", type=Path, default=os.environ.get("LAB_GATEWAY_STATE"), help="read-only mount of the trusted model meter")
     parser.add_argument("--test-same-uid", action="store_true",
                         help="permit test seat registrations sharing the operator UID")
     args = parser.parse_args()
@@ -306,7 +315,7 @@ def main():
     with ExitStack() as locks:
         lock_directory(locks, state)
         lock_directory(locks, sockets)
-        daemon = Server(state, sockets, admin_secret(args.admin_token_file), args.test_same_uid)
+        daemon = Server(state, sockets, admin_secret(args.admin_token_file), args.test_same_uid, args.gateway_state)
         asyncio.run(daemon.serve())
 
 

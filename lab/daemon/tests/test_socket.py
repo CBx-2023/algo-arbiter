@@ -417,6 +417,9 @@ class DaemonSocketTest(SocketFixture):
         work = self.work(task_id="T-PI", seat_id="seat-pi-1", role="pi",
                          deliverable="report", allowed_verbs=["task.ack", "task.start",
                                                               "task.done", "report.submit"])
+        # Leave capacity for the separate review card so this test reaches
+        # the self-acceptance check under v0.5.1 reservation semantics.
+        work["budget"]["tokens"] = {"enforcement": "hard", "limit": 100_000}
         self.issue(work)
         delivered = self.deliver(work)
         review = self.review(work, delivered["receipt"], role="pi", seat_id="seat-pi-1")
