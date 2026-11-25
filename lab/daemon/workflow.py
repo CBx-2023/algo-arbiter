@@ -88,6 +88,34 @@ class TaskService:
             self.index_request(idx)
         self.deliveries = {coords(r): r for r in ledger.records("task-deliveries")}
         self.decisions = {coords(r["review"]): r for r in ledger.records("task-decisions")}
+        for record in self.deliveries.values():
+            self.verify_delivery(record)
+        for e in by_hash.values():
+            if e["to"] == "delivered":
+                segment = coords(e)
+                record = self.deliveries.get(segment) or self.decisions.get(segment)
+                if not record or digest(record) != e["evidence"]:
+                    raise IntegrityError("delivered event lacks its segment's receipt")
+        for decision in self.decisions.values():
+            target = decision["target"]
+            delivery = self.deliveries.get(coords(target))
+            review = self.cards.get(decision["review_card"])
+            if (not delivery or digest(delivery) != target["receipt"]
+                    or delivery["checks"] != decision["checks"] or not review
+                    or review.get("target") != target or review["seat_id"] != decision["actor"]["id"]):
+                raise IntegrityError("decision disagrees with its review or delivery")
+            if not any(e["to"] == decision["state"] and e["evidence"] == digest(decision)
+                       and e["actor"] == decision["actor"] and coords(e) == coords(target)
+                       for e in self.chains[target["task_id"]]):
+                raise IntegrityError("decision lacks its target event")
+
+    def verify_delivery(self, record):
+        card = self.cards.get(record["card"])
+        if (not card or card["task_id"] != record["task_id"] or card["revision"] != record["revision"]
+                or card["seat_id"] != record["deliverer_seat"] or card["deliverable"] != record["kind"]):
+            raise IntegrityError("delivery disagrees with its issued card")
+        self.ledger.get(record["artifact"])
+        self.ledger.get(record["checks"])
 
     def index_request(self, idx):
         key = tuple(idx["key"])
@@ -110,7 +138,13 @@ class TaskService:
     def show(self, head):
         card = self.current_card(head)
         decision = self.decisions.get(coords(head))
-        return {**receipt(head), "card": card, "events": self.chains[card["task_id"]],
+        chain = self.chains[card["task_id"]]
+        # A reassignment does not disclose the previous owner's reasons or card.
+        offset = len(chain)
+        while offset and self.cards[chain[offset - 1]["card"]]["seat_id"] == card["seat_id"]:
+            offset -= 1
+        return {**receipt(head), "card": card, "events": chain[offset:],
+                "previous_event": digest(chain[offset - 1]) if offset else None,
                 "closed": bool(decision or head["to"] in ("accepted", "rejected", "abandoned")),
                 "decision": digest(decision) if decision else None}
 
@@ -258,6 +292,8 @@ class TaskService:
             raise ServiceError("expired", "card has expired")
         if verb in WRITES:
             return self.write(seat, verb, params, head, target_head, delivery)
+        if coords(head) in self.decisions or head["to"] in ("accepted", "rejected", "abandoned", "budget_exhausted"):
+            raise ServiceError("closed", "task segment is closed")
         if verb == "input.list":
             fields(params, COORDS)
             return {"inputs": card["inputs"]}
@@ -269,8 +305,8 @@ class TaskService:
             return {"path": "/inputs/{kind}/{digest}".format(**entry)}
         if verb == "deliverable.read":
             fields(params, COORDS)
-            if target_head["to"] != "delivered" or coords(head) in self.decisions:
-                raise ServiceError("closed", "review is no longer open")
+            if target_head["to"] != "delivered" or head["to"] == "blocked":
+                raise ServiceError("closed", "review is not active")
             return {**delivery, "receipt": digest(delivery),
                     "artifact_content": json.loads(self.ledger.get(delivery["artifact"])),
                     "checks_content": json.loads(self.ledger.get(delivery["checks"]))}
@@ -299,8 +335,8 @@ class TaskService:
             return previous["receipt"]
         if seq != head["seq"]:
             raise ServiceError("stale", "expected sequence no longer current")
-        if coords(card_head) in self.decisions:
-            raise ServiceError("closed", "review already decided")
+        if coords(card_head) in self.decisions or card_head["to"] in ("accepted", "rejected", "abandoned", "budget_exhausted"):
+            raise ServiceError("closed", "task segment is closed")
         before = head["to"]
         actor = {"kind": "seat", "id": caller, "generation": seat["generation"]}
         extras, changes = [], []
@@ -309,12 +345,14 @@ class TaskService:
             record = self.deliveries.get(coords(head))
             if record is None:
                 raise ServiceError("missing_delivery", "no trusted receipt for this task segment")
+            self.verify_delivery(record)
             state, actor, evidence = "delivered", SERVICE, digest(record)
         elif verb in ("task.accept", "task.reject"):
             if before != "delivered" or card_head["to"] not in ("issued", "acknowledged", "in_progress"):
                 raise ServiceError("invalid_transition", "decision requires an open review and delivered target")
             if params["checks"] != delivery["checks"]:
                 raise ServiceError("denied", "decision must reference the frozen check results")
+            self.verify_delivery(delivery)
             state = "accepted" if verb == "task.accept" else "rejected"
             decision = {"review": {k: card_head[k] for k in COORDS},
                         "review_card": card_head["card"], "target": self.current_card(card_head)["target"],
