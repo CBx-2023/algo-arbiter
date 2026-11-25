@@ -73,3 +73,5 @@
   4. 需要 OAuth 交互授权的 host_restricted 席位（agy）推迟：OAuth 授权必须由用户本人在场完成。
   5. 不使用用户提供的电脑密码；container 路线不需要 sudo。
 - **安全检查**（M1-10 验收的一部分）：容器内读不到 key；容器只能访问网关，访问其他地址都失败；网关的日志和账本里只有 key 的指纹，没有明文。
+- **D-010 补充（2026-11-26，Codex 在 M1-10a 中请示）**：DeepSeek 官方公告（api-docs.deepseek.com/news/news260424，Claude 已核实）写明：`deepseek-chat` 和 `deepseek-reasoner` 在 2026-07-24 15:59 UTC 之后完全停用，新型号 ID 为 `deepseek-v4-flash` 与 `deepseek-v4-pro`，接口地址不变。白名单唯一模型改为 **V4 Flash，非思考模式**。实际 ID 以接口 `GET /models` 的返回为准（这个调用不消耗 token）；若返回的 ID 与公告不同，停下来报告。token 硬上限不变。
+- **D-010 补充 2（2026-11-26）**：Codex 用 key 调用 `GET /models`，返回 `deepseek-flash` 与 `deepseek-v4-pro`。官方价格页（api-docs.deepseek.com/quick_start/pricing，Claude 已核实）写明："Use `deepseek-flash` as the model name"，对应 DeepSeek-V4.1-Flash-1017；旧名 `deepseek-v4-flash` 仍被接受，但已路由到同一新模型。**批准唯一上游模型 ID `deepseek-flash`，关闭思考模式**；限额不变（每卡 200,000，全局 1,000,000）。按价格页，全局上限对应的最高费用约 1.2 美元。更正记录：补充 1 中 Claude 依据较早的公告给出的 `deepseek-v4-flash` 已经过时，以本条为准。
