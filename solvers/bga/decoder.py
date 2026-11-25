@@ -6,6 +6,7 @@ Ding et al. 2024 §4.3 (Algorithm 1). Zero dependencies on referee code.
 
 from __future__ import annotations
 
+import bisect
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,6 +14,8 @@ from .model import IdAllocator, Problem, needed_virtual_units
 
 # Maximum deadlock-splitting repair attempts for exotic multi-batch-machine cycles.
 _MAX_DEADLOCK_REPAIRS = 16
+
+DECODER_MODES = ("faithful", "extended")
 
 
 @dataclass(frozen=True)
@@ -256,10 +259,21 @@ def _split_batch_for_deadlock(
 
 
 class FlexibleDecoder:
-    """Decodes an operation-based chromosome into a makespan or schedule@3 dict."""
+    """Decodes an operation-based chromosome into a makespan or schedule@3 dict.
 
-    def __init__(self, problem: Problem) -> None:
+    Modes:
+    - ``"faithful"`` (default): Ding et al. (2024) §4.3 Algorithm 1 faithful decoder.
+    - ``"extended"``: Opt-in M1 comparison extension adding (1) proactive non-blocking
+      buffer detours on non-metric shortcuts and (2) virtual ``balance_in`` pre-loading
+      into legal robot idle windows.
+    """
+
+    def __init__(self, problem: Problem, mode: str = "faithful") -> None:
+        if mode not in DECODER_MODES:
+            raise ValueError(f"Unsupported decoder mode: {mode!r} (expected one of {DECODER_MODES})")
         self.problem = problem
+        self.mode = mode
+        self._extended = mode == "extended"
         self._machines = problem.machines
         self._jobs = problem.jobs
         self._buffer_idx = problem.buffer_idx
@@ -367,6 +381,8 @@ class FlexibleDecoder:
 
         # Robot state.
         robot_free = 0
+        extended = self._extended
+        robot_busy: list[tuple[int, int]] = []  # Sorted disjoint [start, end) intervals (extended mode)
 
         # Discrete machine state:
         # discrete_occ[m] = (job_idx, op_idx) of occupying lot, or None
@@ -407,6 +423,8 @@ class FlexibleDecoder:
             t_start: int,
             t_end: int,
         ) -> None:
+            if extended:
+                bisect.insort(robot_busy, (t_start, t_end))
             if build_schedule:
                 assert alloc is not None
                 transports.append(
@@ -429,6 +447,8 @@ class FlexibleDecoder:
             t_start: int,
             t_end: int,
         ) -> None:
+            if extended:
+                bisect.insort(robot_busy, (t_start, t_end))
             if build_schedule:
                 assert alloc is not None
                 transports.append(
@@ -452,6 +472,8 @@ class FlexibleDecoder:
             t_start: int,
             t_end: int,
         ) -> None:
+            if extended:
+                bisect.insort(robot_busy, (t_start, t_end))
             if build_schedule:
                 assert alloc is not None
                 if purpose == "balance_in":
@@ -472,6 +494,42 @@ class FlexibleDecoder:
                         "batch": b_id,
                     }
                 )
+
+        def find_past_robot_gap(earliest: int, duration: int, limit_end: int) -> int | None:
+            """Find earliest idle gap [cur, cur + duration) <= limit_end in robot_busy."""
+            cur = earliest
+            for s, e in robot_busy:
+                if e <= cur:
+                    continue
+                if s >= cur + duration:
+                    if cur + duration <= limit_end:
+                        return cur
+                    return None
+                if e > cur:
+                    cur = e
+                if cur + duration > limit_end:
+                    return None
+            if cur + duration <= limit_end:
+                return cur
+            return None
+
+        def maybe_buffer_detour(j_idx: int, o_idx: int, src: int, dst: int) -> int:
+            """In extended mode, proactively detour src -> M0 -> dst when strictly shorter."""
+            nonlocal robot_free
+            if not extended or o_idx <= 0 or src == buf_idx or dst == buf_idx or src == dst:
+                return src
+            q = job_qtys[j_idx]
+            if t_dur(src, buf_idx, q) + t_dur(buf_idx, dst, q) < t_dur(src, dst, q):
+                u_start = robot_free if robot_free >= job_ready[j_idx] else job_ready[j_idx]
+                u_end = u_start + t_dur(src, buf_idx, q)
+                emit_unblock(j_idx, o_idx - 1, src, u_start, u_end)
+                robot_free = u_end
+                job_loc[j_idx] = buf_idx
+                if u_end > job_ready[j_idx]:
+                    job_ready[j_idx] = u_end
+                release_source(j_idx, src, u_end)
+                return buf_idx
+            return src
 
         def emit_process(j_idx: int, o_idx: int, start: int, end: int, b_id: str | None) -> None:
             if build_schedule:
@@ -657,6 +715,9 @@ class FlexibleDecoder:
                 if discrete_occ[dst] is not None:
                     clear_discrete_machine(dst)
 
+                # In extended mode, detour via buffer if src -> M0 -> dst is strictly shorter.
+                src = maybe_buffer_detour(j_idx, o_idx, src, dst)
+
                 # Re-read src (clearing dst never unblocks j_idx because src != dst).
                 t_start = robot_free
                 if job_ready[j_idx] > t_start:
@@ -709,6 +770,43 @@ class FlexibleDecoder:
                     batch_id_str[b_uid] = ""
                     batch_virt_id[b_uid] = "" if bspec.need_virtual else None
 
+            # Extended mode: proactively preload virtual balance_in into an earlier robot
+            # idle window (or the idle gap before the first member departs) when legal.
+            virtual_preloaded = False
+            if extended and is_first_member and bspec.need_virtual:
+                v_dur = tt[buf_idx][dst]  # virtual qty = 1
+                v_id_s = batch_virt_id[b_uid]
+                assert v_id_s is not None
+                past_start = find_past_robot_gap(batch_free[dst], v_dur, robot_free)
+                if past_start is not None:
+                    v_end = past_start + v_dur
+                    emit_balance("balance_in", v_id_s, batch_id_str[b_uid], dst, past_start, v_end)
+                    if v_end > batch_max_arrival[b_uid]:
+                        batch_max_arrival[b_uid] = v_end
+                    virtual_preloaded = True
+                else:
+                    v_start = robot_free if robot_free >= batch_free[dst] else batch_free[dst]
+                    will_detour = (
+                        o_idx > 0
+                        and src != buf_idx
+                        and src != dst
+                        and t_dur(src, buf_idx, job_qtys[j_idx]) + t_dur(buf_idx, dst, job_qtys[j_idx])
+                        < t_dur(src, dst, job_qtys[j_idx])
+                    )
+                    j_first_t_start = robot_free if robot_free >= job_ready[j_idx] else job_ready[j_idx]
+                    if not will_detour and batch_free[dst] > j_first_t_start:
+                        j_first_t_start = batch_free[dst]
+                    if v_start < j_first_t_start:
+                        v_end = v_start + v_dur
+                        emit_balance("balance_in", v_id_s, batch_id_str[b_uid], dst, v_start, v_end)
+                        robot_free = v_end
+                        if v_end > batch_max_arrival[b_uid]:
+                            batch_max_arrival[b_uid] = v_end
+                        virtual_preloaded = True
+
+            # In extended mode, detour via buffer if src -> M0 -> dst is strictly shorter.
+            src = maybe_buffer_detour(j_idx, o_idx, src, dst)
+
             # Route real lot j_idx to batch machine dst.
             t_start = robot_free
             if job_ready[j_idx] > t_start:
@@ -726,10 +824,9 @@ class FlexibleDecoder:
             if t_end > batch_max_arrival[b_uid]:
                 batch_max_arrival[b_uid] = t_end
 
-            # If this is the first member and batch needs a virtual unit, load it now
-            # (hides balance_in latency when later members arrive after a wait gap,
-            # and matches Appendix A when batch has 1 member).
-            if is_first_member and bspec.need_virtual:
+            # If this is the first member and batch needs a virtual unit (and not preloaded),
+            # load it now (matches Ding 2024 Appendix A Table A.2 when batch has 1 member).
+            if is_first_member and bspec.need_virtual and not virtual_preloaded:
                 v_start = robot_free
                 if batch_free[dst] > v_start:
                     v_start = batch_free[dst]
@@ -799,6 +896,9 @@ class FlexibleDecoder:
 
         if not build_schedule:
             return ("ok", makespan, None)
+
+        if extended:
+            transports.sort(key=lambda tr: (tr["start"], tr["end"], tr["id"]))
 
         schedule: dict[str, Any] = {
             "schema": "fsp-bpm-lb-t/schedule@3",

@@ -109,20 +109,20 @@ def run_cli(
     config = BGAConfig.from_params(user_params)
     solver = BGASolver(problem, config)
 
-    _append_jsonl(
-        progress_path,
-        {
-            "event": "start",
-            "run_id": run_id,
-            "seed": seed,
-            "mode": mode,
-            "instance_digest": problem.instance_digest,
-            "rules_digest": problem.rules.digest,
-            "pop_size": config.pop_size,
-            "max_iter": config.max_iter,
-            "wall_seconds": wall_seconds,
-        },
-    )
+    start_record: dict[str, Any] = {
+        "event": "start",
+        "run_id": run_id,
+        "seed": seed,
+        "mode": mode,
+        "instance_digest": problem.instance_digest,
+        "rules_digest": problem.rules.digest,
+        "pop_size": config.pop_size,
+        "max_iter": config.max_iter,
+        "wall_seconds": wall_seconds,
+    }
+    if config.decoder != "faithful":
+        start_record["decoder"] = config.decoder
+    _append_jsonl(progress_path, start_record)
 
     emitted_count = 0
     last_emit_mono = -1e9

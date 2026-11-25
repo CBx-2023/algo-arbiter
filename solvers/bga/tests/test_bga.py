@@ -647,5 +647,135 @@ class TestSolverIOContract(unittest.TestCase):
         self.assertTrue(verdict["objective_matches_claim"])
 
 
+class TestExtendedDecoderReachability(unittest.TestCase):
+    """WP12b reachability tests: faithful default vs extended (detour + virtual preload)."""
+
+    def test_tiny_v11_all_six_faithful_vs_extended(self) -> None:
+        rel_dir = REPO_ROOT / "packages" / "scheduling" / "releases" / "tiny-v1.1"
+        sched_base = REPO_ROOT / "packages" / "scheduling"
+        if not (rel_dir / "catalog.json").is_file():
+            self.skipTest("tiny-v1.1 release not present")
+        cat = json.loads((rel_dir / "catalog.json").read_text("utf-8"))
+        for entry in cat["entries"]:
+            name = entry["name"]
+            inst = _ref.strict_loads((sched_base / entry["instance"]["path"]).read_bytes())
+            rules = _ref.strict_loads((sched_base / entry["rules"]["path"]).read_bytes())
+            ref = json.loads(
+                (
+                    sched_base
+                    / "refs"
+                    / entry["instance"]["sha256"][7:]
+                    / entry["rules"]["sha256"][7:]
+                    / "tiny-v1.1"
+                    / "reference.json"
+                ).read_text("utf-8")
+            )
+            opt = int(ref["optimal"]["objective"])
+
+            res_f = solve_instance(inst, rules, seed=1, params={"pop_size": 40, "max_iter": 60})
+            res_e = solve_instance(
+                inst, rules, seed=1, params={"pop_size": 40, "max_iter": 60, "decoder": "extended"}
+            )
+            assert res_f.best_schedule is not None and res_f.best_objective is not None
+            assert res_e.best_schedule is not None and res_e.best_objective is not None
+
+            for tag, res in (("faithful", res_f), ("extended", res_e)):
+                v = _judge_schedule(inst, rules, res.best_schedule)
+                self.assertEqual(v["status"], "valid", f"{name} ({tag}) invalid: {v}")
+                self.assertTrue(v["objective_matches_claim"])
+                self.assertGreaterEqual(v["objective"], opt, f"{name} ({tag}) below proven OPT")
+
+            # Extended decoder closes both odd-pair (10->9) and buffer-detour (8->7) to exact OPT.
+            self.assertEqual(res_e.best_objective, opt, f"{name} extended failed to reach OPT={opt}")
+            if name == "odd-pair":
+                self.assertEqual(res_f.best_objective, 10)
+            elif name == "buffer-detour":
+                self.assertEqual(res_f.best_objective, 8)
+            else:
+                self.assertEqual(res_f.best_objective, opt)
+
+    def test_appendix_a_faithful_760_vs_extended_753(self) -> None:
+        inst_u, rules_u = _load_case("appendix-a-units")
+        prob = Problem.from_dicts(inst_u, rules_u)
+        sched_f = FlexibleDecoder(prob, mode="faithful").decode_schedule([0] * 41)
+        sched_e = FlexibleDecoder(prob, mode="extended").decode_schedule([0] * 41)
+        assert sched_f is not None and sched_e is not None
+        vf = _judge_schedule(inst_u, rules_u, sched_f)
+        ve = _judge_schedule(inst_u, rules_u, sched_e)
+        self.assertEqual(vf["status"], "valid")
+        self.assertEqual(vf["objective"], 760)
+        self.assertEqual(ve["status"], "valid")
+        self.assertEqual(ve["objective"], 753)
+
+    def test_extended_fuzz_nonmetric_and_multi_batch_valid(self) -> None:
+        rng = random.Random(20261125)
+        for trial in range(12):
+            n_jobs = rng.randint(2, 5)
+            n_disc = rng.randint(2, 3)
+            machines: list[dict[str, Any]] = [
+                {"id": "M0", "kind": "buffer", "capacity_lots": n_jobs},
+            ]
+            for d in range(1, n_disc + 1):
+                machines.append({"id": f"M{d}", "kind": "discrete"})
+            layout = "cross" if trial % 2 == 0 else "circle"
+            cap = 4 if layout == "cross" else 6
+            bm_id = f"M{n_disc + 1}"
+            machines.append({"id": bm_id, "kind": "batch", "capacity": cap, "layout": layout})
+            k = len(machines)
+            # Intentionally create non-metric matrices where detouring through M0 is cheaper.
+            mat = [[0] * k for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    val = 1 if i == 0 else rng.choice([2, 4, 5])
+                    mat[i][j] = mat[j][i] = val
+            jobs = []
+            for j in range(n_jobs):
+                q = rng.randint(1, 3)
+                disc_ids = [f"M{d}" for d in range(1, n_disc + 1)]
+                rng.shuffle(disc_ids)
+                b_pos = rng.randint(0, len(disc_ids))
+                seq = disc_ids[:b_pos] + [bm_id] + disc_ids[b_pos:]
+                route = [
+                    {"id": f"J{j+1}.{idx+1}", "machine": mid, "p": rng.randint(1, 6)}
+                    for idx, mid in enumerate(seq)
+                ]
+                jobs.append({"id": f"J{j+1}", "qty": q, "route": route})
+            inst = {
+                "schema": "fsp-bpm-lb-t/instance@3",
+                "time_unit": "0.1min",
+                "machines": machines,
+                "robot": {"id": "R1", "home": "M0"},
+                "transport": {"order": [m["id"] for m in machines], "matrix": mat},
+                "jobs": jobs,
+            }
+            tt_mode = "per_trip" if trial % 2 == 0 else "per_unit_at_batch"
+            vu_mode = "none" if (trial // 2) % 2 == 0 else "trip_to_supply"
+            rules = _make_rules(transport_time=tt_mode, virtual_unload=vu_mode)
+            self.assertEqual(_ref.register(inst, rules, _VALIDATORS), [])
+            prob = Problem.from_dicts(inst, rules)
+            dec_e = FlexibleDecoder(prob, mode="extended")
+            base_c = [ji for ji, jb in enumerate(prob.jobs) for _ in jb.route]
+            for _ in range(5):
+                rng.shuffle(base_c)
+                ms = dec_e.decode_makespan(base_c)
+                sched = dec_e.decode_schedule(base_c)
+                if ms is None:
+                    self.assertIsNone(sched)
+                    continue
+                assert sched is not None
+                self.assertEqual(ms, sched["claimed_objective"])
+                v = _judge_schedule(inst, rules, sched)
+                self.assertEqual(v["status"], "valid", f"trial {trial} extended invalid: {v}")
+                self.assertTrue(v["objective_matches_claim"])
+
+    def test_invalid_decoder_mode_rejected(self) -> None:
+        inst, rules = _load_case("g11-none")
+        prob = Problem.from_dicts(inst, rules)
+        with self.assertRaises(ValueError):
+            FlexibleDecoder(prob, mode="magic")
+        with self.assertRaises(ValueError):
+            BGAConfig.from_params({"decoder": "magic"})
+
+
 if __name__ == "__main__":
     unittest.main()
