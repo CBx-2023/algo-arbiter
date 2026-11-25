@@ -72,7 +72,17 @@ class TestGeneratorSpecV1AndPartitions(unittest.TestCase):
                 self.assertTrue(entry["basis"].strip())
                 self.assertGreaterEqual(len(entry["spec_fields"]), 1)
 
-        # Verify DESIGN-v1.0 §6.2 evidence strengths on ding-replica-v1
+            # D-008 / A12: default qty transport mode in v1 is enter_exit_bpm_by_q (= rules@3 per_unit_at_batch)
+            self.assertEqual(d["rules_contract"]["intended_qty_transport_mode"], "enter_exit_bpm_by_q")
+            self.assertIn("per_unit_at_batch", d["rules_contract"]["compatible_ding_m0_transport_times"])
+
+        # D-008 / A12 sensitivity variant enter_bpm_by_q remains supported with distinct spec digest
+        sens_spec = ding_replica_v1(intended_qty_transport_mode="enter_bpm_by_q")
+        validate_spec_v1(sens_spec)
+        self.assertEqual(sens_spec.rules_contract.intended_qty_transport_mode, "enter_bpm_by_q")
+        self.assertNotEqual(sens_spec.digest(), ding_replica_v1().digest())
+
+        # Verify DESIGN-v1.0 §6.2 evidence strengths and D-008 G6 contract on ding-replica-v1
         base_gc = ding_replica_v1().to_dict()["gap_contract"]
         self.assertEqual(base_gc["G1"]["evidence_strength"], "strong")
         self.assertEqual(base_gc["G2"]["evidence_strength"], "medium")
@@ -81,6 +91,11 @@ class TestGeneratorSpecV1AndPartitions(unittest.TestCase):
         self.assertEqual(base_gc["G5"]["evidence_strength"], "medium")
         self.assertEqual(base_gc["G6"]["evidence_strength"], "unidentifiable")
         self.assertEqual(base_gc["G6"]["owner"], "rules")
+        self.assertIn("enter_exit_bpm_by_q", base_gc["G6"]["decision"])
+        self.assertIn("enter_bpm_by_q", base_gc["G6"]["decision"])
+        self.assertIn("outbound", base_gc["G6"]["decision"])
+        self.assertIn("q=3", base_gc["G6"]["basis"])
+        self.assertIn("D-008", base_gc["G6"]["basis"])
         self.assertEqual(base_gc["G7"]["evidence_strength"], "medium")
         self.assertEqual(base_gc["G8"]["evidence_strength"], "weak")
         self.assertEqual(base_gc["G8"]["owner"], "rules")

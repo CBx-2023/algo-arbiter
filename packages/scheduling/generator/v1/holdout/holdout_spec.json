@@ -28,7 +28,7 @@
     "ding-m0-per-unit-at-batch-none": "sha256:3ad5f68a15501d0352e70d826ed56406a9a49b297fff3ad304dc8df05016da44",
     "ding-m0-per-unit-at-batch-trip-to-supply": "sha256:716360a88cea81d9893711b44ceac7abfbc896720db398738d7e4816f9c68ebc"
   },
-  "generator_spec_digest": "sha256:2f45b1cf897183517f88ac95eed68d9e899ae3a1046d31a2a1933612670800e0",
+  "generator_spec_digest": "sha256:04929c6591f1c23a7a943aef4abbd58a4bd5cb7d4a0bae56d31a44ee00b91786",
   "generator_spec_id": "ding-replica-v1",
   "generator_spec_path": "generator_spec.json",
   "generator_spec_version": "1.0.0",

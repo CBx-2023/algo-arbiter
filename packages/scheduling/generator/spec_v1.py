@@ -243,16 +243,24 @@ def default_ding_v1_gap_contract() -> dict[str, GapContractEntry]:
         "G6": GapContractEntry(
             title="Quantity effect on transport time",
             decision=(
-                "Four modes parameterized (none / enter_bpm_by_q / enter_exit_bpm_by_q / all_by_q); synthetic "
-                "inferred default recorded in rules_contract as enter_bpm_by_q (basis='real_job_qty', "
-                "virtual_unit_qty=1). Generated instance@3 bytes remain 100% compatible with frozen rules@3 "
-                "per_trip and per_unit_at_batch."
+                "Four modes parameterized (none / enter_bpm_by_q / enter_exit_bpm_by_q / all_by_q); "
+                "default recorded in rules_contract is enter_exit_bpm_by_q (= frozen rules@3 per_unit_at_batch: "
+                "batch-entry scales by real+virtual units, batch-exit scales by real job qty only, "
+                "basis='real_job_qty', virtual_unit_qty=1) per D-008. enter_bpm_by_q is retained as a "
+                "sensitivity variant only (requires an additional outbound unload overhead to remain "
+                "compatible with Appendix A). Generated instance@3 bytes remain 100% compatible with "
+                "frozen rules@3 per_trip and per_unit_at_batch."
             ),
             owner="rules",
             evidence_strength="unidentifiable",
             basis=(
-                "DESIGN-v1.0 §6.2 G6: Fig. 8 wide batch-entry bars suggest qty dependence, but job q values "
-                "are undisclosed and batch-exit scaling is unidentifiable (Codex R5 refuted the 41-min exclusion)."
+                "D-008 & DESIGN-v1.0 §6.2 G6 (unidentifiable: Appendix A single batch visit, q=3): "
+                "frozen judge verification reproduces 41/41 Table A.2 completion times (76.0 min) under "
+                "rules@3 per_unit_at_batch (enter_exit_bpm_by_q, outbound real jobs only), whereas "
+                "enter_bpm_by_q under-predicts j=14 by 1.4 min (74.6 != 76.0 min) unless an additional "
+                "outbound unload overhead is assumed; however, Appendix A has only a single batch visit "
+                "(q=3), which cannot distinguish per_unit_at_batch from per_trip + fixed load/unload "
+                "overhead, and Fig. 8 does not disclose job q values."
             ),
             spec_fields=(
                 "rules_contract.intended_qty_transport_mode",
@@ -455,6 +463,31 @@ def default_ding_v1_gap_contract() -> dict[str, GapContractEntry]:
     }
 
 
+def default_ding_v1_rules_contract(
+    *,
+    intended_qty_transport_mode: str = "enter_exit_bpm_by_q",
+) -> RulesContractSpec:
+    """Return GeneratorSpec v1 default rules_contract (D-008: enter_exit_bpm_by_q = per_unit_at_batch)."""
+    return RulesContractSpec(
+        owner="rules",
+        intended_qty_transport_mode=intended_qty_transport_mode,
+        qty_multiplier_basis="real_job_qty",
+        virtual_unit_qty=1,
+        compatible_ding_m0_transport_times=("per_trip", "per_unit_at_batch"),
+        empty_travel="ignored",
+        post_completion_cleanup="optional_unblock_uncounted",
+        virtual_unload_intermediate_batch="none",
+        virtual_unload_final_batch="none",
+        virtual_missing_unload_release="never",
+        capacity_check_target="post_balance_loaded_qty",
+        balance_predicate="ding2024_layout",
+        buffer_occupancy_unit="lot",
+        buffer_in_transit_occupies=False,
+        buffer_initial_state="all_real_lots_at_buffer_t0",
+        virtual_occupies_buffer=False,
+    )
+
+
 @dataclass(frozen=True)
 class GeneratorSpecV1:
     """GeneratorSpec v1 with explicit G1-G12 + E1-E4 contract and optional stress profile."""
@@ -479,7 +512,7 @@ class GeneratorSpecV1:
             sampling_hierarchy=SamplingHierarchySpec(),
         )
     )
-    rules_contract: RulesContractSpec = field(default_factory=RulesContractSpec)
+    rules_contract: RulesContractSpec = field(default_factory=default_ding_v1_rules_contract)
     stress_profile: dict[str, Any] = field(default_factory=lambda: {"kind": "none"})
     gap_contract: dict[str, GapContractEntry] = field(default_factory=default_ding_v1_gap_contract)
 
@@ -724,6 +757,7 @@ def ding_replica_v1(
     batch_capacity: int = 12,
     batch_layout: str = "cross",
     tt_triangle_inequality: str = "none",
+    intended_qty_transport_mode: str = "enter_exit_bpm_by_q",
 ) -> GeneratorSpecV1:
     """Return the frozen GeneratorSpec v1 (`ding-replica-v1`, version `1.0.0`)."""
     spec = GeneratorSpecV1(
@@ -813,23 +847,8 @@ def ding_replica_v1(
                 batch_processing_time="constant",
             ),
         ),
-        rules_contract=RulesContractSpec(
-            owner="rules",
-            intended_qty_transport_mode="enter_bpm_by_q",
-            qty_multiplier_basis="real_job_qty",
-            virtual_unit_qty=1,
-            compatible_ding_m0_transport_times=("per_trip", "per_unit_at_batch"),
-            empty_travel="ignored",
-            post_completion_cleanup="optional_unblock_uncounted",
-            virtual_unload_intermediate_batch="none",
-            virtual_unload_final_batch="none",
-            virtual_missing_unload_release="never",
-            capacity_check_target="post_balance_loaded_qty",
-            balance_predicate="ding2024_layout",
-            buffer_occupancy_unit="lot",
-            buffer_in_transit_occupies=False,
-            buffer_initial_state="all_real_lots_at_buffer_t0",
-            virtual_occupies_buffer=False,
+        rules_contract=default_ding_v1_rules_contract(
+            intended_qty_transport_mode=intended_qty_transport_mode,
         ),
         stress_profile={"kind": "none"},
         gap_contract=default_ding_v1_gap_contract(),

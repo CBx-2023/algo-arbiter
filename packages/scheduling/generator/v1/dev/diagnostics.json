@@ -133,7 +133,7 @@
       }
     }
   },
-  "generator_spec_digest": "sha256:2f45b1cf897183517f88ac95eed68d9e899ae3a1046d31a2a1933612670800e0",
+  "generator_spec_digest": "sha256:04929c6591f1c23a7a943aef4abbd58a4bd5cb7d4a0bae56d31a44ee00b91786",
   "generator_spec_id": "ding-replica-v1",
   "generator_spec_schema": "fsp-bpm-lb-t/generator-spec@1",
   "generator_spec_version": "1.0.0",
@@ -481,7 +481,7 @@
     "modes": {
       "none": {
         "lb_robot_metric_gap_sum_ticks": 726,
-        "spec_digest": "sha256:a99b3adebc8e5d10a1371e98b4cd1b37d95385494d3a870fae5a229e6658047e",
+        "spec_digest": "sha256:b071e64be13357b96c0c0deee450e4ff720a5f0a983397902e8f34a5a66ddbfd",
         "transport_matrix": {
           "all_diag_zero": true,
           "all_offdiag_positive": true,
@@ -592,7 +592,7 @@
       },
       "reject": {
         "lb_robot_metric_gap_sum_ticks": 0,
-        "spec_digest": "sha256:19c7344278d4515c1ca8529454480c1a5bf0377d21629f8f7e9d95213471f739",
+        "spec_digest": "sha256:b0453d7f8deb45a6106dac143be7ab2e777b4d31d3583ed40d8f13346a8cd0ae",
         "transport_matrix": {
           "all_diag_zero": true,
           "all_offdiag_positive": true,
@@ -703,7 +703,7 @@
       },
       "shortest_path_closure": {
         "lb_robot_metric_gap_sum_ticks": 0,
-        "spec_digest": "sha256:ae5a1aaf92700c77716f92701598eb06dd3c37ea0713996ae4cc9f8e5067b20d",
+        "spec_digest": "sha256:82071d28e70fb01ab9eea60bf3de0933bbc2d2d7c5307ea9bda5c91db53b3831",
         "transport_matrix": {
           "all_diag_zero": true,
           "all_offdiag_positive": true,

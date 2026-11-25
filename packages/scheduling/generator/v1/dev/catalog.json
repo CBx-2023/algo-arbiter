@@ -5680,7 +5680,7 @@
       }
     }
   ],
-  "generator_spec_digest": "sha256:2f45b1cf897183517f88ac95eed68d9e899ae3a1046d31a2a1933612670800e0",
+  "generator_spec_digest": "sha256:04929c6591f1c23a7a943aef4abbd58a4bd5cb7d4a0bae56d31a44ee00b91786",
   "generator_spec_id": "ding-replica-v1",
   "generator_spec_path": "generator_spec.json",
   "generator_spec_schema": "fsp-bpm-lb-t/generator-spec@1",

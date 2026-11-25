@@ -915,7 +915,7 @@
       }
     }
   ],
-  "generator_spec_digest": "sha256:f1d9d4a812647a2e588c2fc4cf69706eaad6cde45c75b61d6d8b3de36ff3c373",
+  "generator_spec_digest": "sha256:e24a41cf7f70b4c2c71856525ad36e5fb56f4c59b606add9dbfbcac83a8f06aa",
   "generator_spec_id": "ding-stress-staggered-batch-arrival-v1",
   "generator_spec_path": "generator_spec.json",
   "generator_spec_schema": "fsp-bpm-lb-t/generator-spec@1",

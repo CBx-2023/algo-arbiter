@@ -165,8 +165,8 @@
       "title": "Transport matrix symmetry and scope"
     },
     "G6": {
-      "basis": "DESIGN-v1.0 \u00a76.2 G6: Fig. 8 wide batch-entry bars suggest qty dependence, but job q values are undisclosed and batch-exit scaling is unidentifiable (Codex R5 refuted the 41-min exclusion).",
-      "decision": "Four modes parameterized (none / enter_bpm_by_q / enter_exit_bpm_by_q / all_by_q); synthetic inferred default recorded in rules_contract as enter_bpm_by_q (basis='real_job_qty', virtual_unit_qty=1). Generated instance@3 bytes remain 100% compatible with frozen rules@3 per_trip and per_unit_at_batch.",
+      "basis": "D-008 & DESIGN-v1.0 \u00a76.2 G6 (unidentifiable: Appendix A single batch visit, q=3): frozen judge verification reproduces 41/41 Table A.2 completion times (76.0 min) under rules@3 per_unit_at_batch (enter_exit_bpm_by_q, outbound real jobs only), whereas enter_bpm_by_q under-predicts j=14 by 1.4 min (74.6 != 76.0 min) unless an additional outbound unload overhead is assumed; however, Appendix A has only a single batch visit (q=3), which cannot distinguish per_unit_at_batch from per_trip + fixed load/unload overhead, and Fig. 8 does not disclose job q values.",
+      "decision": "Four modes parameterized (none / enter_bpm_by_q / enter_exit_bpm_by_q / all_by_q); default recorded in rules_contract is enter_exit_bpm_by_q (= frozen rules@3 per_unit_at_batch: batch-entry scales by real+virtual units, batch-exit scales by real job qty only, basis='real_job_qty', virtual_unit_qty=1) per D-008. enter_bpm_by_q is retained as a sensitivity variant only (requires an additional outbound unload overhead to remain compatible with Appendix A). Generated instance@3 bytes remain 100% compatible with frozen rules@3 per_trip and per_unit_at_batch.",
       "evidence_strength": "unidentifiable",
       "owner": "rules",
       "spec_fields": [
@@ -251,7 +251,7 @@
       "per_unit_at_batch"
     ],
     "empty_travel": "ignored",
-    "intended_qty_transport_mode": "enter_bpm_by_q",
+    "intended_qty_transport_mode": "enter_exit_bpm_by_q",
     "owner": "rules",
     "post_completion_cleanup": "optional_unblock_uncounted",
     "qty_multiplier_basis": "real_job_qty",

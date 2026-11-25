@@ -1,7 +1,7 @@
 {
   "catalog_id": "ding-stress-balance-capacity-conflict-v1",
   "family": "balance_capacity_conflict",
-  "generator_spec_digest": "sha256:6db383709343f916ace18852f3fc3c4247bc736744729cfe8386ab0d6390d327",
+  "generator_spec_digest": "sha256:2b739393cc0118805e26153ff47c9e7029d354705402f2a17af3c953d7ccf828",
   "generator_spec_id": "ding-stress-balance-capacity-conflict-v1",
   "generator_spec_schema": "fsp-bpm-lb-t/generator-spec@1",
   "generator_spec_version": "1.0.0",
