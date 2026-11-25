@@ -94,6 +94,14 @@ class EvidenceTest(unittest.TestCase):
             self.read()
         self.assertFalse(self.ledger.records("selections"))
 
+    def test_unfinished_database_is_never_recovered_in_place(self):
+        self.records()
+        journal = self.path / "ledger/catalog.sqlite3-journal"
+        journal.write_bytes(b"unfinished")
+        with self.assertRaisesRegex(EvidenceError, "recovery journal"):
+            self.read()
+        self.assertEqual(journal.read_bytes(), b"unfinished")
+
     def test_bad_signature(self):
         self.records(sign=False, select=False)
         with self.assertRaisesRegex(RefereeError, "signature"):

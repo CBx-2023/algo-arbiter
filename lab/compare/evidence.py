@@ -93,6 +93,12 @@ def _reader(l0):
         # WP1 serializes all writes using this same flock. SQLite stays immutable
         # for this read and cannot create a journal or apply an uncommitted suffix.
         fcntl.flock(lock, fcntl.LOCK_SH)
+        # Immutable SQLite deliberately ignores recovery journals. A crashed writer
+        # must be recovered by WP1 before a report may observe its database image.
+        for name in ("catalog.sqlite3-journal", "catalog.sqlite3-wal"):
+            journal = root / name
+            if journal.exists() and journal.stat().st_size:
+                raise EvidenceError("ledger has a SQLite recovery journal")
         uri = (root / "catalog.sqlite3").as_uri() + "?mode=ro&immutable=1"
         with closing(sqlite3.connect(uri, uri=True)) as db:
             yield _Verifier(l0, _LedgerView(root, db))
