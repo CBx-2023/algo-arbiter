@@ -47,9 +47,16 @@ class Registry:
             if (approval["object"] != digest(seat) or approval["owner_uid"] != credential["owner_uid"]
                     or credential["generation"] != seat["generation"]
                     or credential["expires_utc_ms"] > approval["expires_utc_ms"]
-                    or seat["endpoint"] != str(self.sockets / (key + ".sock"))):
+                    or (self.endpoint_enabled(credential)
+                        and seat["endpoint"] != str(self.sockets / (key + ".sock")))):
                 raise ValueError("seat registration is inconsistent with its approval or credential")
         self.approval_ids = set(approvals)
+
+    def endpoint_enabled(self, credential):
+        # A dormant legacy record retains its originally approved path. It may be
+        # outside the new socket directory; only the next approved generation binds.
+        return ("socket_gid" in credential or
+                (self.test_same_uid and credential["owner_uid"] == os.geteuid()))
 
     def owner(self, seat, requested):
         if requested is not None and (type(requested) is not int or not 0 <= requested < 2**32 - 1):

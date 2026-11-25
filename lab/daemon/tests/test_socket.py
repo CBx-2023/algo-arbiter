@@ -234,10 +234,11 @@ class DaemonSocketTest(SocketFixture):
     def test_legacy_uid_only_record_keeps_admin_available_for_rotation(self):
         self.stop_service()
         ledger = Ledger(self.state / "l0")
-        registry = Registry(ledger, self.sockets, test_same_uid=True)
+        old_directory = self.base / "old-home" / "sockets"
+        registry = Registry(ledger, old_directory, test_same_uid=True)
         seat = example("seat-algorithm-container")
         endpoint = self.sockets / (seat["seat_id"] + ".sock")
-        seat["endpoint"] = str(endpoint)
+        seat["endpoint"] = str(old_directory / endpoint.name)
         approval, credential, old_token = registry.prepare(seat, now_ms() + 300_000)
         for record in (approval, credential):
             del record["socket_gid"]

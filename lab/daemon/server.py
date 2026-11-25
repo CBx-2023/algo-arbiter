@@ -252,7 +252,7 @@ class Server:
         self.tasks.development.start(self.stop.set)
         try:
             for sid, cred in self.registry.credentials.items():
-                if "socket_gid" not in cred and not (self.registry.test_same_uid and cred["owner_uid"] == os.geteuid()):
+                if not self.registry.endpoint_enabled(cred):
                     # A v1 UID-only approval did not delegate a group. The
                     # operator can register the next generation on admin.sock.
                     print(f"{sid} generation {cred['generation']}: missing approved socket group; "
