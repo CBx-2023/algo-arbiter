@@ -45,5 +45,7 @@ diff -r -x __pycache__ "$GEN" packages/scheduling/generator/sample_54 >>"$LOG" 2
 echo "     generator: sample_54 (54 instances) regenerates byte-identically"
 run "$PY" -B -m unittest discover -s solvers/bga/tests -p "test*.py"
 printf "     %-20s %s\n" "solvers/bga" "$(grep "^Ran " "$LOG" | tail -1)"
+run "$PY" -B -m unittest discover -s runners/colab/tests -p "test*.py"
+printf "     %-20s %s\n" "runners/colab" "$(grep "^Ran " "$LOG" | tail -1)"
 cd "$ROOT/spec"
 echo "ci: OK ($(wc -l < FREEZE.sha256 | tr -d ' ') frozen files)"

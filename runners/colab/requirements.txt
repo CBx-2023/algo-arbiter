@@ -1,0 +1,2 @@
+# Only needed for live runs (smoke_live_colab.py / the real backend). Offline tests use a simulated client.
+google-colab-cli==0.8.0
