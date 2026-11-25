@@ -1,0 +1,32 @@
+{
+  "schema": "lab/agent-adapter@2",
+  "name": "lab-lite-agent",
+  "runtime_compat": ["linux_container"],
+  "auth_mode": "api_key",
+  "gateway_compatible": true,
+  "model_flag": "--model",
+  "metering": "gateway",
+  "modes": {
+    "preferred": "protocol",
+    "protocol": {
+      "kind": "stream_json",
+      "argv": ["python", "-B", "-m", "lab.agents.lite", "--model", "{model}", "--task-id", "{task_id}"],
+      "turn_boundary": "One turn JSONL record per model response and a final stop record. Only delivered or already_delivered is success; a missing stop record is unknown.",
+      "verified": "M1-10a fake-upstream protocol test; production accounting uses gateway usage."
+    }
+  },
+  "unattended": {
+    "flags": ["--max-turns"],
+    "isolation_env": ["LAB_SEAT_SOCKET", "LAB_SEAT_ID", "LAB_SEAT_GENERATION", "LAB_SEAT_TOKEN_FILE", "LAB_GATEWAY_URL", "LAB_GATEWAY_TOKEN_FILE"],
+    "home_policy": "ephemeral",
+    "disabled_capabilities": [
+      {"capability":"web_search","enforced_by":"container_policy"},
+      {"capability":"mcp_nonessential","enforced_by":"hooks"},
+      {"capability":"persistent_schedule","enforced_by":"hooks"},
+      {"capability":"subagents","enforced_by":"hooks"},
+      {"capability":"slash_commands","enforced_by":"hooks"}
+    ],
+    "preflight": ["Restrict seat to the internal gateway network. Mount its socket, workspace and short-lived seat credentials. Verify the adapter tool allowlist and task token before launch."]
+  },
+  "limits": ["M1-10a runs faithful BGA once per assigned tiny case. The workspace command allowlist is pwd and ls; file output is bounded at 2048 bytes."]
+}

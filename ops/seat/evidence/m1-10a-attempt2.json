@@ -1,0 +1,485 @@
+{
+  "attempt": 2,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "task_id": "M1-10a-work",
+  "outcome": "accepted",
+  "dev_runs": 2,
+  "segment_usage": {
+    "attempt": 2,
+    "turns": 8,
+    "tokens": 5167
+  },
+  "cumulative_usage": {
+    "seat_turns": 32,
+    "seat_tokens": 16972,
+    "global_tokens": 16972
+  },
+  "turns": [
+    {
+      "event": "turn",
+      "turn": 1,
+      "usage": {
+        "prompt_tokens": 392,
+        "completion_tokens": 14,
+        "total_tokens": 406
+      },
+      "observed_state": "issued",
+      "observed_seq": 4,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 2,
+      "usage": {
+        "prompt_tokens": 517,
+        "completion_tokens": 13,
+        "total_tokens": 530
+      },
+      "observed_state": "acknowledged",
+      "observed_seq": 5,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 3,
+      "usage": {
+        "prompt_tokens": 576,
+        "completion_tokens": 19,
+        "total_tokens": 595
+      },
+      "observed_state": "acknowledged",
+      "observed_seq": 5,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "dev.run",
+      "case": "odd-pair",
+      "ok": true,
+      "dev_run_id": "dev-f5e91c1086d7cdc0dfb20ab4c7e699d1cfcb6b5f5d5cc1e27d55d64f09645390"
+    },
+    {
+      "event": "turn",
+      "turn": 4,
+      "usage": {
+        "prompt_tokens": 624,
+        "completion_tokens": 19,
+        "total_tokens": 643
+      },
+      "observed_state": "in_progress",
+      "observed_seq": 6,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "dev.result",
+      "case": "odd-pair",
+      "ok": true,
+      "verdict": "valid",
+      "objective": 10
+    },
+    {
+      "event": "turn",
+      "turn": 5,
+      "usage": {
+        "prompt_tokens": 618,
+        "completion_tokens": 19,
+        "total_tokens": 637
+      },
+      "observed_state": "in_progress",
+      "observed_seq": 6,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "dev.run",
+      "case": "buffer-detour",
+      "ok": true,
+      "dev_run_id": "dev-e86ad71f1917ba1670bf3a711a751161724ec190a4fc3460ca707a582150cb0b"
+    },
+    {
+      "event": "turn",
+      "turn": 6,
+      "usage": {
+        "prompt_tokens": 689,
+        "completion_tokens": 19,
+        "total_tokens": 708
+      },
+      "observed_state": "in_progress",
+      "observed_seq": 6,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "dev.result",
+      "case": "buffer-detour",
+      "ok": true,
+      "verdict": "valid",
+      "objective": 8
+    },
+    {
+      "event": "turn",
+      "turn": 7,
+      "usage": {
+        "prompt_tokens": 705,
+        "completion_tokens": 13,
+        "total_tokens": 718
+      },
+      "observed_state": "in_progress",
+      "observed_seq": 6,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "freeze",
+      "ok": true,
+      "receipt": "sha256:95575617e8dbf9947dfe1cc94a7f5e6a0e3158f6a460542eb6096c94ccfa82e2"
+    },
+    {
+      "event": "turn",
+      "turn": 8,
+      "usage": {
+        "prompt_tokens": 916,
+        "completion_tokens": 14,
+        "total_tokens": 930
+      },
+      "observed_state": "in_progress",
+      "observed_seq": 6,
+      "no_progress": 0,
+      "tool": "lab",
+      "verb": "task.done",
+      "ok": true
+    },
+    {
+      "event": "stop",
+      "status": "delivered",
+      "turns": 8,
+      "errors": 0,
+      "receipt": "sha256:95575617e8dbf9947dfe1cc94a7f5e6a0e3158f6a460542eb6096c94ccfa82e2"
+    }
+  ],
+  "events": [
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 1,
+      "from": null,
+      "to": "issued",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 2,
+      "from": "issued",
+      "to": "acknowledged",
+      "actor": {
+        "generation": 2,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 3,
+      "from": "acknowledged",
+      "to": "in_progress",
+      "actor": {
+        "generation": 2,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 4,
+      "from": "in_progress",
+      "to": "issued",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 5,
+      "from": "issued",
+      "to": "acknowledged",
+      "actor": {
+        "generation": 3,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 6,
+      "from": "acknowledged",
+      "to": "in_progress",
+      "actor": {
+        "generation": 3,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 7,
+      "from": "in_progress",
+      "to": "delivered",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": "sha256:95575617e8dbf9947dfe1cc94a7f5e6a0e3158f6a460542eb6096c94ccfa82e2"
+    },
+    {
+      "task_id": "M1-10a-review",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:1c1e6e913a4a942706fdfe972578d581f33bb3ae8b61701368d74761bedd205d",
+      "seq": 1,
+      "from": null,
+      "to": "issued",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-review",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:1c1e6e913a4a942706fdfe972578d581f33bb3ae8b61701368d74761bedd205d",
+      "seq": 2,
+      "from": "issued",
+      "to": "acknowledged",
+      "actor": {
+        "generation": 3,
+        "id": "seat-aud-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-review",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:1c1e6e913a4a942706fdfe972578d581f33bb3ae8b61701368d74761bedd205d",
+      "seq": 3,
+      "from": "acknowledged",
+      "to": "in_progress",
+      "actor": {
+        "generation": 3,
+        "id": "seat-aud-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-review",
+      "revision": 1,
+      "attempt": 1,
+      "card": "sha256:1c1e6e913a4a942706fdfe972578d581f33bb3ae8b61701368d74761bedd205d",
+      "seq": 4,
+      "from": "in_progress",
+      "to": "delivered",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": "sha256:5079ef9c4412a6d1f87c79f028e0e13f40fd77a638cf04c6b19772f340fe4095"
+    },
+    {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seq": 8,
+      "from": "delivered",
+      "to": "accepted",
+      "actor": {
+        "generation": 3,
+        "id": "seat-aud-1",
+        "kind": "seat"
+      },
+      "evidence": "sha256:5079ef9c4412a6d1f87c79f028e0e13f40fd77a638cf04c6b19772f340fe4095"
+    }
+  ],
+  "verified": {
+    "auditor_generation": 3,
+    "target": {
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "deliverer_seat": "seat-lite-1",
+      "receipt": "sha256:95575617e8dbf9947dfe1cc94a7f5e6a0e3158f6a460542eb6096c94ccfa82e2"
+    },
+    "cases": [
+      {
+        "case": "odd-pair",
+        "dev_run_id": "dev-f5e91c1086d7cdc0dfb20ab4c7e699d1cfcb6b5f5d5cc1e27d55d64f09645390",
+        "objective": 10,
+        "verdict_digest": "sha256:8fd5b5a7c123b6c150cea73fd514bfce0a8a19e9ad4f6d72d7834fa07d3bb0d7",
+        "selection_digest": "sha256:ebdf92ff3c39ee1c1c5d6f38f46a2ada2ee4877fb845ab94dd23b84f49e5772e"
+      },
+      {
+        "case": "buffer-detour",
+        "dev_run_id": "dev-e86ad71f1917ba1670bf3a711a751161724ec190a4fc3460ca707a582150cb0b",
+        "objective": 8,
+        "verdict_digest": "sha256:a1b3af30b4dc24aa4d0a75fdd920fadd2b471c0fa200e07cb31965b9ef0e0bf4",
+        "selection_digest": "sha256:9e2f59615088debbf906666a4c38332fadff331615dcb22bd28289197c4d9b27"
+      }
+    ],
+    "frozen": "sha256:97642cec83f15df6b3436e8e7aae5b105d1ca55470ef8393ae69176b89891c9c",
+    "checks": "sha256:c3f3624bb1c4b08d5a92db1e5228c0d3e7c1edac09ce008c025e3f61c66a6efc",
+    "receipt": "sha256:95575617e8dbf9947dfe1cc94a7f5e6a0e3158f6a460542eb6096c94ccfa82e2"
+  },
+  "decision": {
+    "task_id": "M1-10a-work",
+    "revision": 1,
+    "attempt": 2,
+    "seq": 8,
+    "state": "accepted",
+    "event": "sha256:1c0569e1ffe6c93cfebf3319c885b723be39f1ca91de5f635cb87fe29eccc544"
+  },
+  "key_audit": {
+    "gateway": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 114757,
+      "stdin_bytes": 0
+    },
+    "daemon": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 114757,
+      "stdin_bytes": 0
+    },
+    "agent": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 114757,
+      "stdin_bytes": 0
+    },
+    "agent_exec": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 117130,
+      "stdin_bytes": 2373
+    }
+  },
+  "same_role_checks": {
+    "seat-lite-1": {
+      "foreign_task_denied": true,
+      "own_task_allowed": true,
+      "swapped_endpoint_denied_by_os": true,
+      "swapped_token_denied": true
+    },
+    "seat-lite-check": {
+      "foreign_task_denied": true,
+      "own_task_allowed": true,
+      "retired_generation_denied": true,
+      "swapped_endpoint_denied_by_os": true,
+      "swapped_token_denied": true
+    }
+  },
+  "isolation": {
+    "accept_verb_denied": true,
+    "assigned_catalog_readable": true,
+    "external_ip_blocked": true,
+    "forbidden_paths_absent": true,
+    "gateway_health": true,
+    "input_path_readable": true,
+    "no_default_route": true,
+    "no_tmux_or_provider_credentials": true,
+    "other_task_denied": true,
+    "outside_peer_blocked": true,
+    "own_card_visible": true,
+    "probe_did_not_claim_task": true,
+    "provider_hostname_blocked": true,
+    "readonly_inputs_and_application": true,
+    "uid": 21001,
+    "workspace_rw": true,
+    "wrong_generation_denied": true,
+    "wrong_token_denied": true,
+    "internal_network": true,
+    "internal_members": [
+      "agent",
+      "gateway"
+    ],
+    "mounts": [
+      [
+        "/app/lab/agents/lite/__init__.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/__main__.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/agent.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/tools.py",
+        false
+      ],
+      [
+        "/app/lab/daemon/client.py",
+        false
+      ],
+      [
+        "/inputs/dataset/sha256:ca749306e6e4a59c689222bcd79a66086b88d35e0df767c0028b54c0a9009aea",
+        false
+      ],
+      [
+        "/package/releases.lock.json",
+        false
+      ],
+      [
+        "/run/gateway.token",
+        false
+      ],
+      [
+        "/run/seat.sock",
+        false
+      ],
+      [
+        "/run/seat.token",
+        false
+      ],
+      [
+        "/work",
+        true
+      ]
+    ]
+  }
+}

@@ -190,7 +190,8 @@ class Server:
             return self.tasks.admin(verb, params)
 
         seat, audit["credential_id"] = self.registry.authenticate(sid, request, uid)
-        if set(request) != {"verb", "params", "token", "seat_id", "generation"}:
+        if ("include_context" in request and type(request["include_context"]) is not bool
+                or set(request) - {"include_context"} != {"verb", "params", "token", "seat_id", "generation"}):
             raise ServiceError("invalid_request", "unexpected seat request fields")
         result = self.tasks.call(seat, verb, params)
         self.registry.renew(sid, seat["generation"], audit["credential_id"], activity=True)
@@ -225,6 +226,10 @@ class Server:
                         raise ServiceError("invalid_request", "malformed JSON request")
                     result = await self.dispatch(sid, peer_uid(writer.get_extra_info("socket")), request, audit)
                     response = {"ok": True, "result": result}
+                    if sid != "admin" and request.get("include_context"):
+                        context = self.tasks.progress_context(self.registry.seats[sid], request["params"].get("task_id"))
+                        if context is not None:
+                            response["context"] = context
                 except ServiceError as exc:
                     response = {"ok": False, "error": exc.code, "message": str(exc)}
                 except Exception:

@@ -1,0 +1,451 @@
+{
+  "attempt": 1,
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "task_id": "M1-10a-work",
+  "outcome": "max_turns",
+  "dev_runs": 0,
+  "usage": {
+    "prompt_tokens": 11481,
+    "completion_tokens": 324,
+    "total_tokens": 11805,
+    "reserved_unconfirmed": 0,
+    "global_committed": 11805
+  },
+  "turns": [
+    {
+      "event": "turn",
+      "turn": 1,
+      "usage": {
+        "prompt_tokens": 411,
+        "completion_tokens": 14,
+        "total_tokens": 425
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 2,
+      "usage": {
+        "prompt_tokens": 433,
+        "completion_tokens": 13,
+        "total_tokens": 446
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 3,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 13,
+        "total_tokens": 538
+      },
+      "tool": "lab",
+      "verb": "task.start",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 4,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 14,
+        "total_tokens": 456
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 5,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 6,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 7,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 8,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 9,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 10,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 11,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 12,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 13,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 14,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 15,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 16,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 17,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 18,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 19,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 20,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 21,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 22,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 23,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 13,
+        "total_tokens": 455
+      },
+      "tool": "lab",
+      "verb": "input.list",
+      "ok": true
+    },
+    {
+      "event": "turn",
+      "turn": 24,
+      "usage": {
+        "prompt_tokens": 525,
+        "completion_tokens": 14,
+        "total_tokens": 539
+      },
+      "tool": "lab",
+      "verb": "task.ack",
+      "ok": true
+    }
+  ],
+  "events": [
+    {
+      "task_id": "M1-10a-work",
+      "seq": 1,
+      "from": null,
+      "to": "issued",
+      "actor": {
+        "generation": 0,
+        "id": "lab-daemon",
+        "kind": "service"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "seq": 2,
+      "from": "issued",
+      "to": "acknowledged",
+      "actor": {
+        "generation": 2,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    },
+    {
+      "task_id": "M1-10a-work",
+      "seq": 3,
+      "from": "acknowledged",
+      "to": "in_progress",
+      "actor": {
+        "generation": 2,
+        "id": "seat-lite-1",
+        "kind": "seat"
+      },
+      "evidence": null
+    }
+  ],
+  "key_audit": {
+    "gateway": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 95828,
+      "stdin_bytes": 0
+    },
+    "daemon": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 95828,
+      "stdin_bytes": 0
+    },
+    "agent": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 95828,
+      "stdin_bytes": 0
+    },
+    "agent_exec": {
+      "provider_secret_scan": "passed",
+      "scanned_bytes": 99654,
+      "stdin_bytes": 3826
+    }
+  },
+  "same_role_checks": {
+    "seat-lite-1": {
+      "foreign_task_denied": true,
+      "own_task_allowed": true,
+      "swapped_endpoint_denied_by_os": true,
+      "swapped_token_denied": true
+    },
+    "seat-lite-check": {
+      "foreign_task_denied": true,
+      "own_task_allowed": true,
+      "retired_generation_denied": true,
+      "swapped_endpoint_denied_by_os": true,
+      "swapped_token_denied": true
+    }
+  },
+  "isolation": {
+    "accept_verb_denied": true,
+    "assigned_catalog_readable": true,
+    "external_ip_blocked": true,
+    "forbidden_paths_absent": true,
+    "gateway_health": true,
+    "input_path_readable": true,
+    "no_default_route": true,
+    "no_tmux_or_provider_credentials": true,
+    "other_task_denied": true,
+    "outside_peer_blocked": true,
+    "own_card_visible": true,
+    "probe_did_not_claim_task": true,
+    "provider_hostname_blocked": true,
+    "readonly_inputs_and_application": true,
+    "uid": 21001,
+    "workspace_rw": true,
+    "wrong_generation_denied": true,
+    "wrong_token_denied": true,
+    "internal_network": true,
+    "internal_members": [
+      "agent",
+      "gateway"
+    ],
+    "mounts": [
+      [
+        "/app/lab/agents/lite/__init__.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/__main__.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/agent.py",
+        false
+      ],
+      [
+        "/app/lab/agents/lite/tools.py",
+        false
+      ],
+      [
+        "/app/lab/daemon/client.py",
+        false
+      ],
+      [
+        "/inputs/dataset/sha256:ca749306e6e4a59c689222bcd79a66086b88d35e0df767c0028b54c0a9009aea",
+        false
+      ],
+      [
+        "/package/releases.lock.json",
+        false
+      ],
+      [
+        "/run/gateway.token",
+        false
+      ],
+      [
+        "/run/seat.sock",
+        false
+      ],
+      [
+        "/run/seat.token",
+        false
+      ],
+      [
+        "/work",
+        true
+      ]
+    ]
+  }
+}
