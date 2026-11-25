@@ -129,6 +129,29 @@ class DevSocketTest(SocketFixture):
                 self.assertEqual((event["to"], event["reason"]), ("budget_exhausted", meter))
         self.assertEqual(self.records("dev-admissions"), [])
 
+    def test_running_solver_uses_last_cpu_second_and_freezes_seat(self):
+        budget = dict(self.work()["budget"], cpu_seconds=1, wall_seconds=8, dev_runs=3)
+        work = self.start_card("T-metered", budget=budget)
+        other = self.start_card("T-other")
+        (self.workspace / "math_work.py").write_text(
+            "import time\n"
+            "until = time.process_time() + 1.6\n"
+            "while time.process_time() < until:\n"
+            "    sum(i*i for i in range(1000))\n"
+        )
+        run_id = self.run_id(work, self.arguments("cpu", entry=["python3", "/solver/math_work.py"],
+                                                  cpu_seconds=1, wall_seconds=8))
+        result = self.terminal(work, run_id)
+        self.assertEqual(result["budget_exhausted"], "cpu_seconds", result)
+        self.assertEqual(result["usage"]["source"], "cgroup_v2_cpu_stat")
+        self.assertGreater(result["usage"]["cpu_seconds"], 0)
+        self.assertLess(result["usage"]["wall_seconds"], budget["wall_seconds"])
+        event = self.show(work)["events"][-1]
+        self.assertEqual((event["to"], event["reason"], event["actor"]["kind"]),
+                         ("budget_exhausted", "cpu_seconds", "service"))
+        self.assertEqual(self.do(other, "dev.run", **self.arguments("frozen"))["error"], "budget_exhausted")
+        self.assertEqual(len(self.records("dev-admissions")), 1)
+
     def test_reissue_releases_seat_budget_freeze(self):
         limit = dict(self.work()["budget"], cpu_seconds=0)
         exhausted = self.start_card("T-short", budget=limit)
