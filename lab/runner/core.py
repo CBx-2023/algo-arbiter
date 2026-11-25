@@ -93,6 +93,18 @@ def _now(plan):
     return plan["start_ms"] + (time.monotonic_ns() - plan["monotonic_ns"]) // 1_000_000
 
 
+def _deadline_pair(plan, deadline, proof, received_ns):
+    """Translate a matched backend Q/F observation; never clamp or synthesize either end."""
+    q = proof.get("pause_requested_monotonic_ns")
+    f = proof.get("confirmed_monotonic_ns")
+    origin = plan["monotonic_ns"]
+    d = origin + (deadline - plan["start_ms"]) * 1_000_000
+    if not (type(q) is int and type(f) is int and d <= q <= f <= received_ns):
+        raise BackendError("missing or out-of-order backend deadline freeze evidence")
+    return (plan["start_ms"] + (q - origin) // 1_000_000,
+            plan["start_ms"] + (f - origin) // 1_000_000)
+
+
 class Runner:
     """Local L0 orchestration. Only trusted code may call submit/run or select a backend."""
 
@@ -365,6 +377,10 @@ class Runner:
                 OMP_NUM_THREADS=str(manifest["threads"]),
                 OPENBLAS_NUM_THREADS=str(manifest["threads"]),
             )
+            if hasattr(self.backend, "freeze_deadline"):
+                env["LAB_DEADLINE_MONOTONIC_NS"] = str(
+                    plan["monotonic_ns"] + (deadline - plan["start_ms"]) * 1_000_000
+                )
             if _now(plan) < deadline and not self._one("close-requests", rid, n):
                 self._publish([("launch-intents", ident, key)])
                 self.backend.launch(folder, manifest["artifact"]["entry"], env)
@@ -520,11 +536,24 @@ class Runner:
                 continue
             # If the backend kept the original deadline while the driver was dead,
             # recover the trusted request/confirmation pair. Never invent an earlier Q.
-            ns = use.get("pause_requested_monotonic_ns")
-            if kind == "deadline" and ns is not None:
-                original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
-                if deadline <= original_q <= now:
-                    now = original_q
+            confirmed_ms = None
+            freeze_deadline = getattr(self.backend, "freeze_deadline", None)
+            if kind == "deadline" and reason == "timeout" and freeze_deadline:
+                # The detached guard may already have frozen the process while the
+                # controller was polling, publishing or offline. Join that operation;
+                # a stale usage snapshot is never combined with a later wall-clock Q.
+                freeze_trace["pause_rpc_start_ns"] = time.monotonic_ns()
+                proof = freeze_deadline(folder)
+                received_ns = time.monotonic_ns()
+                freeze_trace["pause_rpc_end_ns"] = received_ns
+                freeze_trace["confirmation_observed_ns"] = received_ns
+                now, confirmed_ms = _deadline_pair(plan, deadline, proof, received_ns)
+            else:
+                ns = use.get("pause_requested_monotonic_ns")
+                if kind == "deadline" and ns is not None:
+                    original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
+                    if deadline <= original_q <= now:
+                        now = original_q
             request = dict(
                 **ident,
                 kind=kind,
@@ -534,7 +563,10 @@ class Runner:
                 requested_ms=now,
                 snapshot_id=f"snap-{rid}-{n}",
             )
-            self._publish([("close-requests", request, key)])
+            rows = [("close-requests", request, key)]
+            if confirmed_ms is not None:
+                rows.append(("freeze-confirmations", dict(**ident, confirmed_ms=confirmed_ms), key))
+            self._publish(rows)
         frozen_record = self._one("freeze-confirmations", rid, n)
         if frozen_record is None:
             if request["reason"] in ("killed_budget", "oom"):

@@ -247,32 +247,39 @@ def _remove_owned(folder, client):
 
 
 class _Owned:
-    def __init__(self, folder, handle, deadline, watch):
+    def __init__(self, folder, handle, deadline_ns, watch):
         self.folder = folder
         self.h = handle
         self.watch = watch
         self.cleanup_due = threading.Event()
         self.lock = threading.RLock()
+        # The deadline guard need not wait for a live candidate read or Docker
+        # stats RPC. Only competing freezers and final removal share this lock.
+        self.freeze_lock = threading.Lock()
         self.times = {}
         self.freeze_trace = {}
         self.snap = None
         self.final = None
         self.closed = threading.Event()
-        self.deadline = deadline
+        self.deadline_ns = deadline_ns
 
     def guard(self):
-        if not self.closed.wait(max(0, self.deadline - time.monotonic())):
-            try:
-                self.pause(source="guard")
-            except (SandboxError, OSError):
-                pass  # Runner will independently confirm or record infra_failure.
+        while not self.closed.is_set():
+            left_ns = self.deadline_ns - time.monotonic_ns()
+            if left_ns <= 0:
+                try:
+                    self.pause(source="guard")
+                except (SandboxError, OSError):
+                    pass  # Runner will independently confirm or record infra_failure.
+                break
+            self.closed.wait(left_ns / 1_000_000_000)
         if not self.closed.wait(30):
             # Finalize on the broker thread that owns the native file observer.
             self.cleanup_due.set()
 
     def pause(self, source="rpc"):
         triggered = time.monotonic_ns()
-        with self.lock:
+        with self.freeze_lock:
             # Re-check after acquiring the lock in case cleanup won the race.
             if self.final is not None or self.times.get("confirmed_monotonic_ns"):
                 return
@@ -331,6 +338,9 @@ class _Owned:
 
     def frozen_snapshot(self):
         if not self.snap:
+            # A live list RPC can see Docker already paused while the guard is
+            # still confirming it. Complete the same proof before the final fence.
+            self.pause(source="snapshot")
             # Drain the boundary's rename events before WP2 opens any complete
             # candidate. A link in place of candidates is never traversed.
             self.freeze_trace["barrier_start_ns"] = time.monotonic_ns()
@@ -363,7 +373,7 @@ class _Owned:
         return self.snap
 
     def stop(self):
-        with self.lock:
+        with self.lock, self.freeze_lock:
             if self.final is not None:
                 return self.final
             usage = self.usage()
@@ -381,9 +391,9 @@ class _Owned:
 
     def call(self, op, args):
         with self.lock:
-            if op == "pause":
+            if op in ("pause", "deadline_freeze"):
                 self.pause()
-                return None
+                return self.times.copy() if op == "deadline_freeze" else None
             if op == "kill":
                 self.stop()
                 return None
@@ -483,14 +493,16 @@ def _broker(folder):
             watch = PublicationWatch(folder)
             spec = _spec(folder, req)
             # Absolute wall budget includes staging, container creation, and launch.
-            deadline = time.monotonic() + (
-                _read(folder / "manifest.json")["deadline_ms"] / 1000 - time.time()
-            )
-            if deadline <= time.monotonic():
+            deadline_ns = req.get("deadline_monotonic_ns")
+            if deadline_ns is None:  # standalone backend caller / older lease
+                deadline_ns = time.monotonic_ns() + (
+                    _read(folder / "manifest.json")["deadline_ms"] * 1_000_000 - time.time_ns()
+                )
+            if deadline_ns <= time.monotonic_ns():
                 raise BackendError("deadline expired during Docker staging")
             create_started = True
             h = launch(spec)
-            owned = _Owned(folder, h, deadline, watch)
+            owned = _Owned(folder, h, deadline_ns, watch)
             identity = {"container_id": h.container_id, "image": h.image_id}
             _save(ctl / "state.json", {"phase": "connecting", **identity})
             with Listener(
@@ -570,8 +582,13 @@ class DockerBackend:
                     (folder / "manifest.json").read_bytes()
                 ).hexdigest(),
             }
+            if "LAB_DEADLINE_MONOTONIC_NS" in env:
+                inp["deadline_monotonic_ns"] = int(env["LAB_DEADLINE_MONOTONIC_NS"])
             if path.exists():
                 req = _read(path)
+                # Keep an existing legacy lease on its original clock.
+                if "deadline_monotonic_ns" not in req:
+                    inp.pop("deadline_monotonic_ns", None)
                 if any(req.get(k) != v for k, v in inp.items()):
                     raise BackendError("Docker launch request changed")
             else:
@@ -617,6 +634,8 @@ class DockerBackend:
         if done.exists():
             final = _read(done)
             if op == "usage":
+                return final["usage"]
+            if op == "deadline_freeze":
                 return final["usage"]
             if op == "poll":
                 return final["returncode"]
@@ -668,6 +687,10 @@ class DockerBackend:
 
     def pause(self, attempt_dir):
         self._call(attempt_dir, "pause")
+
+    def freeze_deadline(self, attempt_dir):
+        """Idempotently request freeze and return *one* authenticated backend Q/F pair."""
+        return self._call(attempt_dir, "deadline_freeze")
 
     def confirm_paused(self, attempt_dir):
         return self._call(attempt_dir, "confirm")
