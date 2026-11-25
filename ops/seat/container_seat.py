@@ -124,18 +124,24 @@ class SeatContainers:
         self._workvol = self.prefix + "-work"
         self._authvol = self.prefix + "-auth"
         self._sockvol = self.prefix + "-sockets"
+        self._issuevol = self.prefix + "-issuer"
+        self._audvol = self.prefix + "-audit"
         self.work_mount = self._volume(self._workvol)
         self.auth_mount = self._volume(self._authvol)
         self.socket_mount = self._volume(self._sockvol)
+        self.issue_mount = self._volume(self._issuevol)
+        self._volume(self._audvol)
         volumes = (vol(self.state_volume, self.control_state, False) + vol(self._workvol, self.work, False)
-                   + vol(self._authvol, self.auth, False) + vol(self._sockvol, self.sockets, False))
+                   + vol(self._authvol, self.auth, False) + vol(self._sockvol, self.sockets, False)
+                   + vol(self._audvol, "/run/auditor", False))
         # A bounded, networkless ownership setup. It has neither a daemon socket nor the provider key.
         init = """
 import os, secrets, shutil, sys
 from pathlib import Path
 uid, gid, state = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
-for path, mode in [(state,0o700),('/meter',0o700),('/run/operator',0o700),('/run/d3',0o711)]:
+for path, mode in [(state,0o700),('/meter',0o700),('/run/operator',0o700),('/run/d3',0o711),('/issuer',0o700)]:
     os.chown(path, uid, gid); os.chmod(path,mode)
+os.chown("/run/auditor",21003,22003);os.chmod("/run/auditor",0o700)
 os.umask(0o027)
 work = Path('/seat-work')
 dst=work/'solvers/bga'
@@ -149,7 +155,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
 """
         docker("run", "--rm", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
                "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER", "--read-only",
-               *volumes, *vol(self.gateway_state_volume, "/meter", False),
+               *volumes, *vol(self.gateway_state_volume, "/meter", False), *vol(self._issuevol,"/issuer",False),
                *bind(self.repo/"solvers/bga", "/seed"), IMAGE, "python", "-B", "-c", init,
                self.operator_uid, self.operator_gid)
         docker_socket = "/var/run/docker.sock"
@@ -168,8 +174,8 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
         if self.phase == "fake":
             self._container(self.prefix + "-upstream", [
                 "--network", self.outside, "--network-alias", "fake-upstream", "--user", self.op_user,
-                *HARDEN, *PROXY_FREE, *code, "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
-                "python", "-B", "-m", "lab.agents.lite.fake_upstream", "--port", "8001"])
+                *HARDEN, *PROXY_FREE, *bind(self.repo/"ops/seat", "/app/ops/seat"), "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
+                "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001"])
             gw_mode = ["serve-fake", "--upstream", "http://fake-upstream:8001/v1/chat/completions"]
             secret = []
         else:
@@ -182,12 +188,12 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
         # Bind the ledger read-only; only the trusted gateway owns the spend database.
         self._container(self.gw, [
             "--network", self.outside, "--user", self.op_user, *HARDEN, *PROXY_FREE, *code, *deps,
-            *vol(self.state_volume, self.control_state), *vol(self.gateway_state_volume, "/meter", False),
-            *vol(self._authvol, self.auth, False), *secret, "-e", "PYTHONPATH=/app:/deps", "-w", "/app",
-            IMAGE, "python", "-B", "-m", "lab.gateway", *gw_mode, "--state", "/meter",
-            "--daemon-l0", self.control_state+"/l0", "--bind", "0.0.0.0", "--port", str(self.gateway_port)],
+            *bind(self.control_state+"/l0", self.control_state+"/l0"), *vol(self.gateway_state_volume, "/meter", False),
+            *vol(self._issuevol, self.auth, False), *secret, "-e", "PYTHONPATH=/app:/deps", "-w", "/app",
+            IMAGE, "python", "-B", "-c", "import os,socket,sys;os.execv(sys.executable,[sys.executable,'-B','-m','lab.gateway',*sys.argv[1:],'--bind',socket.gethostbyname('gateway')])", *gw_mode, "--state", "/meter",
+            "--daemon-l0", self.control_state+"/l0", "--port", str(self.gateway_port)],
             extra_net=self.inside, alias="gateway")
-        self._wait(self.gw, f"import urllib.request;urllib.request.urlopen('http://127.0.0.1:{self.gateway_port}/health',timeout=1).read()")
+        self._wait(self.gw, f"import urllib.request;urllib.request.urlopen('http://gateway:{self.gateway_port}/health',timeout=1).read()")
 
     @staticmethod
     def _wait(name, code):
@@ -206,14 +212,27 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
     def gateway(self, argv, data=None):
         return stdout(docker("exec", "-i", "--user", self.op_user, self.gw, *argv, data=data))
 
+    def deliver_auditor_token(self):
+        # A single credential is transferred inside the VM to the auditor's private directory.
+        code = """
+import os, shutil
+from pathlib import Path
+src=Path('/source/auditor.token'); dst=Path('/dest/auditor.token')
+with src.open('rb') as rd, dst.open('xb') as wr:
+    shutil.copyfileobj(rd, wr)
+dst.chmod(0o400);os.chown(dst,21003,22003);src.unlink()
+"""
+        docker("run","--rm","--network","none","--user","0:0","--cap-drop","ALL","--cap-add","CHOWN",
+               "--cap-add","DAC_OVERRIDE","--cap-add","FOWNER","--read-only",
+               *vol(self._authvol,"/source",False),*vol(self._audvol,"/dest",False),IMAGE,"python","-B","-c",code)
+
     def _agent_setup(self):
         # Delivery changes file ownership only. The helper cannot read anything
         # from the gateway's key mount, global meter, daemon state or Docker API.
         chown_tokens = """
 import os, stat
 from pathlib import Path
-for name in ('seat.token','gateway.token'):
-    p=Path('/tokens')/name
+for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
     info=p.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o077:
         raise ValueError('expected private token file')
@@ -221,7 +240,7 @@ for name in ('seat.token','gateway.token'):
 """
         docker("run", "--rm", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
                "--cap-add", "DAC_OVERRIDE", "--cap-add", "CHOWN", "--cap-add", "FOWNER", "--read-only",
-               *vol(self._authvol, "/tokens", False), IMAGE, "python", "-B", "-c", chown_tokens)
+               *vol(self._authvol, "/tokens", False), *vol(self._issuevol, "/issuer", False), IMAGE, "python", "-B", "-c", chown_tokens)
         release = self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
         import hashlib
         label = "sha256:" + hashlib.sha256(release.read_bytes()).hexdigest()
@@ -236,7 +255,7 @@ for name in ('seat.token','gateway.token'):
             *bind(release, "/inputs/dataset/"+label),
             *bind(self.socket_mount+"/"+self.seat_id+".sock", "/run/seat.sock"),
             *bind(self.auth_mount+"/seat.token", "/run/seat.token"),
-            *bind(self.auth_mount+"/gateway.token", "/run/gateway.token"),
+            *bind(self.issue_mount+"/gateway.token", "/run/gateway.token"),
             "-e", "PYTHONPATH=/app", "-e", "LAB_SEAT_SOCKET=/run/seat.sock", "-e", "LAB_SEAT_ID="+self.seat_id,
             "-e", "LAB_SEAT_GENERATION=1", "-e", "LAB_SEAT_TOKEN_FILE=/run/seat.token",
             "-e", "LAB_GATEWAY_URL=http://gateway:8000/v1", "-e", "LAB_GATEWAY_TOKEN_FILE=/run/gateway.token",
