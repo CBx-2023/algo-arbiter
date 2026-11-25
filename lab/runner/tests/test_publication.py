@@ -99,3 +99,63 @@ class PublicationTests(unittest.TestCase):
         for rel in ("../unrelated","candidates/.eight.json","candidates/staged.tmp","candidates/../solution.json"):
             with self.subTest(rel=rel), self.assertRaises(ValueError):
                 capture(self.root,rel,12)
+
+
+class DarwinFenceProtocolTests(unittest.TestCase):
+    """Drive the Darwin fence consumer with native callback batches and actual marker inodes."""
+
+    def monitor(self, directory, action):
+        from lab.runner.publication import _FSEvents
+        import queue
+
+        monitor = _FSEvents.__new__(_FSEvents)
+        monitor.output = os.fsencode(directory) + b"/"
+        monitor.inbox = queue.SimpleQueue()
+        monitor.stream = object()
+        def flush(_stream):
+            (path,) = directory.iterdir()
+            action(monitor.inbox, path.name, path.stat().st_ino)
+        monitor.flush = flush
+        return monitor
+
+    def test_backlogged_fence_consumes_batches_without_one_flush_per_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            calls = []
+            prior = [(f".ignored-{i}", False, i) for i in range(3000)]
+            def deliver(inbox, name, inode):
+                calls.append(name)
+                if len(calls) == 1:
+                    for offset in range(0, len(prior), 63):
+                        inbox.put(prior[offset:offset+63])
+                    inbox.put([(name, True, inode)])
+            events = self.monitor(directory, deliver).events(flush=True)
+            self.assertEqual(events[:len(prior)], prior)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(list(directory.iterdir()), [])
+
+    def test_fence_retries_a_missing_rename_and_requires_its_inode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            names = []
+            def deliver(inbox, name, inode):
+                if name not in names:
+                    names.append(name)
+                    if len(names) == 1:
+                        inbox.put([(name, False, inode), (name, True, inode + 1)])
+                    else:
+                        inbox.put([(name, True, inode)])
+            events = self.monitor(directory, deliver).events(flush=True)
+            self.assertEqual(len(names), 2)
+            self.assertEqual(events[-1][0], names[-1])
+            self.assertEqual(list(directory.iterdir()), [])
+
+    def test_native_history_loss_cannot_be_repaired_by_a_fresh_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            def deliver(inbox, name, inode):
+                inbox.put(RuntimeError("publication stream lost event history"))
+                inbox.put([(name, True, inode)])
+            with self.assertRaisesRegex(RuntimeError, "lost event history"):
+                self.monitor(directory, deliver).events(flush=True)
+            self.assertEqual(list(directory.iterdir()), [])
