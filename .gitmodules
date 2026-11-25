@@ -1,0 +1,3 @@
+[submodule "deps/sapper"]
+	path = deps/sapper
+	url = https://github.com/N1nEmAn/sapper-v2.git

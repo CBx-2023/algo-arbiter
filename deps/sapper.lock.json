@@ -3,8 +3,8 @@
   "repo": "https://github.com/N1nEmAn/sapper-v2.git",
   "commit": "7b75e6f1f5d5b4ae0c55878b0dd0994d9b08f1fb",
   "commit_date": "2026-11-11T20:18:45+08:00",
-  "status": "pinned, not yet integrated",
-  "integration": "undecided: git submodule or install by commit; not needed before M2 (Store adapter in WP10)",
+  "status": "pinned as git submodule at deps/sapper; not yet used by any code",
+  "integration": "git submodule (deps/sapper); first consumer is the Store adapter in WP10 (M0) and orchestration in M2",
   "known_defects_to_fix_upstream": [
     "docker/commander/watchdog.sh:48,467 recomputes END_AT and overwrites .deadline on every start",
     "lib/sapper.py:3853 verify failure only adds a hint and does not retract the fact",
