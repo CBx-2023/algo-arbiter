@@ -63,3 +63,13 @@
   - 相邻 run 的截止时间间距目标约 100 ms（实测 96–118 ms）。
 - **依据**：M1-8（Codex）在 C1、C2、C4 下各采 32 次真实 BGA 截止关闭，F−D 最大值分别为 22、39、28 ms，96/96 在容差内；吞吐每分钟 5.71、11.15、19.81 个 run，近似线性。Claude 独立重跑 C4，32 次 F−D 最大 40 ms，吞吐每分钟 19.45 个。
 - **范围**：本机 Docker Desktop。并发超过 4 要重新测。
+
+## D-010 · M1-10 的第一个席位走 container 路线，模型用 DeepSeek（2026-11-26，Claude，依 D-006）
+- **背景**：用户提供了一个 DeepSeek API key，并把后续工作整体交给 Claude 接管。key 只存在仓库外的 `~/.sapper-lab/secrets/deepseek.key`（0600），不进 git、不进云盘备份、不进日志。
+- **决定**：
+  1. M1-10 先上 **container 席位**：宿主上运行**模型网关**，由它持有 key，按席位签发令牌，按 API 返回的 usage 记账并做**硬性** token 上限；agent 在 Linux 容器里运行，网络只能到达网关，容器内拿不到 key。
+  2. agent 先用一个自研的极简循环 `lab-lite-agent`：调用 DeepSeek 的 chat 接口，带少量工具（在 `/work` 里执行命令，经 socket 调 `lab` 动词）。它作为第一个 D3 适配器（protocol 模式），之后再评估第三方 CLI。
+  3. 费用上限：M1-10 试点**全部席位合计不超过 1,000,000 token**，由网关强制执行，到上限即拒绝请求。
+  4. 需要 OAuth 交互授权的 host_restricted 席位（agy）推迟：OAuth 授权必须由用户本人在场完成。
+  5. 不使用用户提供的电脑密码；container 路线不需要 sudo。
+- **安全检查**（M1-10 验收的一部分）：容器内读不到 key；容器只能访问网关，访问其他地址都失败；网关的日志和账本里只有 key 的指纹，没有明文。
