@@ -46,8 +46,13 @@ def run(*, deps, real=False, out, resume=False):
         box.gateway([*GATEWAY, "issue", "--state", "/meter", "--daemon-l0", box.control_state+"/l0",
                      "--seat-id", box.seat_id, "--generation", str(box.generation), "--task-id", TASK,
                      "--token-file", "/run/operator/gateway.token"])
+        def mark_preflight(observation):
+            evidence.setdefault("preflight", []).append(observation)
+            save()
+
         try:
-            execution = box.agent(TASK, model=MODEL, max_turns=24, foreign_task_id="M1-10a-peer")
+            execution = box.agent(TASK, model=MODEL, max_turns=24, foreign_task_id="M1-10a-peer",
+                                  on_preflight=mark_preflight)
         except Exception as exc:
             # Only a local static diagnostic may be persisted, never command output.
             known = {"unexpected agent network", "unexpected internal bridge membership or routing",
