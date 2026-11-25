@@ -85,7 +85,8 @@ def effects(lines, stats):
                   "非零实例至少 6 个、零差比例低于 25% 且 Bowley 偏度绝对值不超过 0.3 时采用分层符号秩检验；"
                   "平局多或分布偏斜采用分层符号检验，净胜总用符号检验。"
                   "p 值检验配对方向或对称位置的零假设；它不直接检验任意偏斜分布的算术均值。"
-                  "若数据参与两种检验的切换，所选 p 先乘 2，再对预设三组配对 × 三个端点整体作 Holm 校正。", "",
+                  "本试点用精确符号翻转分布；功效模拟在非零实例数超过 20 时采用正态近似。"
+                  "若符号参与两种检验的切换，所选 p 先乘 2，再对预设三组配对 × 三个端点整体作 Holm 校正。", "",
                   "| A / B | 端点 | 检验 | 非零实例 / 平局 | 原始 p | 路由校正后 p | Holm p |",
                   "|---|---|---|---:|---:|---:|---:|"])
     for p in stats["pairs"]:
@@ -187,11 +188,14 @@ def render(rows, config, audit, stats, power):
     planning(lines, power)
     lines.extend(["", render_audits(audit).strip(), "", "## 复跑与复算", "",
                   "从项目根目录执行。第一条命令用一个全新的仓库外目录重跑 Docker 小批；"
-                  "后两条从本次已留存的同一份 L0 独立生成和比对报告。", "",
+                  "后两条从本次已留存的同一份 L0 独立生成和比对报告。"
+                  "使用相同版本的 pilot 配置和论文输入。M1-7a 已合入时文件在仓库的标准目录；"
+                  "若其数据在另一工作树，将 paper 指向含上述 SHA-256 文件的目录。", "",
                   "```sh", "PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python",
                   '"$PY" -B -m solvers.baselines.compare_docker --wall-seconds 10 --max-workers 3 \\',
                   '  --l0 "$HOME/.sapper-lab/l0/m1-7-replay" --out /tmp/m1-7-driver.json',
-                  '"$PY" -B -m lab.compare --l0 "$HOME/.sapper-lab/l0/m1-7-pilot" --out /tmp/m1-7.md',
+                  "paper=packages/scheduling/derived/paper_tables",
+                  '"$PY" -B -m lab.compare --l0 "$HOME/.sapper-lab/l0/m1-7-pilot" --paper-tables "$paper" --out /tmp/m1-7.md',
                   "cmp /tmp/m1-7.md docs/reports/M1-7.md", "```", ""])
     return "\n".join(lines)
 
