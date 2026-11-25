@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import socket
+import stat
+import sys
 import subprocess
 import tempfile
 import time
@@ -42,6 +44,29 @@ def stdout(cp):
     return cp.stdout.decode()
 
 
+class IsolationError(RuntimeError):
+    """A public, stable diagnostic code; messages contain no paths or response content."""
+
+
+def check_provider_bind(gateway, agent, key_path):
+    dest = "/run/private/upstream.key"
+    original = str(key_path.resolve())
+    aliases = {original}
+    # Docker Desktop can report the VM spelling after connecting a second
+    # bridge to a created container. Match only this exact known translation.
+    if sys.platform == "darwin":
+        aliases.add("/host_mnt" + original)
+    requested = [m for m in gateway["HostConfig"]["Mounts"] if m.get("Target") == dest or m.get("Source") in aliases]
+    actual = [m for m in gateway["Mounts"] if m["Destination"] == dest or m.get("Source") in aliases]
+    safe = (len(requested) == len(actual) == 1 and requested[0].get("Type") == "bind"
+            and requested[0].get("ReadOnly") is True and requested[0].get("Target") == dest
+            and requested[0].get("Source") in aliases and actual[0].get("Type") == "bind"
+            and actual[0]["Destination"] == dest and actual[0]["RW"] is False and actual[0]["Source"] in aliases
+            and not any(m["Destination"] == dest or m.get("Source") in aliases for m in agent["Mounts"]))
+    if not safe:
+        raise IsolationError("provider_bind_mismatch")
+
+
 class SeatContainers:
     sockets = "/run/d3"
     auth = "/run/operator"
@@ -52,9 +77,13 @@ class SeatContainers:
     gateway_port = 8000
 
     def __init__(self, repo, linux_deps, *, phase="fake", state_volume=None,
-                 gateway_state_volume=None, key_file=None):
+                 gateway_state_volume=None, key_file=None, resume_preflight=False):
         if phase not in ("fake", "real") or (phase == "fake" and key_file is not None):
             raise ValueError("fake seats use an offline fake upstream without a key-file")
+        if resume_preflight and (phase != "real" or not state_volume):
+            raise ValueError("resume requires the existing real pilot state and meter")
+        self.resume_preflight = resume_preflight
+        self.generation, self.peer_generation = 1, 2
         self.repo = Path(repo).resolve()
         self.deps = Path(linux_deps).resolve()
         self.phase = phase
@@ -112,6 +141,16 @@ class SeatContainers:
         self._stack.close()
 
     def _setup(self):
+        if self.phase == "real":
+            if self.key_file is None:
+                raise ValueError("operator needs to supply the provider credential")
+            info = self.key_file.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != self.operator_uid or info.st_mode & 0o077:
+                raise ValueError("expected an operator-owned private regular credential file")
+        if self.resume_preflight:
+            for name in (self.state_volume, self.gateway_state_volume):
+                if docker("volume", "inspect", name, check=False).returncode:
+                    raise ValueError("resume requires both original volumes")
         temp = Path(self._stack.enter_context(tempfile.TemporaryDirectory(prefix="d3-seat-config-")))
         pth = temp / "m1-seat.pth"
         pth.write_text("/deps\n")
@@ -120,7 +159,7 @@ class SeatContainers:
         code = bind(self.repo / "lab", "/app/lab") + bind(self.repo / "docs/design/d3", "/app/docs/design/d3")
         self._network(self.inside, True)
         self._network(self.outside, self.phase == "fake")
-        self.control_state = self._volume(self.state_volume, self._keep_state)
+        self.control_state = self._volume(self.state_volume, self._keep_state, fresh=not self.resume_preflight)
         self._volume(self.gateway_state_volume, self._keep_meter, fresh=self.phase != "real")
         self._workvol = self.prefix + "-work"
         self._authvol = self.prefix + "-auth"
@@ -141,7 +180,12 @@ import os, secrets, shutil, sys
 from pathlib import Path
 uid, gid, state = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 for path, mode in [(state,0o700),('/meter',0o700),('/run/operator',0o700),('/run/d3',0o711),('/issuer',0o700)]:
-    os.chown(path, uid, gid); os.chmod(path,mode)
+    if path in (state, '/meter') and any(Path(path).iterdir()):
+        info = os.stat(path)
+        if (info.st_uid, info.st_gid, info.st_mode & 0o777) != (uid, gid, mode):
+            raise ValueError("existing private authority ownership or mode mismatch")
+    else:
+        os.chown(path, uid, gid); os.chmod(path,mode)
 os.chown("/run/auditor",21003,22003);os.chmod("/run/auditor",0o700)
 os.umask(0o027)
 work = Path('/seat-work')
@@ -237,7 +281,7 @@ dst.chmod(0o400);os.chown(dst,21003,22003);src.unlink()
                     "--cap-add", "SETUID", "--cap-add", "SETGID", "--cap-add", "DAC_OVERRIDE",
                     *vol(self._authvol,self.auth), *vol(self._sockvol,self.sockets),
                     *bind(self.repo/"lab/daemon/client.py","/app/lab/daemon/client.py"),
-                    "-e","PYTHONPATH=/app",IMAGE,"python","-B","-",data=program)
+                    "-e","PYTHONPATH=/app",IMAGE,"python","-B","-",self.generation,self.peer_generation,data=program)
         return json.loads(stdout(cp))
 
     def _agent_setup(self):
@@ -273,31 +317,30 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
             *bind(self.auth_mount+"/seat.token", "/run/seat.token"),
             *bind(self.issue_mount+"/gateway.token", "/run/gateway.token"),
             "-e", "PYTHONPATH=/app", "-e", "LAB_SEAT_SOCKET=/run/seat.sock", "-e", "LAB_SEAT_ID="+self.seat_id,
-            "-e", "LAB_SEAT_GENERATION=1", "-e", "LAB_SEAT_TOKEN_FILE=/run/seat.token",
+            "-e", "LAB_SEAT_GENERATION="+str(self.generation), "-e", "LAB_SEAT_TOKEN_FILE=/run/seat.token",
             "-e", "LAB_GATEWAY_URL=http://gateway:8000/v1", "-e", "LAB_GATEWAY_TOKEN_FILE=/run/gateway.token",
             "-w", "/work", IMAGE, "python", "-B", "-c", "import time;time.sleep(3600)"])
 
     def isolation(self, task_id, foreign_task_id=None):
         cfg = json.loads(stdout(docker("inspect", self.agent_name)))[0]
         if set(cfg["NetworkSettings"]["Networks"]) != {self.inside}:
-            raise RuntimeError("unexpected agent network")
+            raise IsolationError("agent_network_membership")
         net = json.loads(stdout(docker("network", "inspect", self.inside)))[0]
         if (not net["Internal"] or {item["Name"] for item in net["Containers"].values()} != {self.gw,self.agent_name}
                 or net["Options"].get("com.docker.network.bridge.gateway_mode_ipv4") != "isolated"):
-            raise RuntimeError("unexpected internal bridge membership or routing")
+            raise IsolationError("internal_bridge_configuration")
         gw = json.loads(stdout(docker("inspect",self.gw)))[0]
         if set(gw["NetworkSettings"]["Networks"]) != {self.inside,self.outside}:
-            raise RuntimeError("unexpected gateway network membership")
+            raise IsolationError("gateway_network_membership")
         mounts = sorted((m["Destination"], bool(m["RW"])) for m in cfg["Mounts"])
         expected = {"/work", "/package/releases.lock.json", "/app/lab/daemon/client.py", "/run/seat.sock",
                     "/run/seat.token", "/run/gateway.token"}
         expected.update("/app/lab/agents/lite/"+f for f in ("__init__.py","__main__.py","agent.py","tools.py"))
         if set(dest for dest,_ in mounts if not dest.startswith("/inputs/dataset/")) != expected or any(
                 rw for dest,rw in mounts if dest != "/work") or not cfg["HostConfig"]["ReadonlyRootfs"]:
-            raise RuntimeError("unexpected agent mount configuration")
+            raise IsolationError("agent_mount_configuration")
         if self.phase == "real":
-            if [m["Destination"] for m in gw["Mounts"] if m["Source"] == str(self.key_file.resolve())] != ["/run/private/upstream.key"]:
-                raise RuntimeError("gateway provider-key mount mismatch")
+            check_provider_bind(gw, cfg, self.key_file)
             # Resolve on the operator host. The seat checks the actual address even when its own DNS is restricted.
             addresses = sorted({r[4][0] for r in socket.getaddrinfo("api.deepseek.com", 443, family=socket.AF_INET)})
         else:
@@ -327,9 +370,22 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         results["agent_exec"] = json.loads(audited)
         return results
 
-    def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None):
-        self._agent_setup()
-        proof = self.isolation(task_id, foreign_task_id)
+    def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None, on_preflight=None):
+        def report(stage, status, **extra):
+            if on_preflight:
+                on_preflight({"stage": stage, "status": status, **extra})
+        stage = "agent_setup"
+        try:
+            report(stage, "started")
+            self._agent_setup()
+            stage = "agent_isolation"
+            report(stage, "started")
+            proof = self.isolation(task_id, foreign_task_id)
+            report(stage, "passed", proof=proof)
+        except Exception as exc:
+            code = str(exc) if isinstance(exc, IsolationError) else type(exc).__name__
+            report(stage, "failed", code=code)
+            raise
         cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
                     "--task-id", task_id, "--model", model, "--max-turns", max_turns,
                     timeout=1800, check=False)

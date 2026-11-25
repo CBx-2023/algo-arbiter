@@ -1,6 +1,7 @@
 """Operator-only, networkless cross-seat identity test; print assertion outcomes only."""
 import json
 import os
+import sys
 from pathlib import Path
 from lab.daemon.client import call
 
@@ -40,8 +41,9 @@ def request(uid, gid, endpoint, sid, gen, token, task):
 
 def main():
     tokens = {name:(Path("/run/operator")/(name+".token")).read_text().strip() for name in ("seat","peer","peer-old")}
-    seats = [(21001,22001,"seat-lite-1",1,tokens["seat"],"M1-10a-work"),
-             (21004,22004,"seat-lite-check",2,tokens["peer"],"M1-10a-peer")]
+    generation, peer_generation = map(int, sys.argv[1:])
+    seats = [(21001,22001,"seat-lite-1",generation,tokens["seat"],"M1-10a-work"),
+             (21004,22004,"seat-lite-check",peer_generation,tokens["peer"],"M1-10a-peer")]
     checks = {}
     for me,other in (seats,seats[::-1]):
         uid,gid,sid,g,token,task = me
