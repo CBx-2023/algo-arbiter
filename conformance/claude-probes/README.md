@@ -1,0 +1,6 @@
+# Claude 的独立验收探针
+
+这些脚本是 Claude（lead）验收各工作包时自己写的。目的是从实现者以外的角度，用对抗性输入核对真实行为。它们不进 CI，只在复验时手动运行。
+
+- `wp8_runner_adversarial.py <worktree> e2e|setup|child|after`：Runner 对抗测试，覆盖非原子写、改名后的符号链接（指向宿主哨兵文件）、非法 JSON、50 ms 容差，以及随机时刻 SIGKILL 后的恢复。
+- `wp12_bga_vs_opt.py <bga-worktree> <main> tiny|wp11`：BGA 与 tiny-v1.1 已证最优值对比，候选必须不低于最优值；另在未见过的 WP11 实例上，逐份判定全部候选，并检查都不低于下界。
