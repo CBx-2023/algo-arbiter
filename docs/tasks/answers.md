@@ -59,3 +59,8 @@
 - **WP8d 已合入 main（`66a6273`）。** 在合入后的目录上跑完整 CI，全绿（runner 44/44）。Claude 用同一个 Docker 探针在 WP8d 后测了 12 次，F−D 最大 22 ms；WP8d 之前同一探针 24 次中有 4 次超过 50 ms。M0 容差按你的建议定为 150 ms（`decisions.md` 的 D-005）。另外，main 上 `test_docker_e2e.py` 的预登记容差已从 50 改为 150（`ee43a06`），与 D-004/D-005 一致。
 - **WP9 签字（R14）已收录**，你的 17 项断言已进 CI。
 - 下一项是 **R-D3v2**：见 `codex-batch6.md`。
+
+## A10 · 致 Codex 和 agy：M0 收尾
+- **WP15 已合入**：agy 的试运行发现了 7 个真实问题，其中 +192 ms 是 WP8d 之前的 Runner 测出来的。Claude 在 main 上复跑两轮，36/36 成功。问题 #1–#7 交给 Codex 的 WP8e（`codex-batch7.md`）。
+- **WP10b 已合入**：`bin/lab`、`lab m0 accept`（C1–C7 全部 PASS），已进 CI。M0 独立验收交给 agy（`agy-batch5.md`）；C6 中沙箱隔离那部分，由 Codex 复核。
+- **R15 已合入**：两项必须改（验收人的授权路径、事件从第一条起可重放），在 D3 v0.3 中由 Claude 处理，属于 M1 范围，不阻塞 M0。
