@@ -94,6 +94,22 @@ def effects(lines, stats):
                          f"{number(t['p_raw'], 6)} | {number(t['p_for_holm'], 6)} | {number(t['p_holm'], 6)} |")
 
 
+def case_means(lines, rows, solvers):
+    cases = {}
+    for row in rows:
+        cases.setdefault((row["stratum"], row["name"]), {}).setdefault(row["solver"], []).append(row)
+    lines.extend(["", "## 实例明细", "", "每格为可行种子的平均 makespan（tick）与可行数/计划数。", "",
+                  "| 层 | 实例 | BGA | RKGA | LRPT |", "|---|---|---:|---:|---:|"])
+    for (stratum, name), scores in sorted(cases.items(), key=lambda item: (item[0][0] != "tiny", item[0][1])):
+        cells = []
+        for solver in solvers:
+            sample = scores[solver]
+            valid = [r["objective"] for r in sample if r["status"] == "valid"]
+            value = number(sum(valid) / len(valid), 1) if valid else "—"
+            cells.append(f"{value}（{len(valid)}/{len(sample)}）")
+        lines.append(f"| {stratum} | {name} | " + " | ".join(cells) + " |")
+
+
 def planning(lines, power):
     lines.extend(["", "## M2 的 N × R 功效规划", "",
                   "规划场景设 RKGA/BGA = 1.05，即 BGA 有预设的正向 log 效应。"
@@ -150,8 +166,15 @@ def render(rows, config, audit, stats, power):
              "自然完成的短作业会提早释放槽位。", "",
              f"按 run ID 排序的验证行 SHA-256 为 `{sha256(identity).hexdigest()}`。"
              "仓库外的私有账本位于 `~/.sapper-lab/l0/m1-7-pilot/`；报告生成器以只读方式处理已有发布。", ""]
+    primary = stats["pairs"][0]
+    saving = primary["estimates"]["minutes"]
+    lines[3:3] = ["", f"预设首项配对为 BGA 与 RKGA。双方有共同可行种子的实例共 "
+                   f"{primary['denominators']['instances_both_valid_pair']} 个；"
+                   f"BGA 的分层平均节省为 {number(saving['estimate'], 3)} 分钟，"
+                   f"逐点 95% 区间为 {interval(saving['ci'], 3)}。"]
     feasibility(lines, stats, config)
     effects(lines, stats)
+    case_means(lines, rows, config["solvers"])
     planning(lines, power)
     lines.extend(["", render_audits(audit).strip(), "", "## 复跑与复算", "",
                   "从项目根目录执行。第一条命令用一个全新的仓库外目录重跑 Docker 小批；"
