@@ -276,61 +276,130 @@ class Runner:
         ):
             raise ValueError("invalid child run or attempt")
 
+    @staticmethod
+    def _owner(plan, manifest):
+        """The plan identifies the owner before seal; older plans may only have a manifest."""
+        planned = plan.get("backend") if plan else None
+        sealed = manifest.get("backend") if manifest else None
+        if planned and sealed and planned != sealed:
+            return None
+        return planned or sealed
+
     def recover(self):
-        """Resume interrupted attempts; never take over from a still-live coordinator."""
+        """Return recovered outcomes plus read-only notices for unfinished foreign attempts."""
+        plans = self.ledger.records("attempt-plans")
         done = {
             (x["run_id"], x["attempt"]) for x in self.ledger.records("runner-finished")
         }
+        manifests = {
+            (x["run_id"], x["attempt"]): x for x in self.ledger.records("manifests")
+        }
         outcomes = []
-        for plan in self.ledger.records("attempt-plans"):
+        for plan in plans:
             rid, n = plan["run_id"], plan["attempt"]
             self._check_id(rid, n)
             if (rid, n) in done:
                 continue
+            owner = self._owner(plan, manifests.get((rid, n)))
+            if owner != type(self.backend).__name__:
+                # Do not try even cleanup on a lease that belongs to another backend.
+                outcomes.append(
+                    {
+                        "run_id": rid,
+                        "attempt": n,
+                        "backend": owner,
+                        "state": "pending_other_backend"
+                        if owner
+                        else "pending_unknown_backend",
+                    }
+                )
+                continue
             with self._lock(rid, blocking=False) as acquired:
-                if acquired:
+                if acquired and not self._one("runner-finished", rid, n):
                     outcomes.append(self._drive(rid, n))
         return outcomes
+
+    def _new_attempt_plan(self, rid, n, budget):
+        """D-007: resume an existing attempt; only explicitly retry an infrastructure failure.
+
+        Called under the child's run lock, before creating files, a backend lease, or
+        any ledger entry. A refused attempt has no identity in the ledger.
+        """
+        previous = {
+            row["attempt"]: row
+            for row in self.ledger.records("attempt-plans")
+            if row["run_id"] == rid
+        }
+        if (
+            sorted(previous) != list(range(1, len(previous) + 1))
+            or n != len(previous) + 1
+        ):
+            raise RunnerError("attempts must be sequential")
+        if n == 1:
+            start, origin = _ms(), time.monotonic_ns()
+            boot = _boot_id()
+            total_deadline = start + budget["total_wall_seconds"] * 1000
+        else:
+            if not self._one("runner-finished", rid, n - 1):
+                raise RunnerError("previous attempt cleanup is not complete")
+            outcomes = {
+                row["attempt"]: row["state"]
+                for row in self.ledger.records("run-outcomes")
+                if row["run_id"] == rid
+            }
+            for attempt in sorted(previous):
+                if outcomes.get(attempt) != "infra_failure":
+                    raise RunnerError(
+                        f"new attempt requires infra_failure; attempt {attempt}: "
+                        f"{outcomes.get(attempt, 'no authoritative outcome')}"
+                    )
+            first = previous[1]
+            total_deadline = first["total_deadline_ms"]
+            sealed = [
+                row["deadline_ms"]
+                for row in self.ledger.records("manifests")
+                if row["run_id"] == rid
+            ]
+            # Stay on the original boot's UTC/monotonic mapping even if UTC has stepped.
+            start = _now(first)
+            if start >= min([total_deadline, *sealed]):
+                raise RunnerError("original absolute attempt budget has expired")
+            origin = first["monotonic_ns"] + (start - first["start_ms"]) * 1_000_000
+            boot = first["boot_id"]
+        return dict(
+            run_id=rid,
+            attempt=n,
+            start_ms=start,
+            monotonic_ns=origin,
+            boot_id=boot,
+            backend=type(self.backend).__name__,
+            total_deadline_ms=total_deadline,
+        )
 
     def _drive(self, rid, n):
         key = f"{rid}/{n}"
         ident = {"run_id": rid, "attempt": n}
         folder = self.root / "attempts" / rid / str(n)
         done = self._one("run-outcomes", rid, n)
+        if done and self._one("runner-finished", rid, n):
+            return done
+        plan = self._one("attempt-plans", rid, n)
+        manifest = self._one("manifests", rid, n)
+        if (plan or manifest) and self._owner(plan, manifest) != type(
+            self.backend
+        ).__name__:
+            raise RunnerError("recovery requires the original, identifiable backend")
         if done:
-            if not self._one("runner-finished", rid, n):
-                self._cleanup(folder, ident, key)
+            self._cleanup(folder, ident, key)
             return done
         run = next((x for x in self.ledger.records("runs") if x["run_id"] == rid), None)
         if not run:
             raise RunnerError("child run was never admitted")
         spec = frozen.strict_loads(self.ledger.get(run["spec_digest"]))
         budget = spec["budget"]
-        plan = self._one("attempt-plans", rid, n)
         if plan is None:
-            previous = [
-                x for x in self.ledger.records("attempt-plans") if x["run_id"] == rid
-            ]
-            if n != len(previous) + 1 or (
-                n > 1 and not self._one("runner-finished", rid, n - 1)
-            ):
-                raise RunnerError(
-                    "attempts must be sequential and the previous attempt finalized"
-                )
-            # Retries of this child never buy a new total wall-clock deadline.
-            start = _ms()
-            plan = dict(
-                **ident,
-                start_ms=start,
-                monotonic_ns=time.monotonic_ns(),
-                boot_id=_boot_id(),
-                backend=type(self.backend).__name__,
-                total_deadline_ms=previous[0]["total_deadline_ms"]
-                if previous
-                else start + 1000 * budget["total_wall_seconds"],
-            )
+            plan = self._new_attempt_plan(rid, n, budget)
             self._publish([("attempt-plans", plan, key)])
-        manifest = self._one("manifests", rid, n)
         try:
             newly_sealed = manifest is None
             if newly_sealed:
