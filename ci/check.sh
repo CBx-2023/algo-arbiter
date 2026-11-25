@@ -27,8 +27,10 @@ grep -E "exact matches|vectors|chain" "$LOG" | tail -3
 echo "[5/5] dataset releases verify; unit tests of lab packages and exact solvers"
 cd "$ROOT"
 run "$PY" -B -m lab.dataset verify packages/scheduling/releases/tiny-v1 --lock packages/scheduling/releases.lock.json
-for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do run "$PY" -B -m unittest discover -s "$d" -p "test*.py"; done
-grep -E "^Ran [0-9]+ tests" "$LOG" | tail -1
+for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do
+  before=$(grep -c "^Ran " "$LOG" || true); run "$PY" -B -m unittest discover -s "$d" -p "test*.py"
+  printf "     %-20s %s\n" "$d" "$(grep "^Ran " "$LOG" | tail -1)"
+done
 grep -E "^OK tiny-v1" "$LOG" | tail -1
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
