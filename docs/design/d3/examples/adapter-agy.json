@@ -1,0 +1,26 @@
+{
+  "schema": "lab/agent-adapter@1",
+  "name": "agy",
+  "launch": {
+    "interactive": [
+      "agy"
+    ]
+  },
+  "ready": {
+    "prompt_regex": "\\? for shortcuts",
+    "busy_regex": "esc to cancel"
+  },
+  "deliver": {
+    "method": "file_and_prompt"
+  },
+  "completion": {
+    "method": "hook_emit"
+  },
+  "model": {
+    "flag": null
+  },
+  "metering": "self_report",
+  "limits": [
+    "auto mode approves edits and safe commands only"
+  ]
+}

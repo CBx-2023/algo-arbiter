@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:lab:seat:1",
+  "title": "Seat v1 (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "seat_id",
+    "role",
+    "adapter",
+    "model",
+    "side",
+    "workspace",
+    "budget",
+    "inbox"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lab/seat@1"
+    },
+    "seat_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "role": {
+      "enum": [
+        "pi",
+        "modeler",
+        "algorithm",
+        "baseline",
+        "auditor",
+        "scout",
+        "writer"
+      ]
+    },
+    "adapter": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}(?![\\s\\S])"
+    },
+    "model": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "side": {
+      "enum": [
+        "host",
+        "container"
+      ]
+    },
+    "workspace": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens",
+        "dev_runs",
+        "cpu_seconds",
+        "wall_seconds"
+      ],
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dev_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "inbox": {
+      "type": "string",
+      "maxLength": 300
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "algorithm",
+              "baseline",
+              "scout"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "side": {
+            "const": "container"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "lab/task-card@1",
+  "task_id": "T-H1-v1",
+  "hypothesis": "H1",
+  "role": "algorithm",
+  "goal": "Replace LRT+OB initialisation with a DP batching initialiser and keep every other BGA component fixed.",
+  "inputs": [
+    {
+      "kind": "package",
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "kind": "dataset",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "allowed_verbs": [
+    "task.show",
+    "task.ack",
+    "task.block",
+    "dev.run",
+    "freeze"
+  ],
+  "budget": {
+    "tokens": 500000,
+    "dev_runs": 60,
+    "cpu_seconds": 3600,
+    "wall_seconds": 7200
+  },
+  "deliverable": "freeze_receipt",
+  "acceptance": [
+    {
+      "check": "every dev-run candidate is judged valid",
+      "expect": "true"
+    },
+    {
+      "check": "freeze receipt exists",
+      "expect": "artifact digest recorded"
+    }
+  ],
+  "deadline_utc_ms": 1795700000000,
+  "prohibitions": [
+    "do not read or modify spec/, packages/, or the referee"
+  ],
+  "issued_by": "seat-pi-1"
+}

@@ -1,0 +1,60 @@
+{
+  "pi": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "hypothesis.new",
+    "dispatch.variants",
+    "prereg.draft",
+    "prereg.submit",
+    "board"
+  ],
+  "modeler": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "package.propose"
+  ],
+  "algorithm": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "dev.run",
+    "freeze"
+  ],
+  "baseline": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "dev.run",
+    "freeze"
+  ],
+  "auditor": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "package.review",
+    "prereg.review",
+    "compare.sign",
+    "board"
+  ],
+  "scout": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block"
+  ],
+  "writer": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.block",
+    "report.render",
+    "board"
+  ]
+}
