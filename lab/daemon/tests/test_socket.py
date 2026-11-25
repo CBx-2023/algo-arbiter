@@ -353,6 +353,51 @@ class DaemonSocketTest(SocketFixture):
         self.success(self.do(review, "task.accept", **decision))                     # case 1
         self.assertEqual(self.show(work)["state"], "accepted")
 
+    def test_acknowledged_review_read_and_direct_decision_implicitly_start(self):
+        self.bootstrap()
+        for read_first in (True, False):
+            with self.subTest(read_first=read_first):
+                work = self.work(task_id=f"T-work-{int(read_first)}")
+                self.issue(work)
+                delivered = self.deliver(work)
+                review = self.review(work, delivered["receipt"], task_id=f"T-review-{int(read_first)}")
+                self.success(self.do(review, "task.ack", request_key="ack", expected_seq=1))
+                seq = self.show(work)["seq"]
+                if read_first:
+                    read = self.success(self.do(review, "deliverable.read"))
+                    self.assertEqual(read["target_seq"], seq)
+                    self.assertEqual(self.show(review)["state"], "in_progress")
+                decision = {"request_key": "decide", "checks": delivered["checks"], "expected_seq": seq}
+                result = self.success(self.do(review, "task.accept", **decision))
+                self.assertEqual(result["state"], "accepted")
+                expected = ["issued", "acknowledged", "in_progress", "delivered"]
+                self.assertEqual([event["to"] for event in self.show(review)["events"]], expected)
+                self.stop_service()
+                self.start_service()
+                self.assertEqual(self.success(self.do(review, "task.accept", **decision)), result)
+                self.assertEqual([event["to"] for event in self.show(review)["events"]], expected)
+
+    def test_report_revision_uses_latest_draft_across_restart(self):
+        self.bootstrap()
+        card = self.work(task_id="T-report", role="pi", seat_id="seat-pi-1", deliverable="report",
+                         allowed_verbs=["task.ack", "task.start", "task.done", "report.submit"])
+        self.issue(card)
+        self.advance(card)
+        def submit(key, content):
+            return self.success(self.do(card, "report.submit", request_key=key, content=content))
+        first = submit("r1", "one")
+        second = submit("r2", "two")
+        self.assertNotEqual(first["receipt"], second["receipt"])
+        self.stop_service()
+        self.start_service()
+        self.assertEqual(submit("r1", "one"), first)
+        done = self.success(self.do(card, "task.done", request_key="done", expected_seq=3))
+        self.assertEqual(done["state"], "delivered")
+        self.assertEqual(self.show(card)["events"][-1]["evidence"], second["receipt"])
+        self.assertEqual(submit("r2", "two"), second)
+        self.assertEqual(len(self.records("task-deliveries")), 2)
+        self.denied(self.do(card, "report.submit", request_key="r3", content="three"))
+
     def test_reject_binds_frozen_checks_and_reason(self):
         self.bootstrap()
         work = self.work()
