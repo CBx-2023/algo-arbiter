@@ -1,5 +1,6 @@
 """One D3 seat on an isolated Docker bridge. Only its model gateway has an egress network."""
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -157,7 +158,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
                "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER", "--read-only",
                *volumes, *vol(self.gateway_state_volume, "/meter", False), *vol(self._issuevol,"/issuer",False),
                *bind(self.repo/"solvers/bga", "/seed"), IMAGE, "python", "-B", "-c", init,
-               self.operator_uid, self.operator_gid)
+               self.operator_uid, self.operator_gid, self.control_state)
         docker_socket = "/var/run/docker.sock"
         socket_gid = stdout(docker("run", "--rm", "--network", "none", "--user", "0:0",
                                    "--cap-drop", "ALL", *bind(docker_socket, docker_socket), IMAGE,
@@ -176,6 +177,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
                 "--network", self.outside, "--network-alias", "fake-upstream", "--user", self.op_user,
                 *HARDEN, *PROXY_FREE, *bind(self.repo/"ops/seat", "/app/ops/seat"), "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
                 "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001"])
+            self._wait(self.prefix + "-upstream", "import socket;socket.create_connection(('127.0.0.1',8001),timeout=1).close()")
             gw_mode = ["serve-fake", "--upstream", "http://fake-upstream:8001/v1/chat/completions"]
             secret = []
         else:
@@ -242,17 +244,19 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
                "--cap-add", "DAC_OVERRIDE", "--cap-add", "CHOWN", "--cap-add", "FOWNER", "--read-only",
                *vol(self._authvol, "/tokens", False), *vol(self._issuevol, "/issuer", False), IMAGE, "python", "-B", "-c", chown_tokens)
         release = self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
-        import hashlib
         label = "sha256:" + hashlib.sha256(release.read_bytes()).hexdigest()
+        lite_files = [arg for source in ("__init__.py", "__main__.py", "agent.py", "tools.py")
+                      for arg in bind(self.repo/"lab/agents/lite"/source, "/app/lab/agents/lite/"+source)]
         # The agent sees precisely one socket inode, two personal credentials,
         # its work volume, published code and the data assigned to the seat.
         self._container(self.agent_name, [
             "--network", self.inside, "--dns", "127.0.0.1", "--dns-option", "attempts:1",
             "--dns-option", "timeout:1", "--user", f"{self.seat_uid}:{self.seat_gid}", *HARDEN, *PROXY_FREE,
             "--memory", "256m", "--cpus", "1", *vol(self._workvol, "/work", False),
-            *bind(self.repo/"lab/agents/lite", "/app/lab/agents/lite"),
+            *lite_files,
             *bind(self.repo/"lab/daemon/client.py", "/app/lab/daemon/client.py"),
             *bind(release, "/inputs/dataset/"+label),
+            *bind(self.repo/"packages/scheduling/releases.lock.json", "/package/releases.lock.json"),
             *bind(self.socket_mount+"/"+self.seat_id+".sock", "/run/seat.sock"),
             *bind(self.auth_mount+"/seat.token", "/run/seat.token"),
             *bind(self.issue_mount+"/gateway.token", "/run/gateway.token"),
@@ -273,8 +277,9 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         if set(gw["NetworkSettings"]["Networks"]) != {self.inside,self.outside}:
             raise RuntimeError("unexpected gateway network membership")
         mounts = sorted((m["Destination"], bool(m["RW"])) for m in cfg["Mounts"])
-        expected = {"/work", "/app/lab/agents/lite", "/app/lab/daemon/client.py", "/run/seat.sock",
+        expected = {"/work", "/package/releases.lock.json", "/app/lab/daemon/client.py", "/run/seat.sock",
                     "/run/seat.token", "/run/gateway.token"}
+        expected.update("/app/lab/agents/lite/"+f for f in ("__init__.py","__main__.py","agent.py","tools.py"))
         if set(dest for dest,_ in mounts if not dest.startswith("/inputs/dataset/")) != expected or any(
                 rw for dest,rw in mounts if dest != "/work") or not cfg["HostConfig"]["ReadonlyRootfs"]:
             raise RuntimeError("unexpected agent mount configuration")
@@ -286,7 +291,7 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         else:
             addresses = [json.loads(stdout(docker("inspect", self.prefix + "-upstream")))[0]["NetworkSettings"]["Networks"][self.outside]["IPAddress"]]
         probe = (self.repo/"ops/seat/inspect_lite_container.py").read_bytes()
-        facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,*addresses,data=probe)))
+        facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,self.control_state,*addresses,data=probe)))
         return {**facts, "internal_network": True, "internal_members": ["agent","gateway"], "mounts": mounts}
 
     def agent(self, task_id, model=MODEL, max_turns=24):
