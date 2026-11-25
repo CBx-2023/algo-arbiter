@@ -2,7 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
-from lab.daemon.tests.test_socket import SocketFixture
+from lab.daemon.policy import digest
+from lab.daemon.tests.test_socket import SocketFixture, now_ms
+from lab.daemon.workflow import SERVICE, projection, receipt
 from lab.ledger import Ledger
 
 
@@ -82,6 +84,50 @@ class ReservationTest(SocketFixture):
         self.stop_service()
         self.start_service()
         self.issue(self.work_with("B"))
+
+    def test_pre_upgrade_unjournaled_card_still_owns_its_budget(self):
+        self.register_test_seats(dev_runs=1)
+        old = self.work_with("Legacy")
+        self.stop_service()
+        ledger = Ledger(self.state / "l0")
+        # This is the actual pre-F10 publication layout: no reservation stream.
+        key = "issue/1/1"
+        event = {"schema": "lab/task-event@1", **self.address(old), "seq": 1, "from": None,
+                 "to": "issued", "actor": SERVICE, "card": digest(old), "request_key": key,
+                 "params": digest(old), "service_ms": now_ms(), "evidence": None}
+        idx = {"key": ["Legacy", 1, 1, SERVICE["id"], key], "caller": SERVICE["id"],
+               "params": event["params"], "receipt": receipt(event)}
+        ledger.append_batch([("cards", old, digest(old)), ("task-events", event, "Legacy/1"),
+                             ("task-requests", idx, digest(idx["key"])),
+                             ("task-outbox", projection(event), "Legacy/1")])
+        self.start_service()
+        self.assertEqual(self.issue(old), receipt(event))
+        self.assertFalse(self.reservations())
+        self.assertEqual(self.admin("card.issue", card=self.work_with("New"))["error"], "insufficient_budget")
+        self.success(self.invoke("seat-pi-1", "task.abandon", **self.address(old),
+                                 expected_seq=1,request_key="withdraw",reason="release unused work"))
+        self.issue(self.work_with("New"))
+        release, reserve = self.reservations()
+        self.assertEqual(release["settlement"]["released_unused"]["dev_runs"], 1)
+        self.assertEqual(release["settlement"]["retained_pending"]["dev_runs"], 0)
+        self.assertEqual(reserve["task_id"], "New")
+        self.stop_service()
+        self.start_service()
+        self.assertTrue(self.show(old)["closed"])
+
+    def test_unknown_external_model_usage_retains_previous_hard_allocation(self):
+        self.register("seat-pi-1")
+        budget = dict(dev_runs=1, cpu_seconds=10, wall_seconds=10, max_turns=4,
+                      tokens={"limit": 100, "enforcement": "hard"})
+        self.register("seat-algorithm-container", model="deepseek-flash", budget=budget)
+        old = self.work_with("First", max_turns=3, tokens={"limit": 95, "enforcement":"hard"})
+        self.issue(old)
+        self.success(self.invoke("seat-pi-1","task.abandon",**self.address(old),
+                                 expected_seq=1,request_key="withdraw",reason="return task"))
+        settlement = self.reservations()[-1]["settlement"]
+        self.assertEqual((settlement["charged"]["tokens"],settlement["retained_pending"]["tokens"],
+                          settlement["released_unused"]["tokens"]), (0,95,0))
+        self.assertEqual(self.admin("card.issue",card=self.work_with("Second"))["error"], "insufficient_budget")
 
     def test_closed_segment_charges_and_inflight_cap_survive_restart(self):
         # The registered operator simulates three persisted admissions on a prior
