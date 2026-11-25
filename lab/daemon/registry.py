@@ -1,10 +1,12 @@
 """Seat generations, delegated approvals and expiring opaque credentials."""
+import grp
 import hashlib
 import hmac
 import os
 from pathlib import Path
 import pwd
 import secrets
+import sys
 import time
 
 from .policy import ServiceError, digest, seat_errors, validate
@@ -36,6 +38,12 @@ class Registry:
             approval = approvals[seat["approval"]]
             credential = self.credentials[key]
             self.owner(seat, credential["owner_uid"])
+            if ("socket_gid" in approval) != ("socket_gid" in credential):
+                raise ValueError("inconsistent seat socket group approval")
+            if "socket_gid" in credential:
+                gid = credential["socket_gid"]
+                if approval["socket_gid"] != gid or self.socket_group(seat, credential["owner_uid"], gid) != gid:
+                    raise ValueError("seat socket group does not match the approved group")
             if (approval["object"] != digest(seat) or approval["owner_uid"] != credential["owner_uid"]
                     or credential["generation"] != seat["generation"]
                     or credential["expires_utc_ms"] > approval["expires_utc_ms"]
@@ -65,7 +73,64 @@ class Registry:
                 raise ServiceError("invalid_owner", "each seat needs a dedicated operating system identity")
         return uid
 
-    def prepare(self, seat, expires_utc_ms, owner_uid=None):
+    def socket_group(self, seat, uid, requested):
+        # Same-UID fixtures keep an owner-only endpoint: publishing their
+        # normal login group would also admit unrelated local processes.
+        if self.test_same_uid and uid == os.geteuid():
+            if requested is not None:
+                raise ServiceError("invalid_group", "same-UID fixtures use owner-only endpoints")
+            return None
+        try:
+            account = pwd.getpwuid(uid)
+        except KeyError:
+            account = None  # container UIDs can be deliberately unmapped on the host
+        if requested is None and account is None:
+            raise ServiceError("invalid_group", "an unmapped seat UID requires an explicit socket_gid")
+        gid = account.pw_gid if requested is None else requested
+        if type(gid) is not int or not 0 < gid < 2**32 - 1 or gid == os.getegid():
+            raise ServiceError("invalid_group", "expected a dedicated seat group")
+        if gid not in os.getgroups():
+            raise ServiceError("invalid_group", "daemon process needs active membership in the seat group")
+        seat_groups = set(os.getgrouplist(account.pw_name, account.pw_gid)) if account else set()
+        if account:
+            if sys.platform == "darwin" and seat["side"] == "host_restricted" and grp.getgrnam("staff").gr_gid in seat_groups:
+                raise ServiceError("invalid_group", "host_restricted user belongs to staff")
+            if seat["side"] == "host_restricted" and gid != account.pw_gid:
+                raise ServiceError("invalid_group", "host_restricted requires the OS user's primary group")
+            if gid not in seat_groups:
+                raise ServiceError("invalid_group", "registered user is not a member of the seat group")
+        try:
+            group = grp.getgrgid(gid)
+        except KeyError:
+            group = None
+        allowed = {os.geteuid(), uid}
+        if group:
+            if group.gr_name.lower() in {"root", "wheel", "admin", "staff", "users", "everyone", "docker", "sudo"}:
+                raise ServiceError("invalid_group", "shared system groups cannot be assigned to seats")
+            for name in group.gr_mem:
+                try:
+                    member_uid = pwd.getpwnam(name).pw_uid
+                except KeyError:
+                    member_uid = None
+                if member_uid not in allowed:
+                    raise ServiceError("invalid_group", "seat group has another member")
+        if any(a.pw_uid not in allowed and a.pw_gid == gid for a in pwd.getpwall()):
+            raise ServiceError("invalid_group", "another user has this primary group")
+        for other, cred in self.credentials.items():
+            if other == seat["seat_id"]:
+                continue
+            other_gid = cred.get("socket_gid")
+            if other_gid == gid or other_gid in seat_groups:
+                raise ServiceError("invalid_group", "registered seats need independent groups")
+            try:
+                other_account = pwd.getpwuid(cred["owner_uid"])
+            except KeyError:
+                continue
+            if gid in os.getgrouplist(other_account.pw_name, other_account.pw_gid):
+                raise ServiceError("invalid_group", "another registered seat belongs to this group")
+        return gid
+
+    def prepare(self, seat, expires_utc_ms, owner_uid=None, socket_gid=None):
         validate("seat", seat)
         errors = seat_errors(seat)
         if errors:
@@ -81,13 +146,14 @@ class Registry:
         if type(expires_utc_ms) is not int or expires_utc_ms <= issued:
             raise ServiceError("approval_expired", "approval needs a future expiry")
         uid = self.owner(seat, owner_uid)
+        gid = self.socket_group(seat, uid, socket_gid)
         approval = dict(id=seat["approval"], subject="Claude，依 D-006", decision="D-006",
                         object=digest(seat), scope={"action": "seat.register", "seat_id": sid,
                                                     "generation": gen, "allowed_verbs": seat["allowed_verbs"]},
-                        owner_uid=uid, issued_utc_ms=issued, expires_utc_ms=expires_utc_ms)
+                        owner_uid=uid, socket_gid=gid, issued_utc_ms=issued, expires_utc_ms=expires_utc_ms)
         token = secrets.token_urlsafe(32)
         credential = dict(credential_id=digest(secrets.token_hex(32)), token_digest=token_hash(token),
-                          seat_id=sid, generation=gen, owner_uid=uid,
+                          seat_id=sid, generation=gen, owner_uid=uid, socket_gid=gid,
                           expires_utc_ms=min(expires_utc_ms, issued + 15 * 60 * 1000))
         return approval, credential, token
 
