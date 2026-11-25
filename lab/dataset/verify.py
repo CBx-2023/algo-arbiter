@@ -79,7 +79,9 @@ def verify(release, lock_file):
     require(release.parent.name == "releases" and name in lock["releases"],
             f"{release}: no locked release named {name}")
     release_lock = lock["releases"][name]
-    require(isinstance(release_lock, dict) and set(release_lock) == {"catalog", "datasheet", "refs"},
+    base_fields = {"catalog", "datasheet", "refs"}
+    require(isinstance(release_lock, dict) and set(release_lock) in
+            (base_fields, base_fields | {"source_release", "reference_schema"}),
             f"{name}: invalid release descriptors")
     prefix = f"releases/{name}/"
     pinned(root, release_lock["datasheet"], prefix + "DATASHEET.md")
@@ -95,6 +97,12 @@ def verify(release, lock_file):
     ref = runpy.run_path(str(BASELINE / "ding_m0_ref.py"))
     frozen = ref["load_validators"](BASELINE / "schemas")
 
+    certified = "source_release" in release_lock
+    if certified:
+        descriptor = release_lock["reference_schema"]
+        schema = parse(pinned(root, descriptor, "schemas/reference-v2.schema.json"), descriptor["path"])
+        validators["reference-v2"] = Draft202012Validator(schema)
+
     def document(d, path=None):
         raw = pinned(root, d, path)
         try:
@@ -107,9 +115,16 @@ def verify(release, lock_file):
     for kind, obj in [("catalog-v1", catalog), ("refs-lock-v1", refs)]:
         conforms(validators[kind], obj, kind)
         require(obj["release"] == name, f"{kind}: release {obj['release']!r} does not match {name!r}")
+    source_name = release_lock.get("source_release", name)
+    if certified:
+        require(isinstance(source_name, str) and source_name != name and source_name in lock["releases"],
+                f"{name}: unknown source release {source_name!r}")
+        source_catalog = document(lock["releases"][source_name]["catalog"], f"releases/{source_name}/catalog.json")
+        require(source_catalog["release"] == source_name and catalog == dict(source_catalog, release=name),
+                f"{name}: reference-only release must retain the source catalog inputs and fixtures")
     generator = document(catalog["generator"])
     require(isinstance(generator, dict) and generator.get("schema") == "lab/hand-authored@1"
-            and generator.get("revision") == name, f"{catalog['generator']['path']}: invalid manual source revision")
+            and generator.get("revision") == source_name, f"{catalog['generator']['path']}: invalid manual source revision")
     reference_map = {}
     for row in refs["references"]:
         key = (row["instance"], row["rules"])
@@ -138,16 +153,19 @@ def verify(release, lock_file):
         require(row["stratum"] == {"jobs": len(lengths), "ops_per_job": lengths},
                 f"{label}: incorrect stratum")
         require(pair in reference_map, f"{label}: missing reference for {ident} / {rid}")
-        relative_ref = f"refs/{ident[7:]}/{rid[7:]}/reference.json"
+        base = f"refs/{ident[7:]}/{rid[7:]}"
+        relative_ref = f"{base}/{name}/reference.json" if certified else f"{base}/reference.json"
         reference = document(reference_map[pair], relative_ref)
-        conforms(validators["reference-v1"], reference, relative_ref)
+        conforms(validators["reference-v2" if certified else "reference-v1"], reference, relative_ref)
         require((reference["instance"], reference["rules"]) == pair,
                 f"{relative_ref}: reference belongs to another instance or rules")
-        # WP4/WP13 proofs and WP9-issued BKS records need a future evidence importer.
-        # A release must not acquire an optimality label just by supplying a log.
-        require(reference["optimal"] is None and reference["bks"] is None
-                and not reference["lower_bounds"] and reference["paper_reported"] is None,
-                f"{relative_ref}: unverified reference evidence is not supported in tiny-v1")
+        if certified:
+            from .optimal import verify_optimal
+            verify_optimal(root, relative_ref, label, instance, rules, reference, ref, frozen)
+        else:
+            require(reference["optimal"] is None and reference["bks"] is None
+                    and not reference["lower_bounds"] and reference["paper_reported"] is None,
+                    f"{relative_ref}: unverified reference evidence is not supported in tiny-v1")
         fixtures = row["fixtures"]
         require(sorted(f["kind"] for f in fixtures) == ["invalid", "valid"],
                 f"{label}: tiny-v1 needs one valid and one invalid fixture")

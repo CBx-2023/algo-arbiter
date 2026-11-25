@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sapper-lab:dataset:optimal-reference-v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "instance", "rules", "unit", "feasible_upper", "lower_bounds", "optimal", "bks", "paper_reported"],
+  "properties": {
+    "schema": {"const": "lab/reference@2"},
+    "instance": {"$ref": "#/$defs/digest"},
+    "rules": {"$ref": "#/$defs/digest"},
+    "unit": {"const": "tick"},
+    "feasible_upper": {
+      "type": "object", "additionalProperties": false, "required": ["objective", "schedule"],
+      "properties": {"objective": {"$ref": "#/$defs/ticks"}, "schedule": {"$ref": "#/$defs/digest"}}
+    },
+    "lower_bounds": {
+      "type": "array", "uniqueItems": true, "items": {
+        "type": "object", "additionalProperties": false, "required": ["name", "objective"],
+        "properties": {
+          "name": {"enum": ["robot", "job_chain", "discrete_load", "batch_load_15min"]},
+          "objective": {"$ref": "#/$defs/ticks"}
+        }
+      }
+    },
+    "optimal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["objective", "method", "schedule", "evidence"],
+      "properties": {
+        "objective": {"$ref": "#/$defs/ticks"},
+        "method": {"const": ["enumeration", "cp-sat"]},
+        "schedule": {"$ref": "#/$defs/file"},
+        "evidence": {
+          "type": "object", "additionalProperties": false, "required": ["enumeration", "cp-sat"],
+          "properties": {"enumeration": {"$ref": "#/$defs/file"}, "cp-sat": {"$ref": "#/$defs/file"}}
+        }
+      }
+    },
+    "bks": {"const": null}, "paper_reported": {"const": null}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"},
+    "ticks": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+    "file": {
+      "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/digest"}}
+    }
+  }
+}
