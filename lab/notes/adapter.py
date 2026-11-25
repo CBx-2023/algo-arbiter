@@ -11,7 +11,7 @@ all notes. `note-published` is an audit log keyed by (graph identity, note key).
 identity fields differ from the outbox, or a key present more than once, is reported as a ProjectionError instead
 of being silently trusted. One writer per L0 at a time (fcntl lock in L0); use one L0 per target graph.
 """
-import fcntl, hashlib, importlib.util, json
+import fcntl, hashlib, importlib.util, json, os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -40,11 +40,18 @@ def note_data(note):
 
 
 def graph_identity(store):
-    """Stable identity of one graph instance: its resolved root plus its project creation record. A graph re-created
-    (or restored empty) at the same path gets a new identity."""
+    """Identity of one graph instance, without writing anything into the graph: its resolved root, its project record,
+    and the identity of its facts directory (inode + creation time at sub-second resolution), which `init` creates
+    once and sapper never replaces (project.json itself is atomically replaced on every write, so it cannot serve). A graph re-created
+    at the same path, even within the same second, gets a new identity; a graph restored by copying files is a new
+    physical instance and is re-logged in full (the scan, not this id, decides what is missing). Earlier drafts used
+    only the project's created_at, which has one-second resolution and collided."""
     proj = json.loads(Path(store.project_file).read_text())
-    basis = json.dumps({"root": str(Path(store.root).resolve()), "created_at": proj.get("created_at"),
-                        "origin": proj.get("origin")}, sort_keys=True)
+    st = os.stat(Path(store.facts_dir), follow_symlinks=False)     # created once by `init`, never replaced
+    born = getattr(st, "st_birthtime", None)
+    born_ns = int(born * 1_000_000_000) if born is not None else st.st_ctime_ns
+    basis = json.dumps({"root": str(Path(store.root).resolve()), "created_at": proj.get("created_at"), "origin": proj.get("origin"),
+                        "inode": st.st_ino, "born_ns": born_ns}, sort_keys=True)
     return "graph-" + hashlib.sha256(basis.encode()).hexdigest()[:16]
 
 
