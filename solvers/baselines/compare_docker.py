@@ -219,13 +219,21 @@ def run_comparison(
     wall_seconds: int = WALL_SECONDS,
     max_workers: int = MAX_WORKERS,
     keep_temp: bool = False,
+    l0: Path | None = None,
 ) -> dict[str, Any]:
     image_id = ensure_solver_image(DEFAULT_SOLVER_IMAGE)
     d008_rules_path = REPO_ROOT / "spec" / "schema-v3" / "examples" / "cases" / "appendix-a-units" / "rules.json"
     d008_rules = frozen.strict_loads(d008_rules_path.read_bytes())
     cases = _load_cases(d008_rules, d008_rules_path)
 
-    l0_root = Path(tempfile.mkdtemp(prefix="sapper-m1-6-l0-"))
+    if l0 is None:
+        l0_root = Path(tempfile.mkdtemp(prefix="sapper-m1-6-l0-"))
+    else:
+        l0_root = l0.resolve()
+        if l0_root.is_relative_to(REPO_ROOT) or wall_seconds != WALL_SECONDS:
+            raise ValueError("use a new external directory and the 10 s budget for the retained pilot")
+        l0_root.mkdir(mode=0o700, exist_ok=False)
+        keep_temp = True
     os.chmod(l0_root, 0o700)
 
     t_start = time.monotonic()
@@ -326,11 +334,15 @@ def run_comparison(
             outcome = worker_runner.run(item["run_id"], attempt=1)
             return item["run_id"], outcome
 
+        execute = _exec_one
+        if l0 is not None:
+            from lab.compare.dispatch import retained_schedule
+            interleaved, execute = retained_schedule(l0_root, interleaved)
         t_runner_start = time.monotonic()
         outcomes_by_run: dict[str, dict[str, Any]] = {}
         done_count = 0
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            futs = {pool.submit(_exec_one, item): item for item in interleaved}
+            futs = {pool.submit(execute, item): item for item in interleaved}
             for fut in as_completed(futs):
                 item = futs[fut]
                 done_count += 1
@@ -460,7 +472,7 @@ def run_comparison(
             "wall_budget_seconds": wall_seconds,
             "close_tolerance_ms": CLOSE_TOLERANCE_MS,
             "max_workers": max_workers,
-            "launch_stagger_s": LAUNCH_STAGGER_S,
+            "launch_stagger_s": LAUNCH_STAGGER_S if l0 is None else None,
             "seeds": list(SEEDS),
             "bundle_digests": bundle_digests,
             "total_runs": len(run_rows),
@@ -518,12 +530,14 @@ def main() -> int:
     parser.add_argument("--wall-seconds", type=int, default=WALL_SECONDS)
     parser.add_argument("--max-workers", type=int, default=MAX_WORKERS)
     parser.add_argument("--keep-temp", action="store_true")
+    parser.add_argument("--l0", type=Path, help="Retain the D-009 pilot at a NEW private directory outside this checkout")
     args = parser.parse_args()
 
     res = run_comparison(
         wall_seconds=args.wall_seconds,
         max_workers=args.max_workers,
         keep_temp=args.keep_temp,
+        l0=args.l0,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -535,7 +549,7 @@ def main() -> int:
         and not res["summary"]["runner_exceptions"]
         and res["summary"]["all_verdicts_valid"]
         and res["cleanup"]["remaining_batch_containers"] == 0
-        and res["cleanup"]["temp_l0_deleted"]
+        and (res["cleanup"]["temp_l0_deleted"] or args.l0 is not None or args.keep_temp)
     )
     return 0 if ok else 1
 
