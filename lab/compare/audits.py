@@ -89,9 +89,13 @@ def render_audits(result):
             match = "是" if row["footer_matches"] else "否"
             lines.append(f"| {name} | {row['mean_6dp']} | {row['footer']} | {match} | "
                          f"{row['prose']} | {row['mean_minus_prose_6dp']} |")
-        if table.get("sources"):
-            lines.extend(["", "数值来源见 " + "、".join(
-                f"`{source['path']}`（SHA-256 `{source['sha256']}`）" for source in table["sources"]) + "。"])
+        gaps = {row["footer_minus_prose"] for row in table["algorithms"].values()}
+        if len(gaps) == 1:
+            lines.extend(["", f"表底印刷值减正文原值，四列均为 {next(iter(gaps))} 分钟。"])
+        for source in table.get("sources", []):
+            lines.extend(["", f"Table 6 见期刊第 344 页，正文 §5.3.4 见第 346 页。"
+                          f"转录文件 SHA-256 为 `{source['sha256']}`。"
+                          f"[M1-7a 逐格出处](../../{source['path']})"])
     else:
         raise ValueError("unexpected Table 6 audit status")
     fig = result["fig8"]
@@ -124,7 +128,8 @@ def _reported_table6(document):
         for key, name in MEANS.items():
             cell = cells[key]
             location = cell["provenance"]
-            if (location["table"], location["row"], location["col"]) != ("Table 6", label, labels[key]):
+            if (location["table"], location["row"], location["col"], location["pdf_page"],
+                location["journal_page"]) != ("Table 6", label, labels[key], 12, 344):
                 raise ValueError(f"misbound Table 6 provenance for {label}/{name}")
             result[name] = cell["value"]
         return result
@@ -139,11 +144,15 @@ def _reported_table6(document):
     # JSON numeric literal 221.0 need not retain the final zero in 221.00.
     # Table 6 prints each mean to two decimals.
     footer = {k: format(_number(v), ".2f") for k, v in footer_raw.items()}
+    if any(_number(footer[name]) != _number(value) for name, value in footer_raw.items()):
+        raise ValueError("unexpected precision for a Table 6 printed footer")
     prose_records = document["section_5_3_4_prose"]["reported_averages"]
     prose = {}
     for key, name in MEANS.items():
         cell = prose_records[key]
-        if "5.3.4" not in cell["provenance"]["section"]:
+        loc = cell["provenance"]
+        if (loc["section"], loc["field"], loc["pdf_page"], loc["journal_page"]) != (
+                "5.3.4", f"average_objective.{key}", 14, 346):
             raise ValueError(f"missing §5.3.4 provenance for {name}")
         prose[name] = cell["value"]
     return audit_table6(rows, footer, prose)

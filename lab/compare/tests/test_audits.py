@@ -53,7 +53,9 @@ class ExternalAuditsTest(unittest.TestCase):
                 "table_6": {"column_labels": MEANS, "rows": rows,
                             "printed_average_row": {"cells": cells(self.footer, "Average")}},
                 "section_5_3_4_prose": {"reported_averages": {
-                    key: {"value": self.prose[name], "provenance": {"section": "5.3.4"}}
+                    key: {"value": self.prose[name], "provenance": {
+                        "section": "5.3.4", "field": f"average_objective.{key}",
+                        "pdf_page": 14, "journal_page": 346}}
                     for key, name in MEANS.items()}},
             }
             (Path(tmp) / "tables_6_7_8.json").write_text(json.dumps(payload))
@@ -61,6 +63,10 @@ class ExternalAuditsTest(unittest.TestCase):
             self.assertEqual(report["table6"]["status"], "recomputed")
             self.assertIn("0.350000", render_audits(report))
             self.assertNotIn("待核验", render_audits(report))
+            payload["section_5_3_4_prose"]["reported_averages"]["bga_mu"]["provenance"]["field"] = "average_objective.iga_mu"
+            (Path(tmp) / "tables_6_7_8.json").write_text(json.dumps(payload))
+            with self.assertRaises(ValueError):
+                collect_audits(root, tmp)
 
     def test_fig8_uses_archived_diagnostic(self):
         root = Path(__file__).resolve().parents[3]
