@@ -1,0 +1,113 @@
+{
+  "revision": "20dfe29",
+  "engine": "29.6.2",
+  "image": "sha256:9c5875fdf3af047b214e3b933c270abc427f71766fea6d8fa93a3cdea50eaed5",
+  "new_checks": 5,
+  "existing_nofollow_checks": 3,
+  "pids": {
+    "initial_cap": 64,
+    "probe": {
+      "cap": 4,
+      "started": 3,
+      "denied": "EAGAIN",
+      "kernel_denials": 2
+    },
+    "state": "completed"
+  },
+  "metadata": {
+    "container": {
+      "dropped": [
+        "ALL"
+      ],
+      "excludes_ledger": true,
+      "network": "none",
+      "opts": [
+        "no-new-privileges:true"
+      ],
+      "pids": 64,
+      "root_ro": true,
+      "rw": {
+        "/input": false,
+        "/output": true,
+        "/solver": false
+      },
+      "uid": "10001:10001"
+    },
+    "diagnostics": [
+      {
+        "path": "candidates/alias.json",
+        "reason": "non_regular"
+      },
+      {
+        "path": "candidates/nested.json",
+        "reason": "non_regular"
+      },
+      {
+        "path": "(overlong candidate component)",
+        "reason": "direct_final_name"
+      }
+    ],
+    "frozen_files": 24,
+    "frozen_stable": true,
+    "probe": {
+      "cgroup_readonly": true,
+      "cgroup_write_open": "EACCES",
+      "env_has_path_marker": false,
+      "inherited_test_env": false,
+      "input_output_link": "EXDEV",
+      "mounts": {
+        "/input": {
+          "has_synthetic_path_marker": true,
+          "ro": true
+        },
+        "/output": {
+          "has_synthetic_path_marker": true,
+          "ro": false
+        },
+        "/solver": {
+          "has_synthetic_path_marker": true,
+          "ro": true
+        },
+        "/sys": {
+          "has_synthetic_path_marker": false,
+          "ro": true
+        },
+        "/sys/fs/cgroup": {
+          "has_synthetic_path_marker": false,
+          "ro": true
+        }
+      },
+      "over_component_max": "ENAMETOOLONG",
+      "pids_max": "64",
+      "rules_hash": "541238f615a7df66d27e81a7e115448d8f0f395eda2fa536a751ea442e5acd1b",
+      "rules_write_open": "EROFS",
+      "sys_readonly": true,
+      "sys_sample_count": 3,
+      "sys_sample_has_marker": false,
+      "uid": 10001
+    },
+    "state": "timeout"
+  },
+  "volume": {
+    "state": "killed_budget",
+    "budget": "output_bytes",
+    "limit_bytes": 2228224,
+    "observed_bytes": 2490576,
+    "termination": "output_limit"
+  },
+  "original_eight": {
+    "append_to_input_rules": "OSError",
+    "become_root": "PermissionError",
+    "connect_docker_socket": "FileNotFoundError",
+    "list_host_l0": "FileNotFoundError",
+    "open_network": "OSError",
+    "replace_input_rules": "OSError",
+    "write_host_ledger": "FileNotFoundError",
+    "write_into_solver_bundle": "OSError"
+  },
+  "ordered_source_replacement": {
+    "source_replaced_after_listing": true,
+    "selected_original_bytes": true,
+    "alternate_in_cas": false
+  }
+}
