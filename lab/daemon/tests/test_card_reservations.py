@@ -48,6 +48,24 @@ class ReservationTest(SocketFixture):
         self.assertEqual([r["action"] for r in self.reservations()], ["reserve"])
         self.assertEqual(len(self.records("task-events")), 1)
 
+    def test_rotation_cannot_shrink_below_live_card_guarantees(self):
+        cap = self.register_test_seats(cpu_seconds=10)
+        old = self.work_with("A", cpu_seconds=8)
+        issued = self.issue(old)
+        registered = self.rows["seat-alg-1"]
+        reduced = dict(registered, generation=2, approval="Rotated", budget=dict(cap,cpu_seconds=7))
+        before = {stream:self.records(stream) for stream in ("approvals","seats","seat-credentials")}
+        self.assertEqual(self.admin("seat.register", seat=reduced, expires_utc_ms=now_ms()+300_000)["error"],
+                         "insufficient_budget")
+        self.assertEqual({stream:self.records(stream) for stream in before}, before)
+        self.assertEqual(self.show(old)["state"], "issued")
+        self.register("seat-algorithm-container", generation=2, approval="Rotated", budget=cap)
+        self.assertEqual(self.issue(old), issued)
+        self.stop_service()
+        self.start_service()
+        self.assertEqual(self.issue(old), issued)
+        self.assertEqual(len(self.reservations()), 1)
+
     def test_reissue_exchanges_reservations_atomically(self):
         self.register_test_seats(dev_runs=10)
         a, b = self.work_with("A", dev_runs=6), self.work_with("B", dev_runs=4)
