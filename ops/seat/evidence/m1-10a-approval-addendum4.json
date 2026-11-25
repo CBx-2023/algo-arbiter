@@ -1,0 +1,47 @@
+{
+  "stream": "approvals",
+  "seq": 16,
+  "object_digest": "sha256:a1a95050bb51ade209d4574dc145d202726394bf37c8d48eb581a5c8a3adc2c6",
+  "entry_hash": "sha256:87365aa977d0836856f7be283631254a55a7c638a0a8c81e714db687eae9bca9",
+  "record": {
+    "id": "D010-A4-seat-lite-1-3-scope",
+    "subject": "Claude，依 D-006 代批",
+    "decision": "D-010 补充 4",
+    "decision_source": {
+      "path": "docs/design/decisions.md",
+      "commit": "dcabcf072cc8d4ef0edf8fe46bb1bb4a561e2781"
+    },
+    "object": "sha256:74a3bfd3c6ecb94de3a291f221d883299fcfed04b1662c9a98f8f10ebd78e22b",
+    "registration_approval": {
+      "id": "D010-A4-seat-lite-1-3",
+      "digest": "sha256:33453fb58081011c9afe5b08c4f4efb743dcc15fa7fed32f2bd0785ac9525d1a"
+    },
+    "recorded_utc_ms": 1795628627054,
+    "scope": {
+      "action": "approve_reissue_budget",
+      "seat_id": "seat-lite-1",
+      "generation": 3,
+      "task_id": "M1-10a-work",
+      "revision": 1,
+      "attempt": 2,
+      "card": "sha256:7a9136c8b03d29b6be03be963ac11085733ecd7c7506a257aeac2867a2ffc818",
+      "seat_max_turns_before": 24,
+      "seat_max_turns_after": 48,
+      "attempt_max_turns": 24,
+      "seat_hard_token_limit": 200000,
+      "global_hard_token_limit": 1000000,
+      "preserved_attempt": 1,
+      "carried_forward_turns": 24,
+      "carried_forward_tokens": 11805,
+      "global_meter_volume": "sapper-lab-d010-model-budget",
+      "reset_usage": false,
+      "valid_only_for_this_reissue": true,
+      "attempt_3_requires_separate_approval": true
+    },
+    "validity": {
+      "reissue_event": "sha256:b752d93f170ed6a603ba8260d84367fea79e309309a6dd95596b08df7f64dbc1",
+      "ended_by_event": "sha256:1c0569e1ffe6c93cfebf3319c885b723be39f1ca91de5f635cb87fe29eccc544",
+      "outer_expiry_utc_ms": 1795630621255
+    }
+  }
+}
