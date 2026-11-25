@@ -1,4 +1,5 @@
 """Run the scheme (b) acceptance in the disposable Linux fixture from M1-10-prep.md."""
+import argparse
 import contextlib
 import json
 import os
@@ -45,14 +46,17 @@ except PermissionError:
 
 def owned_directory(path, user, mode):
     path.mkdir(mode=mode)
-    path.chmod(mode)
+    path.chmod(mode & 0o777)
     os.chown(path, user.pw_uid, user.pw_gid)
+    if mode & stat.S_ISGID:
+        as_user(user, [sys.executable, "-c", "import os,sys; os.chmod(sys.argv[1], int(sys.argv[2]))",
+                       str(path), str(mode)])
     return path
 
 
 @contextlib.contextmanager
-def listening_process(user, argv, endpoint):
-    proc = subprocess.Popen(argv, **identity(user))
+def listening_process(user, argv, endpoint, *, env=None):
+    proc = subprocess.Popen(argv, **identity(user), env=env)
     try:
         for _ in range(300):
             if proc.poll() is not None:
@@ -71,7 +75,9 @@ def listening_process(user, argv, endpoint):
         if proc.poll() is None:
             as_user(user, [sys.executable, "-c", "import os,signal,sys; os.kill(int(sys.argv[1]), signal.SIGTERM)",
                            str(proc.pid)])
-        proc.wait(timeout=10)
+        code = proc.wait(timeout=10)
+        if code not in (0, -15):
+            raise RuntimeError(f"{endpoint.name} process exited with {code}")
 
 
 def verify_endpoint(path, owner, gid, mode):
@@ -79,9 +85,78 @@ def verify_endpoint(path, owner, gid, mode):
     assert (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode)) == (owner, gid, mode), path
 
 
+def example(name):
+    return json.loads((D3 / "examples" / (name + ".json")).read_bytes())
+
+
+def prepare_probe(operator, admin, operator_secret, user, credential, work, private_home, pi_id):
+    package = D3.parents[2] / "packages/scheduling"
+    catalog = json.loads((package / "releases.lock.json").read_bytes())["releases"]["tiny-v1.1"]["catalog"]
+    case = json.loads((package / catalog["path"]).read_bytes())["entries"][0]["instance"]["sha256"]
+    coords = {"task_id": "Workspace-" + user.pw_name, "revision": 1, "attempt": 1}
+    card = dict(example("task-card-example"), **coords, issued_by=pi_id, seat_id=credential["seat_id"],
+                inputs=[{"kind": "dataset", "digest": catalog["sha256"]}],
+                deadline_utc_ms=time.time_ns() // 1_000_000 + 180_000)
+    card["budget"]["tokens"]["enforcement"] = "advisory"
+    result = rpc(operator, admin, operator_secret, "card.issue", {"card": card})
+    assert result["ok"], result.get("error")
+    for seq, verb in enumerate(("task.ack", "task.start"), start=1):
+        result = rpc(user, credential["endpoint"], credential["token"], verb,
+                     dict(coords, request_key=verb, expected_seq=seq), credential)
+        assert result["ok"], result.get("error")
+    config = {**coords, "catalog": catalog["sha256"], "instance": case, "token": credential["token"],
+              "seat_id": credential["seat_id"], "generation": credential["generation"],
+              "file": "workspace_probe.py", "request_key": "read-workspace"}
+    path = private_home / "workspace-probe.json"
+    write = """
+import os, sys
+from pathlib import Path
+workspace, config = map(Path, sys.argv[1:])
+with os.fdopen(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+    f.write(sys.stdin.read())
+(workspace / "workspace_probe.py").write_text("print('workspace snapshot probe')\\n")
+"""
+    as_user(user, [sys.executable, "-c", write, str(work), str(path)], umask=0o027,
+            text=True, input=json.dumps(config))
+    assert stat.S_IMODE((work / config["file"]).stat().st_mode) == 0o640
+    return path, coords["task_id"]
+
+
+def verify_probe_admission(operator, state, task_id, user, me):
+    code = """
+from pathlib import Path
+import sys
+from lab.ledger import Ledger
+ledger = Ledger(Path(sys.argv[1]) / "l0")
+delivery, = [r for r in ledger.records("task-deliveries") if r["task_id"] == sys.argv[2]]
+job, = [r for r in ledger.records("dev-admissions") if r["task_id"] == sys.argv[2]]
+assert job["bundle"] == delivery["artifact"]
+print(job["dev_run_id"])
+"""
+    job = as_user(operator, [sys.executable, "-B", "-c", code, str(state), task_id],
+                  capture_output=True, text=True).stdout.strip()
+    params = {"task_id": task_id, "revision": 1, "attempt": 1, "dev_run_id": job}
+    for _ in range(200):
+        reply = rpc(user, me["endpoint"], me["token"], "dev.result", params, me)
+        assert reply["ok"], reply.get("error")
+        result = reply["result"]
+        if result["status"] == "failed":
+            assert result["verdict"] == "infra_failure", result
+            break
+        assert result["status"] in ("running", "queued"), result
+        time.sleep(.05)
+    else:
+        raise RuntimeError("expected a terminal infrastructure result from the socket fixture")
+    print("PASS identical admitted and frozen bundle; dev.result reports the intentional engine outage")
+
+
 def main():
     if sys.platform != "linux" or os.geteuid() != 0:
         raise SystemExit("Run in the disposable Linux container described in M1-10-prep.md")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workspace-probe", action="store_true", help="exercise freeze and dev.run "
+                        "with the full ops/seat Linux fixture")
+    args = parser.parse_args()
     operator = pwd.getpwnam("fixtureop")
     seats = [pwd.getpwnam(name) for name in ("fixturea", "fixtureb")]
     if operator.pw_uid == 0 or len({u.pw_gid for u in [operator, *seats]}) != 3:
@@ -97,7 +172,10 @@ with socket.socket(socket.AF_UNIX) as listener:
     listener.listen()
     while True:
         connection, _ = listener.accept()
-        connection.close()
+        with connection:
+            if connection.recv(4096):
+                connection.sendall(b"HTTP/1.1 503 No solver engine in identity fixture\\r\\n"
+                                   b"Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n")
 """
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="d3-uid-") as tmp:
         root = Path(tmp)
@@ -105,9 +183,15 @@ with socket.socket(socket.AF_UNIX) as listener:
         home = owned_directory(root / "operator-home", operator, 0o750)
         state = owned_directory(root / "state", operator, 0o700)
         sockets = owned_directory(root / "sockets", operator, 0o711)
-        work = {u.pw_uid: owned_directory(root / u.pw_name, u, 0o700) for u in seats}
+        if args.workspace_probe:
+            private_homes = {u.pw_uid: Path(u.pw_dir) for u in seats}
+            for u in seats:
+                info = private_homes[u.pw_uid].stat()
+                assert info.st_uid == u.pw_uid and stat.S_IMODE(info.st_mode) == 0o700
+        work = {u.pw_uid: owned_directory(root / u.pw_name, u, 0o2750) for u in seats}
         docker = owned_directory(root / "engine", operator, 0o711) / "docker.sock"
         admin = sockets / "admin.sock"
+        daemon_env = {**os.environ, "DOCKER_HOST": "unix://" + str(docker)}
         secret = secrets.token_urlsafe(32)
         secret_file = home / "operator.token"
         secret_file.touch(mode=0o600)
@@ -121,7 +205,7 @@ with socket.socket(socket.AF_UNIX) as listener:
             as_user(operator, [sys.executable, "-c",
                                 "import socket,sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])",
                                 str(docker)])
-            with listening_process(operator, daemon, admin):
+            with listening_process(operator, daemon, admin, env=daemon_env):
                 verify_endpoint(admin, operator.pw_uid, operator.pw_gid, 0o600)
                 for user in seats:
                     sid = user.pw_name
@@ -136,7 +220,15 @@ with socket.socket(socket.AF_UNIX) as listener:
                     verify_endpoint(endpoint, operator.pw_uid, user.pw_gid, 0o660)
 
             # Restart from the actual ledger, then inspect the recreated endpoints.
-            with listening_process(operator, daemon, admin):
+            with listening_process(operator, daemon, admin, env=daemon_env):
+                if args.workspace_probe:
+                    pi = pwd.getpwnam("fixturepi")
+                    pi_seat = dict(example("seat-pi-1"), seat_id=pi.pw_name, approval="Approval-PI",
+                                   endpoint=str(sockets / (pi.pw_name + ".sock")))
+                    result = rpc(operator, admin, secret, "seat.register", dict(
+                        seat=pi_seat, owner_uid=pi.pw_uid, socket_gid=pi.pw_gid,
+                        expires_utc_ms=time.time_ns() // 1_000_000 + 300_000))
+                    assert result["ok"], result.get("error")
                 for user, other in (seats, seats[::-1]):
                     me, them = creds[user.pw_name], creds[other.pw_name]
                     own, foreign = Path(me["endpoint"]), Path(them["endpoint"])
@@ -156,7 +248,15 @@ with socket.socket(socket.AF_UNIX) as listener:
                               "--l0", str(state / "l0"), "--docker-socket", str(docker),
                               "--own-socket", str(own), "--workspace", str(work[user.pw_uid]),
                               "--other-socket"]
-                    as_user(user, [*verify, str(foreign)])
+                    check_args = [*verify, str(foreign)]
+                    if args.workspace_probe:
+                        probe_path, task_id = prepare_probe(operator, admin, secret, user, me,
+                                                            work[user.pw_uid], private_homes[user.pw_uid],
+                                                            pi.pw_name)
+                        check_args.extend(["--probe-config", str(probe_path)])
+                    as_user(user, check_args, umask=0o027)
+                    if args.workspace_probe:
+                        verify_probe_admission(operator, state, task_id, user, me)
                     if user == seats[0]:
                         missing = subprocess.run([*verify, str(sockets / "missing.sock")], **identity(user),
                                                  capture_output=True, text=True)

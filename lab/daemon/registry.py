@@ -12,6 +12,10 @@ import time
 from .policy import ServiceError, digest, seat_errors, validate
 
 
+TOKEN_TTL_MS = 15 * 60_000
+RENEW_WINDOW_MS = 5 * 60_000
+
+
 def now_ms():
     return time.time_ns() // 1_000_000
 
@@ -50,7 +54,7 @@ class Registry:
                     or (self.endpoint_enabled(credential)
                         and seat["endpoint"] != str(self.sockets / (key + ".sock")))):
                 raise ValueError("seat registration is inconsistent with its approval or credential")
-        self.approval_ids = set(approvals)
+        self.approvals = approvals
 
     def endpoint_enabled(self, credential):
         # A dormant legacy record retains its originally approved path. It may be
@@ -137,7 +141,9 @@ class Registry:
                 raise ServiceError("invalid_group", "another registered seat belongs to this group")
         return gid
 
-    def prepare(self, seat, expires_utc_ms, owner_uid=None, socket_gid=None):
+    def prepare(self, seat, expires_utc_ms, owner_uid=None, socket_gid=None, renew_on_activity=False):
+        if type(renew_on_activity) is not bool:
+            raise ServiceError("invalid_request", "renew_on_activity must be a boolean")
         validate("seat", seat)
         errors = seat_errors(seat)
         if errors:
@@ -147,7 +153,7 @@ class Registry:
             raise ServiceError("invalid_endpoint", "expected the dedicated socket for this seat")
         if gen != self.seats.get(sid, {}).get("generation", 0) + 1:
             raise ServiceError("invalid_generation", "generation must advance by exactly one")
-        if seat["approval"] in self.approval_ids:
+        if seat["approval"] in self.approvals:
             raise ServiceError("approval_reused", "approval ID already used")
         issued = now_ms()
         if type(expires_utc_ms) is not int or expires_utc_ms <= issued:
@@ -158,10 +164,12 @@ class Registry:
                         object=digest(seat), scope={"action": "seat.register", "seat_id": sid,
                                                     "generation": gen, "allowed_verbs": seat["allowed_verbs"]},
                         owner_uid=uid, socket_gid=gid, issued_utc_ms=issued, expires_utc_ms=expires_utc_ms)
+        if renew_on_activity:
+            approval["scope"]["renew_on_activity"] = True
         token = secrets.token_urlsafe(32)
         credential = dict(credential_id=digest(secrets.token_hex(32)), token_digest=token_hash(token),
                           seat_id=sid, generation=gen, owner_uid=uid, socket_gid=gid,
-                          expires_utc_ms=min(expires_utc_ms, issued + 15 * 60 * 1000))
+                          expires_utc_ms=min(expires_utc_ms, issued + TOKEN_TTL_MS))
         return approval, credential, token
 
     def register(self, seat, approval, credential):
@@ -174,7 +182,35 @@ class Registry:
         self.seats[sid] = seat
         self.credentials[sid] = credential
         self.identifiers[credential["token_digest"]] = credential["credential_id"]
-        self.approval_ids.add(approval["id"])
+        self.approvals[approval["id"]] = approval
+
+    def renew(self, seat_id, generation, credential_id, *, activity=False):
+        """Renew the current live lease without replacing its secret, generation or approval."""
+        if type(seat_id) is not str or type(generation) is not int or type(credential_id) is not str:
+            raise ServiceError("invalid_request", "expected seat_id, integer generation and credential_id")
+        row = self.credentials.get(seat_id)
+        at = now_ms()
+        if (row is None or generation != row["generation"] or credential_id != row["credential_id"]
+                or credential_id in self.revoked or row["expires_utc_ms"] <= at):
+            if activity:
+                return None   # A call admitted before expiry may already have committed.
+            raise ServiceError("unauthorized", "credential is no longer active")
+        approval = self.approvals[self.seats[seat_id]["approval"]]
+        until = min(at + TOKEN_TTL_MS, approval["expires_utc_ms"])
+        due = row["expires_utc_ms"] - at <= RENEW_WINDOW_MS
+        if due and until > row["expires_utc_ms"] and (not activity or approval["scope"].get("renew_on_activity")):
+            renewed = dict(row, expires_utc_ms=until)
+            key = f"renew/{credential_id}/{row['expires_utc_ms']}"
+            if self.ledger.append("seat-credentials", renewed, key) != "new":
+                raise ServiceError("conflict", "credential lease already advanced")
+            self.credentials[seat_id] = row = renewed
+        return {k: row[k] for k in ("seat_id", "generation", "credential_id", "expires_utc_ms")}
+
+    def renew_current(self, credential_id):
+        for row in self.credentials.values():
+            if row["credential_id"] == credential_id:
+                return self.renew(row["seat_id"], row["generation"], credential_id)
+        raise ServiceError("unknown_credential", "current credential not found")
 
     def revoke(self, credential_id):
         if not any(r["credential_id"] == credential_id for r in self.credentials.values()):

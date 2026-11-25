@@ -1,6 +1,8 @@
+#!/usr/bin/env python3
 """One authenticated D3 request over a Unix stream socket."""
 import argparse
 import json
+import os
 import socket
 import sys
 from pathlib import Path
@@ -12,6 +14,10 @@ def call(endpoint, token, verb, *, seat_id=None, generation=None, **params):
     request = {"verb": verb, "params": params, "token": token}
     if seat_id is not None:
         request.update(seat_id=seat_id, generation=generation)
+    return exchange(endpoint, request)
+
+
+def exchange(endpoint, request):
     wire = json.dumps(request, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode() + b"\n"
     if len(wire) > MAX_FRAME:
         raise ValueError("request exceeds frame limit")
@@ -25,6 +31,36 @@ def call(endpoint, token, verb, *, seat_id=None, generation=None, **params):
     if not answer.endswith(b"\n"):
         raise ValueError("incomplete daemon response")
     return json.loads(answer)
+
+
+def seat_main():
+    """Standalone, standard-library-only lab command for an isolated seat."""
+    p = argparse.ArgumentParser(prog="lab", description="Call a D3 seat verb over its Unix socket.")
+    p.add_argument("verb", help="e.g. task.list, task.show, input.list, dev.run, freeze or task.accept")
+    for flag, env in (("socket", "SOCKET"), ("token-file", "TOKEN_FILE"),
+                      ("seat-id", "ID"), ("generation", "GENERATION")):
+        default = os.environ.get("LAB_SEAT_" + env)
+        p.add_argument("--" + flag, default=default, required=not default,
+                       type=int if flag == "generation" else str, help="default: LAB_SEAT_" + env)
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--params", help="JSON object; use --params-file - for stdin")
+    source.add_argument("--params-file", help="path to a JSON object, or - for stdin")
+    args = p.parse_args()
+    try:
+        raw = args.params if args.params is not None else "{}"
+        if args.params_file is not None:
+            raw = sys.stdin.buffer.read() if args.params_file == "-" else Path(args.params_file).read_bytes()
+        params = json.loads(raw)
+        if not isinstance(params, dict):
+            raise ValueError("expected a JSON object")
+        req = {"verb": args.verb, "params": params, "seat_id": args.seat_id,
+               "generation": args.generation, "token": Path(args.token_file).read_text().strip()}
+        result = exchange(args.socket, req)
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"ok": False, "error": "client_error", "message": str(exc)}))
+        return 2
+    print(json.dumps(result, ensure_ascii=False))
+    return int(not result["ok"])
 
 
 def main():
@@ -44,4 +80,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(seat_main() if Path(sys.argv[0]).name == "lab" else main())

@@ -95,7 +95,7 @@ class Server:
         self.stop = asyncio.Event()
         self.serial = asyncio.Lock()
         self.verbs = {v for verbs in VERBS["by_role"].values() for v in verbs}
-        self.verbs.update({"seat.register", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
+        self.verbs.update({"seat.register", "seat.renew", "seat.revoke", "card.issue", "delivery.record", "events.validate", "adapter.validate"})
 
     @staticmethod
     def socket_permissions(path, gid):
@@ -131,8 +131,8 @@ class Server:
             raise
 
     async def register(self, params):
-        if not {"seat", "expires_utc_ms"} <= params.keys() <= {"seat", "expires_utc_ms", "owner_uid", "socket_gid"}:
-            raise ServiceError("invalid_request", "expected seat, expiry and optional owner_uid/socket_gid")
+        if not {"seat", "expires_utc_ms"} <= params.keys() <= {"seat", "expires_utc_ms", "owner_uid", "socket_gid", "renew_on_activity"}:
+            raise ServiceError("invalid_request", "expected seat, expiry and optional owner_uid, socket_gid, renew_on_activity")
         seat = params["seat"]
         approval, cred, token = self.registry.prepare(**params)
         sid, gid = cred["seat_id"], cred["socket_gid"]
@@ -174,6 +174,10 @@ class Server:
                 raise ServiceError("invalid_request", "unexpected operator identity fields")
             if verb == "seat.register":
                 return await self.register(params)
+            if verb == "seat.renew":
+                if set(params) != {"credential_id"} or not isinstance(params["credential_id"], str):
+                    raise ServiceError("invalid_request", "expected credential_id")
+                return self.registry.renew_current(params["credential_id"])
             if verb == "seat.revoke":
                 if set(params) != {"credential_id"} or not isinstance(params["credential_id"], str):
                     raise ServiceError("invalid_request", "expected credential_id")
@@ -188,7 +192,9 @@ class Server:
         seat, audit["credential_id"] = self.registry.authenticate(sid, request, uid)
         if set(request) != {"verb", "params", "token", "seat_id", "generation"}:
             raise ServiceError("invalid_request", "unexpected seat request fields")
-        return self.tasks.call(seat, verb, params)
+        result = self.tasks.call(seat, verb, params)
+        self.registry.renew(sid, seat["generation"], audit["credential_id"], activity=True)
+        return result
 
     async def connection(self, sid, reader, writer):
         audit = dict(endpoint_seat=sid, credential_id=None, verb=None, params_digest=None,

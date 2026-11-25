@@ -51,6 +51,8 @@ for number in "$seat_uid" "$seat_gid"; do
 done
 seat_home=/Users/$seat
 sockets=/Users/Shared/sapper-lab-seats
+workspaces=/Users/Shared/sapper-lab-workspaces
+workspace=$workspaces/$seat
 lock=/private/var/run/sapper-lab-seat-provision.lock
 user_record=/Users/$seat
 
@@ -107,6 +109,7 @@ if ((apply)); then
     unused_record /Users PrimaryGroupID "$seat_gid"
     unused_record /Groups GroupMembership "$seat"
     [[ ! -e $seat_home && ! -L $seat_home ]] || die "seat HOME already exists: $seat_home"
+    [[ ! -e $workspace && ! -L $workspace ]] || die "seat workspace already exists: $workspace"
 fi
 
 # More seats can share the same daemon-owned endpoint directory. Only adopt an
@@ -125,6 +128,22 @@ else
     privileged 'Let the unprivileged daemon create and clean up seat sockets.' /usr/sbin/chown -h "$operator" "$sockets"
 fi
 
+# A root-owned parent lets seats reach their known workspace paths without
+# granting another seat permission to list or replace those directories.
+if [[ -e $workspaces || -L $workspaces ]]; then
+    [[ -d $workspaces && ! -L $workspaces ]] || die "workspace parent path is already occupied"
+    if ((apply)); then
+        [[ $(/usr/bin/stat -f '%u:%Op' "$workspaces") == "0:40711" ]] ||
+            die "existing workspace parent requires root ownership and mode 0711"
+        no_acl "$workspaces"
+    fi
+    printf '# Reuse %s after checking root ownership, mode 0711 and ACL.\n' "$workspaces"
+else
+    privileged 'Create the root-owned workspace namespace under /Users/Shared.' /bin/mkdir -m 0700 "$workspaces"
+    privileged 'Clear inherited ACLs on the workspace namespace.' /bin/chmod -N "$workspaces"
+    privileged 'Allow traversal to a known workspace without directory listing.' /bin/chmod 0711 "$workspaces"
+fi
+
 privileged 'Create the dedicated local group with the chosen unused primary GID.' \
     /usr/sbin/dseditgroup -o create -n . -i "$seat_gid" "$seat_group"
 privileged 'Create the new seat user in the local directory node.' \
@@ -141,10 +160,19 @@ privileged 'Keep password login disabled; the operator can enter the seat using 
     /usr/bin/dscl . -create "$user_record" Password '*'
 privileged 'Create a fresh HOME accessible only to its owner.' /bin/mkdir -m 0700 "$seat_home"
 privileged 'Clear inherited HOME ACLs while the directory is still owned by root.' /bin/chmod -N "$seat_home"
+privileged 'Set the seat login shell umask for new workspace directories and source files.' \
+    /bin/sh -c 'umask 077; printf "%s\n" "umask 0027" > "$1/.zshenv"' sh "$seat_home"
+privileged 'Give the seat its private shell configuration before handing over its HOME.' \
+    /usr/sbin/chown -h "$seat_uid:$seat_gid" "$seat_home/.zshenv"
 privileged 'Assign the private HOME to the selected seat UID and GID.' \
     /usr/sbin/chown -h "$seat_uid:$seat_gid" "$seat_home"
 privileged 'Give the prepared local seat its unused numeric UID.' \
     /usr/bin/dscl . -create "$user_record" UniqueID "$seat_uid"
+
+privileged 'Create the separate workspace for code that the seat shares with the daemon.' /bin/mkdir -m 0700 "$workspace"
+privileged 'Clear inherited ACLs on the workspace before granting seat access.' /bin/chmod -N "$workspace"
+privileged 'Give workspace ownership to the seat and its dedicated group.' /usr/sbin/chown -h "$seat_uid:$seat_gid" "$workspace"
+privileged 'Grant the daemon group read and traversal; inherit that group in subdirectories.' /bin/chmod 2750 "$workspace"
 
 if ((apply)); then
     [[ $(/usr/bin/id -u "$seat") == "$seat_uid" && $(/usr/bin/id -g "$seat") == "$seat_gid" ]] ||
@@ -154,6 +182,8 @@ if ((apply)); then
         die "seat has unexpected group membership; inspect it before use"
     [[ $(/usr/bin/stat -f '%u:%g:%Op' "$seat_home") == "$seat_uid:$seat_gid:40700" ]] ||
         die "seat HOME ownership or mode mismatch"
+    [[ $(/usr/bin/stat -f '%u:%g:%Op' "$workspace") == "$seat_uid:$seat_gid:42750" ]] ||
+        die "seat workspace ownership or mode mismatch"
 fi
 privileged 'Allow the daemon operator to set the group of this seat socket without root.' \
     /usr/sbin/dseditgroup -o edit -n . -a "$operator" -t user "$seat_group"
@@ -164,3 +194,4 @@ else
     privileged 'Release the root-owned allocation lock.' /bin/rmdir "$lock"
 fi
 printf '# After applying, start a fresh operator login and check id -G before launching the daemon.\n'
+printf '# Register workspace %s; direct launchers must set umask 0027 before exec.\n' "$workspace"

@@ -238,6 +238,7 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(conflict["error"], "conflict")
         self.success(self.do(report, "task.done", expected_seq=3, request_key="report-done"))
         review = self.review(report, receipt["receipt"])
+        self.success(self.do(review, "task.ack", expected_seq=1, request_key="review-ack"))
         body = self.success(self.do(review, "deliverable.read"))["artifact_content"]
         self.assertEqual((body["content"], body["content_digest"]), (content, sha256(content.encode())))
 
