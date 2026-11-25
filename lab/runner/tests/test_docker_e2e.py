@@ -105,7 +105,7 @@ class DockerEndToEndTests(unittest.TestCase):
                     ],
                 },
             )
-            spec["protocol"].update(min_interval_ms=0, close_tolerance_ms=50)
+            spec["protocol"].update(min_interval_ms=0, close_tolerance_ms=150)  # D-004 provisional M0 value
             spec["budget"].update(
                 total_wall_seconds=3, wall_seconds=3, cpu_seconds=10, mem_mib=256
             )
