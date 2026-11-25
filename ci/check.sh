@@ -27,7 +27,7 @@ grep -E "exact matches|vectors|chain" "$LOG" | tail -3
 echo "[5/5] dataset releases verify; unit tests of lab packages"
 cd "$ROOT"
 run "$PY" -B -m lab.dataset verify packages/scheduling/releases/tiny-v1 --lock packages/scheduling/releases.lock.json
-run "$PY" -B -m unittest discover -s lab -t . -p "test*.py"
+for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do run "$PY" -B -m unittest discover -s "$d" -p "test*.py"; done
 grep -E "^Ran [0-9]+ tests" "$LOG" | tail -1
 grep -E "^OK tiny-v1" "$LOG" | tail -1
 cd "$ROOT/spec"
