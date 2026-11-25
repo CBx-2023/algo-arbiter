@@ -13,6 +13,8 @@ class DockerPilotTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             evidence = run(deps=os.environ["SEAT_LINUX_DEPS"], real=False, out=Path(tmp)/"pilot.json")
         self.assertEqual(evidence["decision"]["state"], "accepted")
-        self.assertEqual(evidence["meter"]["total_tokens"], 480)
+        self.assertEqual(evidence["meter"]["total_tokens"], 11 * 60)
+        self.assertEqual([r["verb"] for r in evidence["trace"][:5]],
+                         ["task.ack", "input.list", "task.start", "task.ack", "input.list"])
         self.assertEqual([row["case"] for row in evidence["verified"]["cases"]], ["odd-pair", "buffer-detour"])
         self.assertTrue(all(r["provider_secret_scan"] == "passed" for r in evidence["key_audit"].values()))

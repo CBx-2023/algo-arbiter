@@ -4,18 +4,20 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def next_action(state):
-    if state["state"] == "issued":
-        return {"verb": "task.ack"}
-    if not state["discovered"]:
-        return {"verb": "input.list"}
-    for name in state["cases"]:
-        if name not in state["runs"]:
-            return {"verb": "dev.run", "case": name}
-    for name in state["cases"]:
-        if state["results"].get(name, {}).get("verdict") != "valid":
-            return {"verb": "dev.result", "case": name}
-    return {"verb": "task.done" if state["frozen"] else "freeze"}
+def next_action(observation):
+    # Replay the paid attempt's first five choices before exercising recovery.
+    turn = 25 - observation["turns_left"]
+    prefix = ["task.ack", "input.list", "task.start", "task.ack", "input.list"]
+    actions = observation["available_actions"]
+    if turn == 5:
+        assert observation["receipt"]["state"] == "acknowledged"
+        assert observation["current"]["state"] == "in_progress"
+        assert {a["args"]["case"] for a in actions if a["args"]["verb"] == "dev.run"} == {"odd-pair", "buffer-detour"}
+    if turn <= len(prefix):
+        return {"tool": "lab", "args": {"verb": prefix[turn - 1]}}
+    if turn == 6:
+        assert observation["consecutive_no_progress"] >= 2
+    return next((a for a in actions if a["args"]["verb"] == "dev.run"), actions[0])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -33,9 +35,9 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(size))
             if req["model"] != "deepseek-flash" or req["thinking"] != {"type": "disabled"}:
                 raise ValueError
-            state = json.loads(req["messages"][-1]["content"])["seat_state"]
-            action = json.dumps({"tool": "lab", "args": next_action(state)})
-        except (KeyError, TypeError, ValueError):
+            observation = json.loads(req["messages"][-1]["content"])
+            action = json.dumps(next_action(observation))
+        except (KeyError, TypeError, ValueError, AssertionError):
             self.send_error(400)
             return
         result = {"object": "chat.completion", "id": "offline", "model": "deepseek-flash",
