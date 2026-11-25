@@ -168,7 +168,6 @@ class DockerEndToEndTests(unittest.TestCase):
                 json.loads(ledger.get(manifest["rules"])),
                 receipts[0],
                 manifest,
-                manifest["protocol"]["max_candidate_bytes"],
             )
             self.assertTrue(referee.verify_signature(verdict))
             self.assertEqual((verdict["status"], verdict["objective"]), ("valid", 24))
