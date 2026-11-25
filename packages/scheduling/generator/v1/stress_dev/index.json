@@ -1,0 +1,77 @@
+{
+  "cross_partition_isolation": {
+    "pairwise": {
+      "dev__vs__stress_dev/balance_capacity_conflict": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      },
+      "dev__vs__stress_dev/staggered_batch_arrival": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      },
+      "dev__vs__wp11_sample_54": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      },
+      "stress_dev/balance_capacity_conflict__vs__stress_dev/staggered_batch_arrival": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      },
+      "stress_dev/balance_capacity_conflict__vs__wp11_sample_54": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      },
+      "stress_dev/staggered_batch_arrival__vs__wp11_sample_54": {
+        "exact_digest_overlap": 0,
+        "job_iso_overlap": 0,
+        "structural_multiset_overlap": 0
+      }
+    },
+    "partition_counts": {
+      "dev": 135,
+      "stress_dev/balance_capacity_conflict": 15,
+      "stress_dev/staggered_batch_arrival": 15,
+      "wp11_sample_54": 54
+    },
+    "total_instances": 219,
+    "unique_exact_digests": 219,
+    "unique_job_iso_hashes": 219,
+    "unique_structural_multiset_hashes": 219,
+    "zero_exact_duplicates": true,
+    "zero_job_isomorphisms": true
+  },
+  "families": [
+    {
+      "catalog_path": "balance_capacity_conflict/catalog.json",
+      "count": 15,
+      "diagnostics_path": "balance_capacity_conflict/diagnostics.json",
+      "dir": "balance_capacity_conflict",
+      "family": "balance_capacity_conflict",
+      "generator_spec_digest": "sha256:2b739393cc0118805e26153ff47c9e7029d354705402f2a17af3c953d7ccf828",
+      "generator_spec_id": "ding-stress-balance-capacity-conflict-v1",
+      "generator_spec_version": "1.0.0",
+      "spec_path": "balance_capacity_conflict/generator_spec.json",
+      "unique_digests": 15
+    },
+    {
+      "catalog_path": "staggered_batch_arrival/catalog.json",
+      "count": 15,
+      "diagnostics_path": "staggered_batch_arrival/diagnostics.json",
+      "dir": "staggered_batch_arrival",
+      "family": "staggered_batch_arrival",
+      "generator_spec_digest": "sha256:e24a41cf7f70b4c2c71856525ad36e5fb56f4c59b606add9dbfbcac83a8f06aa",
+      "generator_spec_id": "ding-stress-staggered-batch-arrival-v1",
+      "generator_spec_version": "1.0.0",
+      "spec_path": "staggered_batch_arrival/generator_spec.json",
+      "unique_digests": 15
+    }
+  ],
+  "namespace": "stress-dev",
+  "schema": "sapper-lab/stress-dev-index@1",
+  "total_stress_instances": 30
+}
