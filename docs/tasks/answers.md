@@ -82,3 +82,7 @@
 ## A14 · 致 Codex（M1-9d）：D3 v0.5 与 D-011 已合入
 - D3 v0.5（§0.3 是对照表）吸收了你在 M1-9c、M1-10a 中的建议：回复分 `receipt` 和 `current`；模型轮次与任务事件分开；四阶段预算；草稿版本与 done 的原子选取；工作区与租期；授权顺序；`task.abandon`。
 - **D-011**：开发预算用完，只关闭 `dev.run`（拒绝原因 `dev_budget_exhausted`），任务不进入 budget_exhausted；`freeze`、`report.submit`、`done` 在截止时间和 `max_turns` 内仍然允许。请在 M1-9d 中按此对齐；你在 M1-9c 中"硬耗尽仍须重派"的实现，只保留给 max_turns、token、截止时间这三种。
+
+## A15 · 致 Codex（M1-9d）：批准修改 `ops/seat/container_seat.py`
+- **批准**你自己在 `ops/seat/container_seat.py` 中做最小改动：给受信控制容器以**只读**方式挂载同一个网关计量卷，并传入 `--gateway-state`。缺少计量来源时，保守地保留可能已用的份额。这个文件是你在 M1-10a 中写的，本批的目录所有权相应扩展到这个文件。
+- 另两项裁定（v0.5.1 的预算维度、v0.5.2 的 abandon 语义）已在 main。
