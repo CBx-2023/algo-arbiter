@@ -18,6 +18,8 @@ RID = "M1-10a-review"
 ALGO = "seat-lite-1"
 PI = "seat-pi-1"
 AUD = "seat-aud-1"
+PEER = "seat-lite-check"
+PEER_TASK = "M1-10a-peer"
 MODEL = "deepseek-flash"
 TARGETS = ("odd-pair", "buffer-detour")
 ROOT = D3.parents[2]
@@ -59,11 +61,13 @@ def prepare():
         ("seat-pi-1", PI, 21002, 22002, None),
         ("seat-algorithm-container", ALGO, 21001, 22001, "seat.token"),
         ("seat-auditor-1", AUD, 21003, 22003, "auditor.token"),
+        ("seat-algorithm-container", PEER, 21004, 22004, "peer-old.token"),
     ]:
         seat = example(name)
         seat.update(seat_id=sid, generation=1, endpoint=str(SOCKETS / (sid + ".sock")), approval="Approve-"+sid)
-        if sid == ALGO:
-            seat.update(adapter="lab-lite-agent", model=MODEL, workspace="/seat-work", allowed_verbs=allowed)
+        if sid in (ALGO, PEER):
+            seat.update(adapter="lab-lite-agent", model=MODEL, workspace="/seat-work" if sid == ALGO else "/peer-work",
+                        allowed_verbs=allowed)
             seat["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60, max_turns=24,
                                   tokens={"limit": 200000, "enforcement": "hard"})
         credential = admin("seat.register", seat=seat, expires_utc_ms=exp, owner_uid=uid, socket_gid=gid,
@@ -71,6 +75,11 @@ def prepare():
         if tokenfile:
             with os.fdopen(os.open(OP / tokenfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
                 out.write(credential["token"] + "\n")
+        if sid == PEER:
+            seat.update(generation=2, approval="Rotate-" + PEER)
+            current = admin("seat.register", seat=seat, expires_utc_ms=exp, owner_uid=uid, socket_gid=gid)
+            with os.fdopen(os.open(OP / "peer.token", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
+                out.write(current["token"] + "\n")
     card = example("task-card-example")
     card.update(task_id=TID, seat_id=ALGO, role="algorithm", issued_by=PI, hypothesis=None,
                 goal="Run the preloaded faithful BGA on tiny-v1.1 odd-pair and buffer-detour. Verify each valid result, freeze that code, then deliver.",
@@ -79,7 +88,10 @@ def prepare():
     card["acceptance"]["human_criteria"] = ["Frozen source matches the supplied faithful BGA; both named cases have signed valid selections."]
     card["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60, max_turns=24,
                           tokens={"limit":200000,"enforcement":"hard"})
-    return admin("card.issue", card=card)
+    issued = admin("card.issue", card=card)
+    admin("card.issue", card=dict(card, seat_id=PEER, task_id=PEER_TASK,
+                                   goal="Identity check only; no model grant or development execution."))
+    return issued
 
 
 def review_card():

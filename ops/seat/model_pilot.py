@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from .container_seat import SeatContainers, docker
+from .container_seat import SeatContainers
 
 ROOT = Path(__file__).resolve().parents[2]
 TASK = "M1-10a-work"
@@ -34,7 +34,7 @@ def run(*, deps, real=False, out):
         box.gateway([*GATEWAY, "issue", "--state", "/meter", "--daemon-l0", box.control_state+"/l0",
                      "--seat-id", box.seat_id, "--generation", "1", "--task-id", TASK,
                      "--token-file", "/run/operator/gateway.token"])
-        execution = box.agent(TASK, model=MODEL, max_turns=24)
+        execution = box.agent(TASK, model=MODEL, max_turns=24, foreign_task_id="M1-10a-peer")
         evidence["trace"] = [json.loads(line) for line in execution["output"].splitlines()]
         evidence["isolation"] = execution["isolation"]
         evidence["exit_code"] = execution["exit_code"]
@@ -56,10 +56,7 @@ def run(*, deps, real=False, out):
         if decision["state"] != "accepted":
             raise ValueError("independent auditor did not accept")
         evidence.update(verified=verified, decision=decision, history=json.loads(box.operator([*OPERATOR, "history"])))
-        args = ["--key-file","/run/private/upstream.key"] if real else ["--fake-key"]
-        logs = docker("logs", box.gw)
-        evidence["key_audit"] = json.loads(box.gateway([*GATEWAY,"audit","--state","/meter",*args,"--stdin-log"],
-                                                       data=logs.stdout+logs.stderr))
+        evidence["key_audit"] = box.audit_logs()
         save()
     return evidence
 
