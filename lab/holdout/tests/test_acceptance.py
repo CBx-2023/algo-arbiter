@@ -4,14 +4,12 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
-from pathlib import Path
 import select
 import signal
 import stat
 import subprocess
 import sys
 import time
-import unittest
 
 from lab.daemon.tests.test_socket import ROOT, SocketFixture
 from lab.ledger import Ledger
@@ -21,7 +19,8 @@ def encodings(secret):
     """Probe complete secret representations without including them in assertion diagnostics."""
     return {secret, secret.hex().encode(), secret.hex().upper().encode(),
             base64.b64encode(secret), base64.b64encode(secret).rstrip(b"="),
-            base64.urlsafe_b64encode(secret), base64.urlsafe_b64encode(secret).rstrip(b"=")}
+            base64.urlsafe_b64encode(secret), base64.urlsafe_b64encode(secret).rstrip(b"="),
+            json.dumps(list(secret), separators=(",", ":")).encode(), json.dumps(list(secret)).encode()}
 
 
 def no_disclosure(test, files, secret):
@@ -36,7 +35,7 @@ def no_disclosure(test, files, secret):
 class HoldoutAcceptanceTest(SocketFixture):
     def setUp(self):
         super().setUp()
-        self.authority = self.base / "holdout-l0"
+        self.authority = self.base.resolve() / "holdout-l0"
         self.authority.mkdir(mode=0o700)
         self.assertEqual(stat.S_IMODE(self.authority.stat().st_mode), 0o700)
         self.assertFalse(self.authority.resolve().is_relative_to(ROOT.resolve()))
@@ -146,6 +145,8 @@ runpy.run_module('lab.holdout', run_name='__main__')
         with self.assertRaises(HoldoutError):
             service.approve(study, "derive", "sha256:" + "0" * 64, "Mismatched", expires)
         with self.assertRaises(HoldoutError):
+            service.approve(study, "derive", registered["preregistration"], "Expired", 1)
+        with self.assertRaises(HoldoutError):
             service.approve(study, "reveal", registered["preregistration"], "Premature", expires)
         def approve():
             return Holdout(self.authority).approve(study, "derive", registered["preregistration"],
@@ -195,6 +196,7 @@ runpy.run_module('lab.holdout', run_name='__main__')
         # objects, binary SQLite files, indexes, daemon stderr and captured CLI output.
         def check_secrecy():
             paths = [f for f in self.authority.rglob("*") if f.is_file() and f != salt_path]
+            paths.extend(f for f in self.state.rglob("*") if f.is_file())
             no_disclosure(self, [*paths, self.command_log, self.base / "daemon.log"], raw_salt)
         check_secrecy()
 
@@ -209,7 +211,7 @@ runpy.run_module('lab.holdout', run_name='__main__')
         service.approve(study, "reveal", closed["close"], "Approval-Pilot-Reveal", expires)
         service.retire(study, export)
         export_bytes = export.read_bytes()
-        service.retire(study, export)
+        self.cli(["--l0", str(self.authority), "retire", study, "--out", str(export)])
         self.assertTrue(export.read_bytes() == export_bytes, "release was not byte-identical on replay")
         check_secrecy()
         self.assertTrue(raw_salt.hex().encode() in export_bytes,
@@ -218,7 +220,8 @@ runpy.run_module('lab.holdout', run_name='__main__')
         # Model a third-party verifier in a workspace with no private L0 path.
         # Only the published release and previously pinned registration are supplied.
         self.authority.rename(self.base / "private-offline")
-        verified = verify_release(export, registered["preregistration"])
+        verified = self.cli(["verify", str(export), "--prereg", registered["preregistration"]])
+        no_disclosure(self, [self.command_log], raw_salt)
         self.assertEqual(verified["count"], 9)
         self.assertTrue(verified["batch"] == derived["batch"], "public derivation produced a different manifest")
         release = json.loads(export_bytes)
