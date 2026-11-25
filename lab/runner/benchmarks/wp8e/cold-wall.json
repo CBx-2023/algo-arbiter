@@ -1,0 +1,68 @@
+{
+  "method": "host polls /output/.first-instruction every 1 ms; solver touches it at start, then sleeps 0.15s and exits",
+  "input": "public g11-none",
+  "solver_wall_s": 3,
+  "total_wall_s": 10,
+  "counted_phases": [
+    "solve"
+  ],
+  "unit": "epoch ms",
+  "main_1261ffc": [
+    {
+      "trial": 0,
+      "sealed": 1795610175034,
+      "D": 1795610178034,
+      "plan": 1795610175008,
+      "first_observed": 1795610175361.114,
+      "available_ms": 2672.9,
+      "state": "completed"
+    },
+    {
+      "trial": 1,
+      "sealed": 1795610175789,
+      "D": 1795610178789,
+      "plan": 1795610175761,
+      "first_observed": 1795610176130.23,
+      "available_ms": 2658.8,
+      "state": "completed"
+    },
+    {
+      "trial": 2,
+      "sealed": 1795610176553,
+      "D": 1795610179553,
+      "plan": 1795610176531,
+      "first_observed": 1795610176894.165,
+      "available_ms": 2658.8,
+      "state": "completed"
+    }
+  ],
+  "wp8e_gate": [
+    {
+      "trial": 0,
+      "sealed": 1795610394641,
+      "D": 1795610397641,
+      "plan": 1795610394269,
+      "first_observed": 1795610394735.625,
+      "available_ms": 2905.4,
+      "state": "completed"
+    },
+    {
+      "trial": 1,
+      "sealed": 1795610395531,
+      "D": 1795610398531,
+      "plan": 1795610395192,
+      "first_observed": 1795610395625.642,
+      "available_ms": 2905.4,
+      "state": "completed"
+    },
+    {
+      "trial": 2,
+      "sealed": 1795610396489,
+      "D": 1795610399489,
+      "plan": 1795610396053,
+      "first_observed": 1795610396602.492,
+      "available_ms": 2886.5,
+      "state": "completed"
+    }
+  ]
+}
