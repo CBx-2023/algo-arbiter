@@ -4,4 +4,6 @@ psutil==7.2.2          # lab/runner: LocalProcessBackend accounting
 ortools==9.15.6755     # conformance/cpsat and the tiny-v1.1 dual-solver verify
 pypdf==7.1.1           # packages/scheduling/generator: Fig. 8 inspector and its test
 highspy==1.16.0        # conformance/mip: independent MIP (M1-5)
+numpy==2.5.5           # packages/scheduling/derived/fig8: Fig. 8 digitizer (M1-4)
+pillow==13.0.0         # packages/scheduling/derived/fig8: in-memory JPEG decode (M1-4)
 # Optional, live Colab runs only: google-colab-cli==0.8.0 (runners/colab/requirements.txt)

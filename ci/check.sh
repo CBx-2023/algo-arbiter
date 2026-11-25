@@ -46,6 +46,8 @@ diff -r -x __pycache__ "$GEN" packages/scheduling/generator/sample_54 >>"$LOG" 2
 echo "     generator: sample_54 (54 instances) regenerates byte-identically"
 run "$PY" -B -m unittest packages.scheduling.derived.appendix.test_expand
 echo "     appendix-derived: ER-1 at q=3 reproduces the published Appendix A instance byte for byte"
+run "$PY" -B -m unittest discover -s packages/scheduling/derived/fig8/tests -p "test*.py"
+printf "     %-20s %s\n" "fig8 digitizer" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s solvers/bga/tests -p "test*.py"
 printf "     %-20s %s\n" "solvers/bga" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s runners/colab/tests -p "test*.py"
