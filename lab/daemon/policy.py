@@ -1,4 +1,4 @@
-"""Pure D3 v0.4 checks shared by registration, dispatch and ledger replay."""
+"""Pure D3 v0.4.1 checks shared by registration, dispatch and ledger replay."""
 import hashlib
 import json
 from pathlib import Path
@@ -129,7 +129,8 @@ def events_errors(events):
         src, dst = event["from"], event["to"]
         kind = event["actor"]["kind"]
         seq = event["seq"]
-        reissue = src is not None and dst == "issued"
+        reissue = (previous is not None and src is not None and dst == "issued"
+                   and event["attempt"] != previous["attempt"])
         if previous is None:
             if (seq, src, dst, kind) != (1, None, "issued", "service"):
                 errors.append("chain must start with service issuing seq 1")
@@ -153,7 +154,7 @@ def events_errors(events):
             resume = event.get("resume_to")
             if resume != src:
                 errors.append(f"seq {seq}: incorrect resume_to")
-        if src == "blocked" and dst in RESUMABLE and not (reissue and kind == "service") and dst != resume:
+        if src == "blocked" and dst in RESUMABLE and not reissue and dst != resume:
             errors.append(f"seq {seq}: incorrect restored state")
         key = (event["task_id"], event["revision"], event["attempt"], event["actor"]["id"], event["request_key"])
         if key in requests:

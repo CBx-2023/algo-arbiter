@@ -179,7 +179,10 @@ class DaemonSocketTest(unittest.TestCase):
         original = self.records("task-events")
         self.assertEqual(self.success(self.admin("events.validate", events=self.reference_chain)),
                          {"valid": True, "count": 11})
-        self.assertEqual(len(self.negative_histories), 7)
+        unclaimed = example("task-events-unblock-unacknowledged")
+        self.assertEqual(self.success(self.admin("events.validate", events=unclaimed)),
+                         {"valid": True, "count": 4})
+        self.assertEqual(len(self.negative_histories), 8)
         for name, history in self.negative_histories.items():
             with self.subTest(name=name):
                 reply = self.admin("events.validate", events=history)
@@ -373,18 +376,22 @@ class DaemonSocketTest(unittest.TestCase):
                             checks=new["checks"]))                                    # case 7
         self.assertEqual(self.show(revised)["state"], "delivered")
 
-    def test_resume_unclaimed_card_matches_executable_reference(self):
+    def test_assignee_resumes_unclaimed_card_in_same_attempt(self):
         self.bootstrap()
         work = self.work()
         self.issue(work)
         self.success(self.do(work, "task.block", expected_seq=1, request_key="wait", reason="hold"))
-        # D3 v0.4 events_errors classifies every non-origin transition to
-        # issued as a reissue. Keep this edge visible until the reference changes.
-        self.denied(self.do(work, "task.unblock", expected_seq=2, request_key="resume"))
-        self.assertEqual(self.show(work)["state"], "blocked")
-        reissued = dict(work, attempt=2)
-        self.issue(reissued)
-        self.success(self.do(reissued, "task.ack", expected_seq=3, request_key="claim"))
+        blocked = self.show(work)
+        self.denied(self.do(dict(work, attempt=2), "task.unblock", expected_seq=2, request_key="resume"))
+        self.assertEqual(self.show(work), blocked)
+        self.success(self.do(work, "task.unblock", expected_seq=2, request_key="resume"))
+        self.success(self.do(work, "task.ack", expected_seq=3, request_key="claim"))
+        events = self.show(work)["events"]
+        expected = example("task-events-unblock-unacknowledged")
+        fields = ("seq", "from", "to", "attempt", "revision", "actor")
+        self.assertEqual([[e[k] for k in fields] for e in events],
+                         [[e[k] for k in fields] for e in expected])
+        self.assertEqual({e["card"] for e in events}, {events[0]["card"]})
 
     def test_concurrent_acknowledgements_commit_once(self):
         self.bootstrap()
