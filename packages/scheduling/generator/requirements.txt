@@ -1,0 +1,2 @@
+# WP11 generator: only fig8_extract.py (and its test) needs pypdf; generation itself is stdlib-only.
+pypdf==7.1.1

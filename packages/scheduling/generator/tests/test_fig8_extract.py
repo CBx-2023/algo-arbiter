@@ -73,7 +73,7 @@ class TestFig8Extract(unittest.TestCase):
         self.assertEqual(by_lane["M3"]["duration_ticks"], 150)
 
     def test_ding_2024_page15_is_embedded_raster_jpeg(self) -> None:
-        if not DEFAULT_PDF_PATH.exists():
+        if DEFAULT_PDF_PATH is None or not DEFAULT_PDF_PATH.exists():
             self.skipTest(f"External read-only paper PDF not present at {DEFAULT_PDF_PATH}")
         report = inspect_pdf_page(DEFAULT_PDF_PATH, page_number=15)
         self.assertFalse(report["extractable_vector"])

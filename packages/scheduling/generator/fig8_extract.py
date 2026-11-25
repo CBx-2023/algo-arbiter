@@ -26,13 +26,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, BinaryIO, Sequence
 
+import os
+
 import pypdf
 from pypdf.generic import ContentStream
 
-DEFAULT_PDF_PATH = Path(
-    "/Users/hihi/Projects/Search/sapper-v2/"
-    "2024_Ding et al_Modeling and scheduling a triply-constrained flow shop in biomanufacturing.pdf"
-)
+# The paper is never stored in this repository. Point LAB_PAPER_PDF at a local read-only copy to inspect it.
+DEFAULT_PDF_PATH = Path(os.environ["LAB_PAPER_PDF"]) if os.environ.get("LAB_PAPER_PDF") else None
 
 PAINT_OPS = frozenset({"f", "F", "f*", "S", "s", "B", "B*", "b", "b*"})
 CLIP_OPS = frozenset({"W", "W*"})
@@ -470,6 +470,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out-json", type=Path, default=None, help="Optional JSON output path.")
     args = parser.parse_args(argv)
 
+    if args.pdf is None:
+        parser.error("pass --pdf or set LAB_PAPER_PDF to a local copy of the paper")
     if not args.pdf.exists():
         raise FileNotFoundError(f"PDF not found at {args.pdf}")
 
