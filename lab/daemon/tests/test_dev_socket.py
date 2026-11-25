@@ -8,6 +8,7 @@ import threading
 import time
 
 from lab.daemon.tests.test_socket import ROOT, SocketFixture
+from lab.ledger import Ledger
 from lab.referee.service import Referee
 from lab.sandbox import DEFAULT_SOLVER_IMAGE, DockerClient, ensure_solver_image
 
@@ -219,6 +220,35 @@ class DevSocketTest(SocketFixture):
         self.assertEqual(base64.b64decode(result["artifact_files"]["solvers/bga/decoder.py"], validate=True), original)
         self.success(self.do(review, "task.accept", expected_seq=4, checks=frozen["checks"], request_key="accept"))
         self.assertEqual(self.show(work)["state"], "accepted")
+
+    def test_frozen_machine_checks_use_signed_objective_and_report_changed_bundle(self):
+        check = self.work()["acceptance"]["machine_checks"][0]
+        criteria = [check, dict(check, predicate="objective_at_most", threshold=5),
+                    dict(check, checker_id="lab-receipt", version="1", predicate="receipt_exists", threshold=None)]
+        work = self.start_card(acceptance={"machine_checks": criteria, "human_criteria": []})
+        self.check_bga(work, self.run_id(work, self.arguments("measurement")), 10)
+        first = self.success(self.do(work, "freeze", request_key="first-freeze"))
+        ledger = Ledger(self.state / "l0")
+        recorded = json.loads(ledger.get(first["checks"]))
+        self.assertEqual([r["status"] for r in recorded["results"]], ["missing", "failed", "passed"])
+        self.assertEqual([len(recorded["coverage"][k]) for k in ("required", "covered", "missing")], [6, 1, 5])
+        self.assertEqual(recorded["runs"][0]["objective"], 10)
+        (self.workspace / "version.txt").write_text("a different final artifact")
+        second = self.success(self.do(work, "freeze", request_key="changed-freeze"))
+        self.assertNotEqual(first["artifact"], second["artifact"])
+        self.success(self.do(work, "task.done", expected_seq=3, request_key="done"))
+        review = self.review(work, second["receipt"])
+        self.advance(review)
+        visible = self.success(self.do(review, "deliverable.read"))
+        self.assertEqual(visible["checks"], second["checks"])
+        self.assertEqual(visible["machine_checks"], "missing")
+        self.assertIn("changed_bundle_without_matching_witness", visible["checks_content"]["warnings"])
+        self.assertEqual(visible["checks_content"]["runs"], [])
+        self.success(self.do(review, "task.reject", expected_seq=4, checks=second["checks"],
+                             reason="changed code lacks signed witnesses", request_key="reject"))
+        decision, = ledger.records("task-decisions")
+        self.assertEqual(decision["target_check_status"], "missing")
+        self.assertEqual(decision["decision_checks"]["summary"], "passed")
 
     def test_report_receipt_replays_and_can_be_read(self):
         report = self.work(task_id="T-report", role="pi", seat_id="seat-pi-1", deliverable="report",

@@ -6,6 +6,7 @@ import time
 
 from lab.ledger import IntegrityError
 from .artifacts import report_payload, snapshot
+from .checks import coverage, evaluate, verified_run
 from .policy import ServiceError, digest
 from .workflow import COORDS, SERVICE, coords, fields
 
@@ -268,7 +269,9 @@ class Development:
                            "checks": self.freeze_checks(card, bundle)}
             else:
                 payload = report_payload(params["content"])
+                payload["checks"].update(evaluate(card["acceptance"]["machine_checks"], "report"))
             record = self.tasks.prepare_delivery(card, head, payload)
+            record["machine_checks"] = payload["checks"]["summary"]
             response = dict(record, receipt=digest(record))
             extras = [self.tasks.delivery_item(record, key)]
         index = {"key": list(key), "params": params_hash, "receipt": response}
@@ -284,14 +287,22 @@ class Development:
 
     def freeze_checks(self, card, bundle):
         runs = []
+        previous_bundles = set()
+        card_digest = self.tasks.head(card["task_id"])["card"]
         for rid, job in self.jobs.items():
-            if coords(job) != coords(card) or job["bundle"] != bundle:
+            if coords(job) != coords(card) or job["seat_id"] != card["seat_id"] or job["card"] != card_digest:
                 continue
-            result = self.outcomes.get(rid, {})
-            runs.append({"dev_run_id": rid, "instance": job["instance"], "rules": job["rules"],
-                         "catalog": job["catalog"], "status": result.get("status", "running"),
-                         "verdict": result.get("verdict"), "objective": result.get("objective"),
-                         "selection_digest": result.get("selection_digest"),
-                         "verdict_digest": result.get("verdict_digest")})
-        return {"kind": "freeze_receipt", "bundle": bundle, "runs": runs,
-                "criteria": card["acceptance"]["machine_checks"]}
+            if job["bundle"] != bundle:
+                previous_bundles.add(job["bundle"])
+                continue
+            runs.append(verified_run(self.ledger, self.root, job, self.outcomes[rid]))
+        scope = coverage(card["inputs"], runs)
+        criteria = card["acceptance"]["machine_checks"]
+        warnings = []
+        if previous_bundles and not any(r["verdict_digest"] for r in runs):
+            warnings.append("changed_bundle_without_matching_witness")
+        if scope["missing"] or scope["unknown_catalogs"] or not scope["required"]:
+            warnings.append("incomplete_required_verdict_coverage")
+        return {"kind": "freeze_receipt", "bundle": bundle, "runs": runs, "criteria": criteria,
+                "coverage": scope, "warnings": warnings, "other_bundles": sorted(previous_bundles),
+                **evaluate(criteria, "final_freeze", coverage=scope, runs=runs)}
