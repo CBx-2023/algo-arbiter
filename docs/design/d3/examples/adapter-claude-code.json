@@ -16,12 +16,19 @@
       "argv": [
         "claude",
         "-p",
+        "--disable-slash-commands",
+        "--strict-mcp-config",
+        "--settings",
+        "{seat_settings}",
+        "--model",
+        "{model}",
         "--input-format",
         "stream-json",
         "--output-format",
         "stream-json"
       ],
-      "turn_boundary": "stream-json result event (flags verified on Claude Code 2.1.332)"
+      "turn_boundary": "stream-json result event",
+      "verified": "Claude Code 2.1.332 flags (Claude)"
     },
     "tui_fallback": {
       "argv": [
@@ -34,8 +41,7 @@
     "flags": [
       "--disable-slash-commands",
       "--strict-mcp-config",
-      "--settings",
-      "/seat/claude-settings.json"
+      "--settings"
     ],
     "isolation_env": [
       "HOME",
@@ -48,6 +54,6 @@
     ]
   },
   "limits": [
-    "web tools are disabled through --disallowedTools / settings, not by the network (container seats also lose the network)"
+    "web tools are disabled through settings, not by the network (container seats also lose the network)"
   ]
 }

@@ -15,10 +15,24 @@
       "kind": "headless_single_turn",
       "argv": [
         "codex",
+        "--no-daemon",
+        "-a",
+        "never",
         "exec",
-        "--json"
+        "--strict-config",
+        "--json",
+        "--ephemeral",
+        "--skip-git-repo-check",
+        "--sandbox",
+        "workspace-write",
+        "--model",
+        "{model}",
+        "-C",
+        "{workdir}",
+        "-"
       ],
-      "turn_boundary": "process exit + final JSONL event (TO VERIFY on the target build)"
+      "turn_boundary": "turn.completed and exit 0 = success; turn.failed and exit 1 = failure; anything else = unknown",
+      "verified": "codex-cli 0.171.0, Darwin arm64, loopback Responses gateway (R15, Codex)"
     },
     "tui_fallback": {
       "argv": [
@@ -28,17 +42,26 @@
     }
   },
   "unattended": {
-    "flags": [],
+    "flags": [
+      "-a",
+      "never",
+      "--strict-config",
+      "--ephemeral"
+    ],
     "isolation_env": [
       "HOME",
-      "CODEX_HOME"
+      "CODEX_HOME",
+      "XDG_CONFIG_HOME"
     ],
     "disabled_capabilities": [
       "web_search",
-      "mcp_nonessential"
+      "mcp_nonessential",
+      "subagents"
     ]
   },
   "limits": [
-    "argv and event names to be verified by the Codex seat on the target build"
+    "-a is a top-level option and must precede exec",
+    "--ephemeral still leaves logs/state in CODEX_HOME: clean per seat",
+    "Linux arm64 executability and gateway token metering still to be verified on the target seat"
   ]
 }

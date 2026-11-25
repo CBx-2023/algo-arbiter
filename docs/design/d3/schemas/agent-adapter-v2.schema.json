@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sapper-lab:lab:agent-adapter:2",
-  "title": "Agent adapter v2 (D3 v0.2 draft)",
+  "title": "Agent adapter v2 (D3 v0.3 draft)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -63,7 +63,8 @@
           "required": [
             "kind",
             "argv",
-            "turn_boundary"
+            "turn_boundary",
+            "verified"
           ],
           "properties": {
             "kind": {
@@ -82,6 +83,10 @@
               }
             },
             "turn_boundary": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "verified": {
               "type": "string",
               "maxLength": 200
             }

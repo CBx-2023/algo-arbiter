@@ -19,5 +19,21 @@
       "enforcement": "hard"
     }
   },
+  "allowed_verbs": [
+    "task.show",
+    "task.list",
+    "task.ack",
+    "task.start",
+    "task.block",
+    "task.unblock",
+    "task.done",
+    "input.list",
+    "input.path",
+    "dev.run",
+    "dev.result",
+    "dev.logs",
+    "freeze",
+    "report.submit"
+  ],
   "approval": "A-0001"
 }

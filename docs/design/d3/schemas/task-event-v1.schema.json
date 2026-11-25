@@ -1,18 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sapper-lab:lab:task-event:1",
-  "title": "Task event v1 (D3 v0.2 draft)",
+  "title": "Task event v1 (D3 v0.3 draft)",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema",
     "task_id",
     "revision",
+    "attempt",
+    "card",
     "seq",
     "from",
     "to",
     "actor",
     "request_key",
+    "params",
     "service_ms",
     "evidence"
   ],
@@ -27,6 +30,14 @@
     "revision": {
       "type": "integer",
       "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "card": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
     },
     "seq": {
       "type": "integer",
@@ -90,6 +101,10 @@
       "minLength": 1,
       "maxLength": 128
     },
+    "params": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
     "service_ms": {
       "type": "integer",
       "minimum": 0
@@ -105,9 +120,39 @@
         }
       ]
     },
+    "resume_to": {
+      "enum": [
+        "issued",
+        "acknowledged",
+        "in_progress"
+      ]
+    },
     "reason": {
       "type": "string",
       "maxLength": 300
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "to": {
+            "const": "blocked"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "resume_to"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "resume_to"
+          ]
+        }
+      }
+    }
+  ]
 }

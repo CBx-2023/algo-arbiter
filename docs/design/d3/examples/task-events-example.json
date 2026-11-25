@@ -1,8 +1,10 @@
 [
   {
     "schema": "lab/task-event@1",
-    "task_id": "T-H1-v1",
+    "task_id": "T-H1",
     "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
     "seq": 1,
     "from": null,
     "to": "issued",
@@ -11,14 +13,17 @@
       "id": "lab-daemon",
       "generation": 0
     },
-    "request_key": "issue/T-H1-v1/1",
-    "service_ms": 1795600000000,
+    "request_key": "issue/1",
+    "params": "sha256:5ac03858fe3f8993c15753ad598241a3a3af451e3d764d700e39c3f7d7cbc70e",
+    "service_ms": 1795600001000,
     "evidence": null
   },
   {
     "schema": "lab/task-event@1",
-    "task_id": "T-H1-v1",
+    "task_id": "T-H1",
     "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
     "seq": 2,
     "from": "issued",
     "to": "acknowledged",
@@ -27,8 +32,182 @@
       "id": "seat-alg-1",
       "generation": 1
     },
-    "request_key": "ack/T-H1-v1/1",
+    "request_key": "ack-1",
+    "params": "sha256:b46216ca9b0bccc0b6d1c25a3364ae7fdb4ad96dbdf89397767f18346ddb2215",
+    "service_ms": 1795600002000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 3,
+    "from": "acknowledged",
+    "to": "in_progress",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "start-1",
+    "params": "sha256:52399c8b4c8cef867e63f8a7e7e067667732cdd69076d2ffbde9f7dfbae9d6aa",
+    "service_ms": 1795600003000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 4,
+    "from": "in_progress",
+    "to": "blocked",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "block-1",
+    "params": "sha256:16973a6f90366a2af1702b97fed3967163e06b98ddad2a49d749d1484fd61ab3",
+    "service_ms": 1795600004000,
+    "evidence": null,
+    "resume_to": "in_progress",
+    "reason": "dev catalog unreachable"
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 5,
+    "from": "blocked",
+    "to": "in_progress",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "unblock-1",
+    "params": "sha256:b1f244cbc1d05c612332c52e532332ac01d703924a98d3235075079c8bf583f8",
     "service_ms": 1795600005000,
     "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 1,
+    "attempt": 1,
+    "card": "sha256:bb5fdb5bbd8802d1c3afed0b784d1f698a5f1efa2d6d7ad39fae9f997aff6a2e",
+    "seq": 6,
+    "from": "in_progress",
+    "to": "budget_exhausted",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "budget/6",
+    "params": "sha256:77fb1a94c2977f3dde9c3c57bd2ecb60a496aed2291345852d97737c41c837e0",
+    "service_ms": 1795600006000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 2,
+    "attempt": 2,
+    "card": "sha256:0a32bc8301b349e8d0a7905106fa08c4e8e8f4e74be98e484a6c40e78025afc1",
+    "seq": 7,
+    "from": "budget_exhausted",
+    "to": "issued",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "reissue/2",
+    "params": "sha256:46b2507d2b5fab339310413eac34c86e7589f8654680e23e1471e109b9dcdcf3",
+    "service_ms": 1795600007000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 2,
+    "attempt": 2,
+    "card": "sha256:0a32bc8301b349e8d0a7905106fa08c4e8e8f4e74be98e484a6c40e78025afc1",
+    "seq": 8,
+    "from": "issued",
+    "to": "acknowledged",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "ack-1",
+    "params": "sha256:b46216ca9b0bccc0b6d1c25a3364ae7fdb4ad96dbdf89397767f18346ddb2215",
+    "service_ms": 1795600008000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 2,
+    "attempt": 2,
+    "card": "sha256:0a32bc8301b349e8d0a7905106fa08c4e8e8f4e74be98e484a6c40e78025afc1",
+    "seq": 9,
+    "from": "acknowledged",
+    "to": "in_progress",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-alg-1",
+      "generation": 1
+    },
+    "request_key": "start-2",
+    "params": "sha256:1e793cc1f16afee4ae6db64a5420a7a955a9de126fded8f60ed69bdebc70f48a",
+    "service_ms": 1795600009000,
+    "evidence": null
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 2,
+    "attempt": 2,
+    "card": "sha256:0a32bc8301b349e8d0a7905106fa08c4e8e8f4e74be98e484a6c40e78025afc1",
+    "seq": 10,
+    "from": "in_progress",
+    "to": "delivered",
+    "actor": {
+      "kind": "service",
+      "id": "lab-daemon",
+      "generation": 0
+    },
+    "request_key": "deliver/10",
+    "params": "sha256:1d7eb296a0e752c0ad0ce59c1d4502b5fa6b5df5bfd10521b9696f863a9a1647",
+    "service_ms": 1795600010000,
+    "evidence": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+    "schema": "lab/task-event@1",
+    "task_id": "T-H1",
+    "revision": 2,
+    "attempt": 2,
+    "card": "sha256:0a32bc8301b349e8d0a7905106fa08c4e8e8f4e74be98e484a6c40e78025afc1",
+    "seq": 11,
+    "from": "delivered",
+    "to": "accepted",
+    "actor": {
+      "kind": "seat",
+      "id": "seat-aud-1",
+      "generation": 1
+    },
+    "request_key": "accept-1",
+    "params": "sha256:982f98235fe0914f1dadcbe8583d505e7f4e6411a3d1d82af246fe726ad70cca",
+    "service_ms": 1795600011000,
+    "evidence": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
   }
 ]
