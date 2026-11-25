@@ -1,6 +1,9 @@
-# 批 15（草案，等 M1-6 的数据）· Codex：M1-7 比较与统计报告
+# 批 15 · Codex：M1-7b 比较与统计报告
 
 依据：DESIGN-v1.0 §5（统计协议）、§6.3–6.4（问题登记与外部诊断）、D-003（复现用论文忠实版解码器）、D-008（复现规则 per_unit_at_batch）。worktree / 分支：`sapper-lab-wt/m1-stats` / `m1-stats`。目录所有权：`lab/compare/`、`docs/reports/M1-7.md`。**只做非签署的描述性和推断性报告**：`compare.sign` 是 M2 审计员的事。
+
+## 0. 先产生一份权威账本
+M1-6 的 90 个 run 用的是临时 L0，只留下了汇总 `solvers/baselines/results_m1_6.json`。统计报告必须从账本读取。请用 agy 的驱动 `solvers.baselines.compare_docker` 重跑同一批次（同一组实例、同样 3 个求解器、2 个种子、墙钟 10 s，并发和截止间距按 D-009），把 L0 保留在仓库外的私有目录（0700），例如 `~/.sapper-lab/l0/m1-7-pilot/`。如果驱动没有保留 L0 的选项，可以给它加一个 `--l0 DIR` 参数（只做这一处最小改动，并在报告中注明；该文件归 agy 所有）。
 
 ## 1. 比较报告生成器 `lab/compare/`
 - **输入**：只读账本中已签发的 verdict 和 selection，经 `Referee.published_verdicts` / `select_attempt` 的结果。不读求解器自报的分数。
@@ -17,7 +20,7 @@
 - **功效模拟**：用开发试点数据估计实例间方差和种子间方差，给出不同 N（实例数）× R（种子数）下的功效，作为 M2 预登记的依据。R=10 不是门槛。
 
 ## 2. 自动审计 §6.3 的 ① 和 ②
-- ①：按 27 行重算 Table 6 的表底均值，与正文 §5.3.4 的四个均值对比，复算出约 0.35 的差。Table 6 的数字由报告者手工录入为 `paper_reported` 数据，并注明出处。
+- ①：按 27 行重算 Table 6 的表底均值，与正文 §5.3.4 的四个均值对比，复算出约 0.35 的差。Table 6 的数据由 agy 在 M1-7a 中录入（`packages/scheduling/derived/paper_tables/`，带出处）；在那之前先把审计做成读取这份数据的函数，并用合成数据测试。
 - ②：引用 M1-4 的 `fig8_bars.json` 中 §6.3 ② 的审计结果（cross 41 对 circle 39），不重新推测。
 
 ## 3. 小批验收
