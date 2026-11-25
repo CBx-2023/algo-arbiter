@@ -50,6 +50,9 @@ class Backend(Protocol):
     def pause(self, attempt_dir: Path) -> None: ...
     def confirm_paused(self, attempt_dir: Path) -> bool: ...
     def snapshot(self, attempt_dir: Path, mode: str) -> list[str]: ...
+    def read_candidate(self, attempt_dir: Path, relative: str, max_bytes: int) -> tuple[bytes | None, int | None, int, bool]: ...
+    def snapshot_rejections(self, attempt_dir: Path) -> list[str]: ...
+    def snapshot_diagnostics(self, attempt_dir: Path) -> list[dict]: ...
     def kill(self, attempt_dir: Path) -> None: ...
     def usage(self, attempt_dir: Path) -> dict: ...
 
@@ -353,6 +356,17 @@ class LocalProcessBackend:
             if field in state:
                 facts[field] = state[field]
         return facts
+
+    def read_candidate(self, attempt_dir: Path, relative: str, max_bytes: int):
+        return _publication().capture(attempt_dir, relative, max_bytes)
+
+    def snapshot_diagnostics(self, attempt_dir: Path) -> list[dict]:
+        mode = json.loads((attempt_dir / "manifest.json").read_bytes())["protocol"]["mode"]
+        pub = _publication()
+        return pub.ignored_entries(attempt_dir, mode, pub.published_names(attempt_dir, mode))
+
+    def snapshot_rejections(self, attempt_dir: Path) -> list[str]:
+        return _publication().directory_rejections(attempt_dir)
 
     def snapshot(self, attempt_dir: Path, mode: str) -> list[str]:
         # Once the process group is frozen/exited, require the observer's

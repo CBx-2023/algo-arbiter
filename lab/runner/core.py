@@ -20,7 +20,6 @@ from jsonschema import Draft202012Validator
 from lab.ledger import IntegrityError, Ledger
 from .backend import Backend, BackendError, LocalProcessBackend
 from .intake import SPEC_DIR, frozen, intake
-from .publication import capture
 
 
 class RunnerError(RuntimeError):
@@ -415,14 +414,29 @@ class Runner:
                 [("receipts", v, key + "/" + v["capture_id"]) for v in prefix]
             )
 
+        diagnosed = set()
+
         def observe(basis, query_time):
             mode = proto["mode"]
             if basis == "live_capture" and mode == "oneshot":
                 return
             # backend.snapshot returns only published final names relative to output.
-            for rel in sorted(
-                self.backend.snapshot(folder, mode), key=lambda x: x.encode()
-            ):
+            names = self.backend.snapshot(folder, mode)
+            # Publication provenance can lag a live rename notification. Classify
+            # final-name regular files only after the backend has drained frozen events.
+            if basis == "snapshot":
+                details = {d["path"]: d["reason"] for d in self.backend.snapshot_diagnostics(folder)}
+                for path in self.backend.snapshot_rejections(folder):
+                    details.setdefault(path, "unreadable")
+                rejected = sorted(details)
+                if rejected:
+                    diagnostic = dict(**ident, kind="snapshot_rejected", basis=basis, paths=rejected,
+                                      entries=[{"path": path, "reason": details[path]} for path in rejected])
+                    fingerprint = frozen.digest(diagnostic)
+                    if fingerprint not in diagnosed:
+                        self._publish([("run-diagnostics", diagnostic, key + "/" + fingerprint)])
+                        diagnosed.add(fingerprint)
+            for rel in sorted(names, key=lambda x: x.encode()):
                 name = PurePosixPath(rel).name
                 expected = (
                     "solution.json" if mode == "oneshot" else f"candidates/{name}"
@@ -434,7 +448,7 @@ class Runner:
                     or name in seen
                 ):
                     continue
-                data, size, nread, complete = capture(
+                data, size, nread, complete = self.backend.read_candidate(
                     folder, rel, proto["max_candidate_bytes"]
                 )
                 raw = self.ledger.put(data) if data is not None else None
@@ -478,21 +492,24 @@ class Runner:
             rc = self.backend.poll(folder)
             use = self.backend.usage(folder)
             now = _now(plan)
-            cpu_hit = (
-                use.get("budget_exhausted") == "cpu"
-                or use["cpu_seconds"] >= m["budget"]["cpu_seconds"]
-            )
-            wall_hit = use["wall_seconds"] >= m["budget"]["wall_seconds"]
-            if now >= deadline:
-                kind, reason = "deadline", "killed_budget" if cpu_hit else "timeout"
-            elif cpu_hit or wall_hit:
-                kind, reason = "exit", "killed_budget"
+            cause = use.get("budget_exhausted")
+            if use.get("oom_killed") or cause == "memory":
+                reason, exhausted = "oom", "mem_mib"
+            elif cause == "output":
+                reason, exhausted = "killed_budget", "output_bytes"
+            elif cause == "cpu" or use["cpu_seconds"] >= m["budget"]["cpu_seconds"]:
+                reason, exhausted = "killed_budget", "cpu_seconds"
+            elif now >= deadline:
+                reason, exhausted = "timeout", "wall_seconds"
+            elif use["wall_seconds"] >= m["budget"]["wall_seconds"]:
+                reason, exhausted = "killed_budget", "wall_seconds"
             elif rc is not None:
-                kind, reason = "exit", "completed" if rc == 0 else "crashed"
+                reason, exhausted = ("completed" if rc == 0 else "crashed"), None
             else:
                 observe("live_capture", now)
                 time.sleep(min(0.015, max(0, (deadline - _now(plan)) / 1000)))
                 continue
+            kind = "deadline" if now >= deadline else "exit"
             # A live capture and exit observation can share a millisecond; establish strict order.
             if events and kind == "exit" and now <= events[-1]["captured_at_ms"]:
                 time.sleep(0.001)
@@ -504,11 +521,6 @@ class Runner:
                 original_q = plan["start_ms"] + (ns - plan["monotonic_ns"]) // 1_000_000
                 if deadline <= original_q <= now:
                     now = original_q
-            exhausted = (
-                "cpu_seconds"
-                if cpu_hit
-                else ("wall_seconds" if wall_hit or kind == "deadline" else None)
-            )
             request = dict(
                 **ident,
                 kind=kind,
@@ -521,7 +533,7 @@ class Runner:
             self._publish([("close-requests", request, key)])
         frozen_record = self._one("freeze-confirmations", rid, n)
         if frozen_record is None:
-            if request["reason"] == "killed_budget":
+            if request["reason"] in ("killed_budget", "oom"):
                 self.backend.kill(folder)
             elif request["kind"] == "deadline":
                 self.backend.pause(folder)
@@ -542,10 +554,11 @@ class Runner:
                     observed = backend_f
             frozen_record = dict(**ident, confirmed_ms=observed)
             self._publish([("freeze-confirmations", frozen_record, key)])
+        self._at("freeze_durable")
         confirmed = frozen_record["confirmed_ms"]
         if not self.backend.confirm_paused(folder):
             raise BackendError("frozen output is no longer stable")
-        if request["reason"] != "killed_budget":
+        if request["reason"] not in ("killed_budget", "oom"):
             observe("snapshot", confirmed)
         trigger = {
             k: request[k]

@@ -91,6 +91,70 @@ def capture(attempt_dir: Path, relative: str, max_bytes: int):
         return None, None, nread, False
 
 
+def directory_rejections(attempt_dir: Path) -> list[str]:
+    """Classify a replaced output/candidates directory without resolving its target."""
+    with ExitStack() as stack:
+        try:
+            output = _parent(stack, attempt_dir, "solution.json")
+        except FileNotFoundError:
+            return []
+        except OSError:
+            return ["."]
+        try:
+            item = os.stat("candidates", dir_fd=output, follow_symlinks=False)
+        except FileNotFoundError:
+            return []
+        return [] if stat.S_ISDIR(item.st_mode) else ["candidates"]
+
+
+def ignored_entries(attempt_dir: Path, mode: str, approved_names) -> list[dict]:
+    """Classify final names at a frozen frontier via lstat only. Never open their contents."""
+    approved = set(approved_names)
+    with ExitStack() as stack:
+        try:
+            out = _parent(stack, attempt_dir, "solution.json")
+        except OSError:
+            return [{"path": ".", "reason": "unreadable"}]
+        if mode == "oneshot":
+            fd, names, prefix = out, ["solution.json"], ""
+        elif mode == "anytime":
+            try:
+                st = os.stat("candidates", dir_fd=out, follow_symlinks=False)
+                if not stat.S_ISDIR(st.st_mode):
+                    reason = "symlink" if stat.S_ISLNK(st.st_mode) else "non_regular"
+                    return [{"path": "candidates", "reason": reason}]
+                fd = os.open("candidates", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=out)
+                stack.callback(os.close, fd)
+                names, prefix = os.listdir(fd), "candidates/"
+            except FileNotFoundError:
+                return []
+            except OSError:
+                return [{"path": "candidates", "reason": "unreadable"}]
+        else:
+            raise ValueError("unknown candidate mode")
+        rejected = []
+        for name in sorted(names, key=os.fsencode):
+            rel = prefix + name
+            if not _valid(rel):
+                continue
+            try:
+                st = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                if stat.S_ISLNK(st.st_mode):
+                    reason = "symlink"
+                elif not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                    reason = "non_regular"
+                elif rel not in approved:
+                    reason = "direct_final_name"
+                else:
+                    continue
+            except FileNotFoundError:
+                continue
+            except OSError:
+                reason = "unreadable"
+            rejected.append({"path": rel, "reason": reason})
+        return rejected
+
+
 def published_names(attempt_dir: Path, mode: str):
     if mode not in ("oneshot", "anytime"):
         raise ValueError("unknown candidate mode")
