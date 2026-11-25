@@ -13,7 +13,9 @@ OPERATOR = ["python", "-B", "-m", "ops.seat.pilot_operator"]
 GATEWAY = ["python", "-B", "-m", "lab.gateway"]
 
 
-def run(*, deps, real=False, out):
+def run(*, deps, real=False, out, resume=False):
+    if resume and not real:
+        raise ValueError("only the persistent real preflight can resume")
     path = Path(out)
     # Do not overwrite a previous pilot, even if it ended partway through.
     with path.open("x") as f:
@@ -26,16 +28,35 @@ def run(*, deps, real=False, out):
         tmp.replace(path)
     kwargs = {"phase": "real", "state_volume": "sapper-lab-m1-10a-real-l0",
               "key_file": Path.home()/".sapper-lab/secrets/deepseek.key"} if real else {"phase": "fake"}
+    if resume:
+        kwargs["resume_preflight"] = True
     with SeatContainers(ROOT, deps, **kwargs) as box:
         evidence.update(state_volume=box.state_volume, meter_volume=box.gateway_state_volume)
         save()
-        json.loads(box.operator([*OPERATOR, "prepare"]))
+        if real:
+            prior = json.loads(box.gateway([*GATEWAY, "report", "--state", "/meter"]))
+            if any(row["task_id"] == TASK for row in prior["requests"]):
+                raise RuntimeError("an upstream request for this one-time pilot already exists")
+        versions = json.loads(box.operator([*OPERATOR, "resume-preflight" if resume else "prepare"]))
+        box.generation = versions[box.seat_id]
+        box.peer_generation = versions["seat-lite-check"]
         evidence["same_role_checks"] = box.check_peers()
+        save()
         box.deliver_auditor_token()
         box.gateway([*GATEWAY, "issue", "--state", "/meter", "--daemon-l0", box.control_state+"/l0",
-                     "--seat-id", box.seat_id, "--generation", "1", "--task-id", TASK,
+                     "--seat-id", box.seat_id, "--generation", str(box.generation), "--task-id", TASK,
                      "--token-file", "/run/operator/gateway.token"])
-        execution = box.agent(TASK, model=MODEL, max_turns=24, foreign_task_id="M1-10a-peer")
+        try:
+            execution = box.agent(TASK, model=MODEL, max_turns=24, foreign_task_id="M1-10a-peer")
+        except Exception as exc:
+            # Only a local static diagnostic may be persisted, never command output.
+            known = {"unexpected agent network", "unexpected internal bridge membership or routing",
+                     "unexpected gateway network membership", "unexpected agent mount configuration",
+                     "gateway provider-key mount mismatch"}
+            evidence["preflight_error"] = str(exc) if type(exc) is RuntimeError and str(exc) in known else type(exc).__name__
+            evidence["meter"] = json.loads(box.gateway([*GATEWAY, "report", "--state", "/meter"]))
+            save()
+            raise
         evidence["trace"] = [json.loads(line) for line in execution["output"].splitlines()]
         evidence["isolation"] = execution["isolation"]
         evidence["exit_code"] = execution["exit_code"]
@@ -67,9 +88,10 @@ def main():
     p.add_argument("--linux-deps", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--real", action="store_true", help="run the paid D-010 pilot; never use this flag in CI")
+    p.add_argument("--resume-preflight", action="store_true", help="same card and global meter; requires zero prior upstream requests")
     args = p.parse_args()
     try:
-        report = run(deps=args.linux_deps, real=args.real, out=args.out)
+        report = run(deps=args.linux_deps, real=args.real, out=args.out, resume=args.resume_preflight)
     except Exception as exc:
         # Never print captured HTTP bodies or docker-exec input.
         print("Pilot failed:", type(exc).__name__, file=sys.stderr)

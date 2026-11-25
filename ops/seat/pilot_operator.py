@@ -50,11 +50,21 @@ def catalog():
     return ref["sha256"], {r["name"]: r["instance"]["sha256"] for r in json.loads(data)["entries"]}
 
 
-def prepare():
+def prepare(resume=False):
     ledger = Ledger(STATE / "l0")
-    if ledger.records("cards") or ledger.records("seats"):
+    prior = {s["seat_id"]: s for s in ledger.records("seats")}
+    cards = ledger.records("cards")
+    if resume:
+        events = ledger.records("task-events")
+        if (set(prior) != {PI, ALGO, AUD, PEER} or len(events) != 2 or len(cards) != 2
+                or {e["task_id"] for e in events} != {TID, PEER_TASK}
+                or any((e["seq"], e["to"], e["attempt"]) != (1, "issued", 1) for e in events)
+                or ledger.records("dev-admissions")):
+            raise RuntimeError("only an unclaimed, never-executed pilot can resume preflight")
+    elif cards or prior:
         raise RuntimeError("pilot requires an unused D3 authority")
-    exp = time.time_ns() // 1_000_000 + 55 * 60_000
+    versions = {}
+    exp = min(c["deadline_utc_ms"] for c in cards) if resume else time.time_ns() // 1_000_000 + 55 * 60_000
     allowed = ["task.list", "task.show", "task.ack", "task.start", "input.list", "input.path",
                "dev.run", "dev.result", "dev.logs", "freeze", "task.done"]
     for name, sid, uid, gid, tokenfile in [
@@ -64,7 +74,10 @@ def prepare():
         ("seat-algorithm-container", PEER, 21004, 22004, "peer-old.token"),
     ]:
         seat = example(name)
-        seat.update(seat_id=sid, generation=1, endpoint=str(SOCKETS / (sid + ".sock")), approval="Approve-"+sid)
+        gen = prior[sid]["generation"] + 1 if resume else 1
+        versions[sid] = gen
+        seat.update(seat_id=sid, generation=gen, endpoint=str(SOCKETS / (sid + ".sock")),
+                    approval=f"Approve-{sid}-{gen}")
         if sid in (ALGO, PEER):
             seat.update(adapter="lab-lite-agent", model=MODEL, workspace="/seat-work" if sid == ALGO else "/peer-work",
                         allowed_verbs=allowed)
@@ -76,10 +89,13 @@ def prepare():
             with os.fdopen(os.open(OP / tokenfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
                 out.write(credential["token"] + "\n")
         if sid == PEER:
-            seat.update(generation=2, approval="Rotate-" + PEER)
+            versions[sid] = gen + 1
+            seat.update(generation=gen + 1, approval=f"Rotate-{PEER}-{gen+1}")
             current = admin("seat.register", seat=seat, expires_utc_ms=exp, owner_uid=uid, socket_gid=gid)
             with os.fdopen(os.open(OP / "peer.token", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
                 out.write(current["token"] + "\n")
+    if resume:
+        return versions
     card = example("task-card-example")
     card.update(task_id=TID, seat_id=ALGO, role="algorithm", issued_by=PI, hypothesis=None,
                 goal="Run the preloaded faithful BGA on tiny-v1.1 odd-pair and buffer-detour. Verify each valid result, freeze that code, then deliver.",
@@ -88,10 +104,10 @@ def prepare():
     card["acceptance"]["human_criteria"] = ["Frozen source matches the supplied faithful BGA; both named cases have signed valid selections."]
     card["budget"].update(dev_runs=3, cpu_seconds=60, wall_seconds=60, max_turns=24,
                           tokens={"limit":200000,"enforcement":"hard"})
-    issued = admin("card.issue", card=card)
+    admin("card.issue", card=card)
     admin("card.issue", card=dict(card, seat_id=PEER, task_id=PEER_TASK,
                                    goal="Identity check only; no model grant or development execution."))
-    return issued
+    return versions
 
 
 def review_card():
@@ -137,7 +153,8 @@ def review_card():
                 target={"task_id":TID, "revision":1, "attempt":1, "deliverer_seat":ALGO, "receipt":receipt},
                 deadline_utc_ms=time.time_ns()//1_000_000+600_000)
     admin("card.issue", card=card)
-    return {"cases":verified,"frozen":delivery["artifact"],"checks":delivery["checks"],"receipt":receipt}
+    return {"auditor_generation": next(s["generation"] for s in reversed(ledger.records("seats")) if s["seat_id"] == AUD),
+            "cases":verified,"frozen":delivery["artifact"],"checks":delivery["checks"],"receipt":receipt}
 
 
 def digest_bytes(raw):
@@ -149,7 +166,7 @@ def accept(expected):
     cred = (Path("/run/auditor")/"auditor.token").read_text().strip()
     coords = dict(task_id=RID, revision=1, attempt=1)
     def invoke(verb, **kw):
-        return result(call(SOCKETS/(AUD+".sock"), cred, verb, seat_id=AUD, generation=1, **coords, **kw))
+        return result(call(SOCKETS/(AUD+".sock"), cred, verb, seat_id=AUD, generation=expected["auditor_generation"], **coords, **kw))
     invoke("task.ack", expected_seq=1, request_key="audit-claim")
     delivered = invoke("deliverable.read")
     if any(delivered[k] != expected[e] for k,e in (("artifact","frozen"),("receipt","receipt"),("checks","checks"))):
@@ -168,11 +185,13 @@ def history():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("prepare","review-card","accept","history"))
+    parser.add_argument("action", choices=("prepare","resume-preflight","review-card","accept","history"))
     action = parser.parse_args().action
     if action == "accept":
         import sys
         answer = accept(json.load(sys.stdin))
+    elif action == "resume-preflight":
+        answer = prepare(resume=True)
     else:
         answer = {"prepare":prepare, "review-card":review_card, "history":history}[action]()
     print(json.dumps(answer, ensure_ascii=False))
