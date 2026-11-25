@@ -73,6 +73,21 @@ class ModelTest(unittest.TestCase):
         r = run(problem([(1, [("B", 2)])], cap=1))
         self.assertEqual((r["status"], r["schedule"]), ("infeasible", None))
 
+    def test_zero_makespan_without_transport(self):
+        r = run(problem([(1, [("Q", 0)]), (1, [("Q", 0), ("Q", 0)])]))
+        self.assertEqual((r["status"], r["lower_bound"], r["objective"]), ("optimal", 0, 0))
+        self.assertEqual(r["schedule"]["transports"], [])
+
+    def test_mandatory_cleanup_must_fit_last_legal_tick(self):
+        last_tick = 2**31 - 1
+        inst = problem([(1, [("B", last_tick - 2)])], cap=2)
+        # Loading the real lot and the virtual unit needs exactly two ticks.
+        without_return = run(inst, unload="none")
+        self.assertEqual((without_return["status"], without_return["objective"]),
+                         ("optimal", last_tick))
+        with_return = run(inst, unload="trip_to_supply")
+        self.assertEqual((with_return["status"], with_return["schedule"]), ("infeasible", None))
+
     def test_recompute_invalid_seed_and_id_collisions(self):
         inst = problem([(1, [("Q", 0), ("A", 1)]), (1, [("A", 1)])])
         inst["jobs"][0]["id"] = "Mip1"
