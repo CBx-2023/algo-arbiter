@@ -1,0 +1,101 @@
+{
+  "cases": [
+    {
+      "instance": "sha256:604071f0026ddcdfb887cb9bd297a411f99833285d99fcdc41be39bdab9b17e0",
+      "name": "odd-pair",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:012b0692e1e91845f64a9dda89e84490ecdb37e727cfc2143e138acd1fe47afc",
+      "name": "buffer-detour",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:4a955fc30c0fc6215cccbf50a2d0df0eef5f71ccf31afd3d91db28e8b33ffc25",
+      "name": "same-machine",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:2e11324e63d4bfdbdb3a13ac912defa036e28d8d08a336770db8333481e6ee5c",
+      "name": "four-ops",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:4f4097be7bd3245e9a3b9370b5c406d4b3457022190c8d71a634045765d90111",
+      "name": "circle-unload",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:188092ddffee264089e2eabe32c19dac3c666452f3236dc35ac0298aa2666098",
+      "name": "batch-window",
+      "stratum": "tiny"
+    },
+    {
+      "instance": "sha256:a7f830b0eeb22110fb57c7bc8eb9f20f79213104b28ebd8cb8defb206fc08dbf",
+      "name": "n6_m3_L1_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:451b12192d9001bd6da3da2d3421e75b1719431c094dac0a4179d144f4453189",
+      "name": "n6_m3_L2_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:78878bc565f1239ac3c0e10162936c8458e80e7dc493c64ab1a36074b0eea3d0",
+      "name": "n6_m3_L5_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:8ceec66f8adf29f0d84d1b49a9772d24ab855b991e3825f64b423d5267b58326",
+      "name": "n6_m6_L1_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:e9a7eac6f79b5dcc723bcf9aa59a9e4955b4f13f4bf39f69a82364470be141a6",
+      "name": "n6_m6_L2_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:430d146beddf0f5a80f78b1212c29a826ad8e809ffd45def79d7212f1493305b",
+      "name": "n6_m6_L5_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:2249bc9aa681fa60945adc465950f68e943edc671829f6889bd60dbf93bae53b",
+      "name": "n6_m10_L1_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:bed025cf88aa0625ca1dfe76db212018ecb686de0dc3bd66ccc1fc5e390b7e4f",
+      "name": "n6_m10_L2_s0",
+      "stratum": "dev"
+    },
+    {
+      "instance": "sha256:b5639d457dce9e01b3fe2ceb9c85c124eb472e96d440c588fc4fbf1b999cfc2e",
+      "name": "n6_m10_L5_s0",
+      "stratum": "dev"
+    }
+  ],
+  "driver": "solvers.baselines.compare_docker",
+  "rules": "sha256:e674a80e3eb752c2e5b403f45f4d6ad760ca64b262da93b38f53189fde679b20",
+  "schema": "lab/m1-7-pilot-identity@1",
+  "seeds": [
+    101,
+    202
+  ],
+  "solvers": {
+    "baseline_a_rkga": {
+      "bundle": "sha256:d993df79589e80eedda197ffb0f1f307190567c8f54a9895a2646ab86cd4d760",
+      "spec_digest": "sha256:f3e865a972123c251bb90ff5f63549cd79b2db0724dcbd95a01a61a3af2488b8"
+    },
+    "baseline_b_lrpt": {
+      "bundle": "sha256:2dd7709aa128fae8e3541e660d397734e607b63f33b0759d297ca1931653093f",
+      "spec_digest": "sha256:f566e3f0a64caac3da534d67e988a491f56dcdc2307c15c78bd6693145dc2702"
+    },
+    "bga_faithful": {
+      "bundle": "sha256:b962292985a0b4ae8e9b1c127fe7f094705d76b85db4d58dd6389afde516e620",
+      "spec_digest": "sha256:fd15e817108795dbdbaa9247d72f9fa24e7387eb9b13139f6b0b690fccf64de7"
+    }
+  },
+  "source_revision": "2630b51"
+}
