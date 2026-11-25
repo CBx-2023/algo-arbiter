@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import queue
 import stat
 import struct
 import sys
@@ -232,11 +233,10 @@ class _Inotify:
 class _FSEvents:
     """Darwin file-level events carry the fileID of the renamed object.
 
-    Use an owned dispatch queue. FlushSync on the broker thread drains it before
-    snapshotting a stopped/exited solver. The callback never raises across C.
+    Use an owned serial dispatch queue. Each callback is handed off as one
+    batch, including any loss indication. The callback never raises across C.
     """
     def __init__(self, output):
-        import queue
         self.output = os.fsencode(output) + b"/"
         self.inbox = queue.SimpleQueue()
         cf = C.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
@@ -261,6 +261,7 @@ class _FSEvents:
         def callback(_stream, _context, n, items, flags, _ids):
             try:
                 buf = C.create_string_buffer(4096)
+                changes = []
                 for i in range(n):
                     flag = flags[i]
                     if flag & (0x1 | 0x2 | 0x4 | 0x20 | 0x80):  # scan required, drop, root or unmount
@@ -278,7 +279,9 @@ class _FSEvents:
                     if not ci or not number(ci, 4, C.byref(inode)):  # kCFNumberSInt64Type
                         raise RuntimeError("publication fileID unavailable")
                     rel = os.fsdecode(pathbytes[len(self.output):])
-                    self.inbox.put((rel, bool(flag & 0x800), inode.value))
+                    changes.append((rel, bool(flag & 0x800), inode.value))
+                if changes:
+                    self.inbox.put(changes)
             except BaseException as exc:
                 self.inbox.put(exc)
 
@@ -304,37 +307,64 @@ class _FSEvents:
             self.close()
             raise RuntimeError("could not start publication event stream")
 
+    @staticmethod
+    def _extend(out, batch):
+        if isinstance(batch, BaseException):
+            raise batch
+        out.extend(batch)
+
+    def _fence(self, out):
+        # FlushSync can drain fseventsd's current queue before the kernel has
+        # delivered our filesystem operation. Confirm a positive file-ID rename
+        # on this exact stream. One missed startup marker must not consume the
+        # whole timeout: re-rename the same closed file to a fresh private name.
+        # All qualifying markers are later than the frontier being certified.
+        directory = os.fsdecode(self.output)
+        fd, path = tempfile.mkstemp(dir=directory, prefix=".fence-")
+        try:
+            inode = os.fstat(fd).st_ino
+        finally:
+            os.close(fd)
+        first = path
+        witnesses = set()
+        deadline = time.monotonic() + 2
+        retry = 0
+        try:
+            while time.monotonic() < deadline:
+                next_path = first + f"-{retry}"
+                os.rename(path, next_path)
+                path = next_path
+                witnesses.add(os.path.basename(path))
+                retry += 1
+                self.flush(self.stream)
+                # Consume entire callback batches without re-flushing once for
+                # every unrelated event. File paths alone are not fence proof.
+                until = min(deadline, time.monotonic() + .10)
+                while True:
+                    try:
+                        batch = self.inbox.get(timeout=max(0, until - time.monotonic()))
+                    except queue.Empty:
+                        break
+                    self._extend(out, batch)
+                    if any(name in witnesses and moved and fid == inode
+                           for name, moved, fid in batch):
+                        self.flush(self.stream)
+                        return
+                    if time.monotonic() >= until:
+                        break
+            raise RuntimeError(f"filesystem publication barrier timed out ({retry} rename probes)")
+        finally:
+            os.unlink(path)
+
     def events(self, flush):
-        import queue
         out = []
         if flush:
-            # FlushSync drains events already known to fseventsd. An immediate flush
-            # after a rename can precede delivery from the kernel to that daemon.
-            # Fence the stream after the writer stopped and await the actual sentinel.
-            with tempfile.NamedTemporaryFile(dir=os.fsdecode(self.output), prefix=".fence-") as sentinel:
-                marker = Path(sentinel.name).name
-                expires = time.monotonic() + 2
-                while True:
-                    if time.monotonic() >= expires:
-                        raise RuntimeError("filesystem publication barrier timed out")
-                    self.flush(self.stream)
-                    try:
-                        e = self.inbox.get(timeout=.010)
-                    except queue.Empty:
-                        continue
-                    if isinstance(e, BaseException):
-                        raise e
-                    if e[0] == marker:
-                        break
-                    out.append(e)
+            self._fence(out)
         while True:
             try:
-                e = self.inbox.get_nowait()
+                self._extend(out, self.inbox.get_nowait())
             except queue.Empty:
                 return out
-            if isinstance(e, BaseException):
-                raise e
-            out.append(e)
 
     def close(self):
         if self.stream:

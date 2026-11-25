@@ -146,6 +146,13 @@ def _signal_owned_group(pgid: int, sig: int):
         pass
 
 
+def _publication_drain(watch, *, final=False):
+    try:
+        watch.drain(flush=final)
+    except Exception as exc:
+        raise BackendError(f"publication {'barrier' if final else 'observer'} failed: {exc}") from exc
+
+
 def _supervise(folder: Path):
     """A Runner crash neither reapplies a launch nor gives the solver a fresh clock."""
     ctl = folder / ".local"
@@ -188,7 +195,7 @@ def _supervise(folder: Path):
         paused = False
         while True:
             tick = time.monotonic()
-            watch.drain()
+            _publication_drain(watch)
             members = _group(child.pid)
             if not members:
                 break
@@ -232,7 +239,7 @@ def _supervise(folder: Path):
                         owner["confirmed_monotonic_ns"] = time.monotonic_ns()
                         owner["confirmed_at_ms"] = time.time_ns() // 1_000_000
                         _save(ctl, "state.json", dict(phase="paused", publications_ready=False, **owner))
-                        watch.drain(flush=True)
+                        _publication_drain(watch, final=True)
                         _save(ctl, "state.json", dict(phase="paused", publications_ready=True, **owner))
                 sent_stop = True
             time.sleep(.005 if sent_stop and not paused else .010)
@@ -255,15 +262,26 @@ def _supervise(folder: Path):
         terminal = dict(phase="done", returncode=child.returncode, **owner)
         _save(ctl, "state.json", dict(publications_ready=False, **terminal))
         if not paused:
-            watch.drain(flush=True)
+            _publication_drain(watch, final=True)
         watch.close()
         watch = None
         _save(ctl, "state.json", dict(publications_ready=True, **terminal))
     except BaseException as exc:
+        # A failed observer cannot certify a complete output boundary. Preserve
+        # its actual cause even after cleanup, including if the controller died.
+        failure = dict(phase="failed", error=str(exc), cleanup_confirmed=False, **owner)
+        _save(ctl, "state.json", failure)
         if child is not None and child.returncode is None:
             _signal_owned_group(child.pid, signal.SIGKILL)
+            until = time.monotonic() + 5
+            while _group(child.pid):
+                if time.monotonic() >= until:
+                    return  # preserve the original error and outstanding cleanup obligation
+                time.sleep(.01)
             child.wait()
-        _save(ctl, "state.json", dict(phase="failed", error=str(exc), **owner))
+        # No child was started, or the owning broker proved the group stopped
+        # before reaping its leader. A future kill() must never signal this PID.
+        _save(ctl, "state.json", dict(failure, cleanup_confirmed=True))
     finally:
         if watch is not None:
             watch.close()
@@ -336,13 +354,20 @@ class LocalProcessBackend:
         return self._state(attempt_dir)["phase"] in ("done", "paused")
 
     def kill(self, attempt_dir: Path) -> None:
-        if self._state(attempt_dir)["phase"] != "done":
-            (attempt_dir / ".local/kill").touch(exist_ok=True)
+        ctl = attempt_dir / ".local"
         until = time.monotonic() + 5
         while time.monotonic() < until:
+            record = _read(ctl, "state.json")
+            if record["phase"] == "failed":
+                if record.get("cleanup_confirmed"):
+                    return  # the original broker verified cleanup
+                time.sleep(.01)
+                continue
             state = self._state(attempt_dir)
             if state["phase"] == "done" and state["publications_ready"]:
                 return
+            if state["phase"] != "done":
+                (ctl / "kill").touch(exist_ok=True)
             time.sleep(.01)
         raise BackendError("could not confirm local process group termination")
 

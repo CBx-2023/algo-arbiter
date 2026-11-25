@@ -305,11 +305,22 @@ class _Owned:
             usage["budget_exhausted"] = limits[state.termination_reason]
         return usage
 
+    def _drain(self, *, final=False):
+        error_path = self.folder / ".docker/publication-error.json"
+        if error_path.exists():
+            raise BackendError(_read(error_path)["error"])
+        try:
+            self.watch.drain(flush=final)
+        except Exception as exc:
+            detail = f"publication {'barrier' if final else 'observer'} failed: {exc}"
+            _save(error_path, {"error": detail})
+            raise BackendError(detail) from exc
+
     def frozen_snapshot(self):
         if not self.snap:
             # Drain the boundary's rename events before WP2 opens any complete
             # candidate. A link in place of candidates is never traversed.
-            self.watch.drain(flush=True)
+            self._drain(final=True)
             approved = set(published_names(self.folder, "oneshot"))
             if self.h.list_live_candidates():
                 approved.update(published_names(self.folder, "anytime"))
@@ -378,7 +389,7 @@ class _Owned:
                 if st.running and not st.paused:
                     if mode != "anytime":
                         return []
-                    self.watch.drain()
+                    self._drain()
                     safe = {
                         "candidates/" + p.name for p in self.h.list_live_candidates()
                     }
@@ -584,6 +595,9 @@ class DockerBackend:
 
     def _call(self, folder, op, *args):
         ctl = Path(folder) / ".docker"
+        error_path = ctl / "publication-error.json"
+        if op != "kill" and error_path.exists():
+            raise BackendError(_read(error_path)["error"])
         done = ctl / "done.json"
         if done.exists():
             final = _read(done)
