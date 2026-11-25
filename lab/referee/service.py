@@ -1,16 +1,31 @@
-"""Trusted referee service (WP9).
+"""Trusted referee service (WP9, revised in WP9b after the independent review R-WP9).
 
 Wraps the FROZEN reference judge (spec/schema-v3/ding_m0_ref.py, the single source of judging semantics) with
-what production needs: candidate bytes come only from the ledger's content store, the judge runs with the
-effective byte limit, every verdict is schema-checked before it is signed, signing keys live in L0 (0600),
-verdict + note-outbox are published atomically and idempotently, and selection binds receipts to verdicts first.
+what production needs:
+
+* inputs come from the AUTHORITATIVE L0 records, never only from the caller: the sealed manifest (stream
+  `manifests`, one per run/attempt, naming this checker), the Runner's receipt (stream `receipts`), the close record
+  (stream `attempt-close`) and the selection rule sealed in the manifest's protocol. Caller-supplied copies are
+  accepted only if they are identical to those records;
+* candidate bytes come only from the ledger's content store; the byte limit is the sealed protocol's
+  `max_candidate_bytes` (optionally tightened by the caller) and is enforced BEFORE reading the whole object;
+* every verdict is signed and then schema-checked; nothing is returned or published unless the check passes;
+* the signing identity (key + key_id) lives in L0, is created once under a lock, and is re-opened only if it is
+  complete and private: an incomplete or foreign identity stops signing instead of silently rotating the key;
+* verdict + note-outbox are published atomically and idempotently; selection binds receipts to verdicts first.
+
+Production entry points: `judge_capture(run_id, attempt, capture_id)` and `select_attempt(run_id, attempt)`.
+`judge_receipt` / `select_and_publish` keep their signatures but enforce the same authority checks.
 """
-import hashlib, hmac, importlib.util, json, os, secrets
+import errno, fcntl, hashlib, hmac, importlib.util, os, re, secrets, stat
 from pathlib import Path
 
 from lab.ledger import Ledger
 
 SPEC = Path(__file__).resolve().parents[2] / "spec" / "schema-v3"
+KEY_BYTES = 32
+KEY_ID = re.compile(r"referee-[0-9a-f]{12}\Z")
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
 
 class RefereeError(RuntimeError):
@@ -28,19 +43,78 @@ def _load_reference(spec_dir: Path):
     return mod
 
 
+# ---------------------------------------------------------------------------------------------- signing identity
+def _read_private(dir_fd: int, name: str, max_bytes: int) -> bytes:
+    """Read a small private regular file owned by us, without following symlinks."""
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dir_fd)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+            raise RefereeError(f"signing identity file {name} must be a private regular file owned by this user")
+        if st.st_size > max_bytes:
+            raise RefereeError(f"signing identity file {name} is too large")
+        return os.read(fd, max_bytes + 1)
+    finally:
+        os.close(fd)
+
+
+def _write_private(dir_fd: int, name: str, data: bytes) -> None:
+    tmp = f".{name}.{secrets.token_hex(4)}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dir_fd)
+    try:
+        os.write(fd, data); os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+
+
+def _open_lock(dfd: int) -> int:
+    # macOS occasionally returns ENOENT from a concurrent O_CREAT of the same new name; the retry is bounded.
+    for _ in range(100):
+        try:
+            return os.open(".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=dfd)
+        except FileNotFoundError:
+            continue
+    raise RefereeError("cannot create the signing-identity lock")
+
+
 def load_or_create_key(l0_root: Path):
-    """Signing key in <L0>/keys/referee.key (32 random bytes, 0600). Returns (key_id, key)."""
+    """Signing identity in <L0>/keys/: referee.key (32 random bytes, 0600) + referee.key_id. Returns (key_id, key).
+
+    Creation is serialized by a lock and ordered so that the key appears LAST: until referee.key exists nothing can
+    have been signed, so a crash before that point is safely completed by the next start. Once the key exists, the
+    pair is only ever re-opened; anything incomplete, short, foreign-owned or readable by others raises."""
     kdir = Path(l0_root) / "keys"
     kdir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    kfile, idfile = kdir / "referee.key", kdir / "referee.key_id"
-    if not kfile.exists():
-        fd = os.open(kfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(secrets.token_bytes(32)); f.flush(); os.fsync(f.fileno())
-        idfile.write_text("referee-" + secrets.token_hex(6) + "\n")
-    if kfile.stat().st_mode & 0o077:
-        raise RefereeError(f"{kfile} must not be readable by group/other")
-    return idfile.read_text().strip(), kfile.read_bytes()
+    dfd = os.open(kdir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        st = os.fstat(dfd)
+        if st.st_uid != os.getuid() or st.st_mode & 0o077:
+            raise RefereeError(f"{kdir} must be a private directory owned by this user (0700)")
+        lfd = _open_lock(dfd)
+        try:
+            fcntl.flock(lfd, fcntl.LOCK_EX)
+            try:
+                os.stat("referee.key", dir_fd=dfd, follow_symlinks=False)
+                exists = True
+            except FileNotFoundError:
+                exists = False
+            if not exists:                                   # first start, or a crash before the key was published
+                _write_private(dfd, "referee.key_id", ("referee-" + secrets.token_hex(6) + "\n").encode())
+                _write_private(dfd, "referee.key", secrets.token_bytes(KEY_BYTES))
+                os.fsync(dfd)
+            key = _read_private(dfd, "referee.key", KEY_BYTES)
+            try:
+                kid = _read_private(dfd, "referee.key_id", 64).decode("ascii").strip()
+            except (FileNotFoundError, UnicodeDecodeError) as exc:
+                raise RefereeError("signing identity is incomplete (key without a valid key_id); restore it from backup") from exc
+            if len(key) != KEY_BYTES or not KEY_ID.match(kid):
+                raise RefereeError("signing identity is incomplete or malformed; restore it from backup, do not rotate silently")
+            return kid, key
+        finally:
+            fcntl.flock(lfd, fcntl.LOCK_UN); os.close(lfd)
+    finally:
+        os.close(dfd)
 
 
 class Referee:
@@ -67,35 +141,104 @@ class Referee:
         want = hmac.new(self._key, self.ref.signing_bytes(verdict), hashlib.sha256).hexdigest()
         return hmac.compare_digest(want, r.get("sig", ""))
 
+    # ------------------------------------------------------------------ authoritative records
+    def _where(self, stream, **match):
+        return [r for r in self.ledger.records(stream) if all(r.get(k) == v for k, v in match.items())]
+
+    def sealed_manifest(self, run_id, attempt):
+        found = self._where("manifests", run_id=run_id, attempt=attempt)
+        if len(found) != 1:
+            raise RefereeError(f"{run_id}/{attempt}: expected exactly one sealed manifest, found {len(found)}")
+        m = found[0]
+        if m.get("checker") != self.checker:
+            raise RefereeError(f"{run_id}/{attempt}: the sealed manifest names checker {m.get('checker')}, this referee is {self.checker}")
+        return m
+
+    def protocol_of(self, manifest):
+        p = manifest.get("protocol")
+        if isinstance(p, str):                                  # sealed by digest: the bytes must be in the CAS
+            p = self.ref.strict_loads(self.ledger.get(p))
+        if not isinstance(p, dict) or "selection" not in p or "max_candidate_bytes" not in p:
+            raise RefereeError("the sealed manifest carries no usable protocol")
+        return p
+
+    def _sealed_and_matching(self, manifest, run_id, attempt):
+        sealed = self.sealed_manifest(run_id, attempt)
+        if manifest is not None and self.ref.digest(manifest) != self.ref.digest(sealed):
+            raise RefereeError(f"{run_id}/{attempt}: the given manifest is not the sealed manifest")
+        return sealed
+
+    def authoritative_receipt(self, run_id, attempt, seq=None, capture_id=None):
+        match = {"run_id": run_id, "attempt": attempt}
+        if seq is not None:
+            match["seq"] = seq
+        if capture_id is not None:
+            match["capture_id"] = capture_id
+        found = self._where("receipts", **match)
+        if len(found) != 1:
+            raise RefereeError(f"{run_id}/{attempt}: expected one Runner receipt for {match}, found {len(found)}")
+        r = found[0]
+        errs = list(self.V["lab/candidate-receipt@3"].iter_errors(r))
+        if errs:
+            raise RefereeError("the stored receipt is not a valid candidate-receipt@3: " + errs[0].message)
+        return r
+
+    # ------------------------------------------------------------------ candidate bytes, limit enforced before reading
+    def _candidate_bytes(self, digest, declared, limit):
+        if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
+            raise RefereeError("bad candidate digest")
+        path = self.ledger.objects / digest[7:]
+        try:
+            size = os.stat(path, follow_symlinks=False).st_size
+        except FileNotFoundError as exc:
+            raise RefereeError(f"candidate {digest} is not in the content store") from exc
+        if size != declared:
+            raise RefereeError("stored candidate size differs from the receipt")
+        if limit is not None and size > limit:
+            with open(path, "rb") as fh:                       # over the limit: the verdict is R.bytes either way;
+                return fh.read(limit + 1)                      # never read more than limit + 1 bytes
+        return self.ledger.get(digest)                         # within the limit: full integrity-checked read
+
     # ------------------------------------------------------------------ judging
+    def judge_capture(self, run_id, attempt, capture_id, max_candidate_bytes=None):
+        """Production entry: everything is read from L0 by identity. Returns a signed (unpublished) verdict@3."""
+        sealed = self.sealed_manifest(run_id, attempt)
+        receipt = self.authoritative_receipt(run_id, attempt, capture_id=capture_id)
+        instance = self.ref.strict_loads(self.ledger.get(sealed["instance"]))
+        rules = self.ref.strict_loads(self.ledger.get(sealed["rules"]))
+        return self.judge_receipt(instance, rules, receipt, sealed, max_candidate_bytes)
+
     def judge_receipt(self, instance, rules, receipt, manifest, max_candidate_bytes=None):
-        """manifest: dict with at least run_id, attempt, instance, rules (digests). Returns a signed verdict@3."""
+        """Judge one accepted receipt. The receipt and manifest must be identical to the L0 records; the byte limit is
+        the sealed protocol's, optionally tightened (never loosened) by max_candidate_bytes."""
         if receipt.get("status") != "accepted":
             raise RefereeError(f"receipt seq {receipt.get('seq')} is {receipt.get('status')}, only accepted receipts are judged")
-        for k in ("run_id", "attempt"):
-            if receipt[k] != manifest[k]:
-                raise RefereeError(f"receipt {k} {receipt[k]!r} does not match manifest {manifest[k]!r}")
-        if self.ref.digest(instance) != manifest["instance"] or self.ref.digest(rules) != manifest["rules"]:
+        sealed = self._sealed_and_matching(manifest, receipt.get("run_id"), receipt.get("attempt"))
+        stored = self.authoritative_receipt(receipt["run_id"], receipt["attempt"], seq=receipt.get("seq"))
+        if stored != receipt:
+            raise RefereeError(f"receipt seq {receipt.get('seq')} differs from the Runner's stored receipt")
+        if self.ref.digest(instance) != sealed["instance"] or self.ref.digest(rules) != sealed["rules"]:
             raise RefereeError("instance/rules do not match the sealed manifest")
-        raw = self.ledger.get(receipt["raw_sha256"])          # integrity-checked bytes from the content store
-        if len(raw) != receipt["bytes"]:
-            raise RefereeError("stored candidate size differs from the receipt")
-        out = self.ref.judge(instance, rules, raw, self.V, max_candidate_bytes)
+        limit = self.protocol_of(sealed)["max_candidate_bytes"]
+        if max_candidate_bytes is not None:
+            limit = min(limit, max_candidate_bytes)
+        raw = self._candidate_bytes(stored["raw_sha256"], stored["bytes"], limit)
+        out = self.ref.judge(instance, rules, raw, self.V, limit)
         canonical = None
-        if out["status"] not in ("resource_limit",):
+        if out["status"] != "resource_limit":                  # canonical digest only for structurally valid schedules
             try:
                 s = self.ref.strict_loads(raw)
                 if not list(self.V["fsp-bpm-lb-t/schedule@3"].iter_errors(s)):
                     canonical = self.ref.digest(self.ref.canonical_schedule(s))
             except self.ref.Reject:
                 canonical = None
-        v = {"schema": "lab/verdict@3", "run_id": receipt["run_id"], "attempt": receipt["attempt"], "candidate_seq": receipt["seq"],
-             "manifest": self.ref.digest(manifest), "instance": manifest["instance"], "rules": manifest["rules"], "checker": self.checker,
-             "schedule_raw": receipt["raw_sha256"], "schedule_canonical": canonical, "status": out["status"], "objective": out["objective"],
+        v = {"schema": "lab/verdict@3", "run_id": stored["run_id"], "attempt": stored["attempt"], "candidate_seq": stored["seq"],
+             "manifest": self.ref.digest(sealed), "instance": sealed["instance"], "rules": sealed["rules"], "checker": self.checker,
+             "schedule_raw": stored["raw_sha256"], "schedule_canonical": canonical, "status": out["status"], "objective": out["objective"],
              "claimed_objective": out["claimed_objective"], "objective_matches_claim": out["objective_matches_claim"],
              "violations": out["violations"]}
         self._sign(v)
-        errs = list(self.V["lab/verdict@3"].iter_errors(v))      # publication preflight: never sign-and-ship an invalid record
+        errs = list(self.V["lab/verdict@3"].iter_errors(v))      # nothing leaves the service unless this passes
         if errs:
             raise RefereeError("verdict failed verdict@3 preflight: " + errs[0].message)
         return v
@@ -107,22 +250,56 @@ class Referee:
         """Atomically publish the verdict and its note-outbox entry. Returns the ledger statuses."""
         if not self.verify_signature(v):
             raise RefereeError("refusing to publish a verdict this referee did not sign")
+        stored = self.authoritative_receipt(v["run_id"], v["attempt"], seq=v["candidate_seq"])
+        if stored["status"] != "accepted" or stored["raw_sha256"] != v["schedule_raw"]:
+            raise RefereeError("the verdict does not belong to an accepted Runner receipt")
+        if v["manifest"] != self.ref.digest(self.sealed_manifest(v["run_id"], v["attempt"])):
+            raise RefereeError("the verdict does not name the sealed manifest")
         key = self.verdict_key(v)
         note = {"kind": "verdict", "run_id": v["run_id"], "attempt": v["attempt"], "candidate_seq": v["candidate_seq"],
-                "verdict": self.ref.digest(v), "status": v["status"], "objective": v["objective"]}
+                "verdict": self.ref.digest(v)}
         return self.ledger.append_batch([("verdicts", v, key), ("note-outbox", note, "note/" + key)])
 
     def published_verdicts(self, run_id, attempt):
-        return {v["candidate_seq"]: v for v in self.ledger.records("verdicts")
-                if v["run_id"] == run_id and v["attempt"] == attempt and v["checker"] == self.checker}
+        out = {}
+        for v in self.ledger.records("verdicts"):
+            if v["run_id"] == run_id and v["attempt"] == attempt and v["checker"] == self.checker:
+                if not self.verify_signature(v):
+                    raise RefereeError(f"published verdict {run_id}/{attempt}/{v['candidate_seq']} fails signature check")
+                out[v["candidate_seq"]] = v
+        return out
 
     # ------------------------------------------------------------------ selection
+    def select_attempt(self, run_id, attempt):
+        """Production entry: select from the sealed rule, the stored close record and the complete receipt set."""
+        sealed = self.sealed_manifest(run_id, attempt)
+        closes = self._where("attempt-close", run_id=run_id, attempt=attempt)
+        if len(closes) != 1:
+            raise RefereeError(f"{run_id}/{attempt}: no unique close record yet ({len(closes)}); selection must wait")
+        receipts = sorted(self._where("receipts", run_id=run_id, attempt=attempt), key=lambda r: r["seq"])
+        return self.select_and_publish(receipts, closes[0], sealed, self.protocol_of(sealed)["selection"])
+
     def select_and_publish(self, receipts, close_rec, manifest, rule):
-        verdicts = self.published_verdicts(close_rec["run_id"], close_rec["attempt"])
-        sel, prob = self.ref.select(receipts, verdicts, rule, close_rec, self.ref.digest(manifest), self.checker)
+        """Returns (selection, "new"|"existing"). Raises if any input differs from L0 or a different selection exists."""
+        run_id, attempt = close_rec.get("run_id"), close_rec.get("attempt")
+        sealed = self._sealed_and_matching(manifest, run_id, attempt)
+        sealed_rule = self.protocol_of(sealed)["selection"]
+        if rule != sealed_rule:
+            raise RefereeError(f"selection rule {rule!r} differs from the sealed rule {sealed_rule!r}")
+        closes = self._where("attempt-close", run_id=run_id, attempt=attempt)
+        if len(closes) != 1 or closes[0] != close_rec:
+            raise RefereeError(f"{run_id}/{attempt}: the close record is not the stored one")
+        stored = sorted(self._where("receipts", run_id=run_id, attempt=attempt), key=lambda r: r["seq"])
+        if sorted(receipts, key=lambda r: r.get("seq", 0)) != stored:
+            raise BindingError(f"{run_id}/{attempt}: the receipt set differs from the Runner's stored receipts")
+        verdicts = self.published_verdicts(run_id, attempt)
+        sel, prob = self.ref.select(stored, verdicts, rule, close_rec, self.ref.digest(sealed), self.checker)
         if prob:
             raise BindingError("; ".join(prob))
         errs = list(self.V["lab/selection@2"].iter_errors(sel))
         if errs:
             raise RefereeError("selection failed selection@2 preflight: " + errs[0].message)
-        return sel, self.ledger.append("selections", sel, f"{close_rec['run_id']}/{close_rec['attempt']}/{self.checker}")
+        status = self.ledger.append("selections", sel, f"{run_id}/{attempt}/{self.checker}")
+        if status == "conflict":
+            raise RefereeError(f"{run_id}/{attempt}: a different selection is already published; this one was NOT published")
+        return sel, status
