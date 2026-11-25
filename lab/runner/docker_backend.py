@@ -28,6 +28,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from lab.runner.backend import BackendError
+from lab.runner.docker_contract import solver_env, stage_bundle, validate_entry
 from lab.runner.publication import PublicationWatch, published_names
 from lab.sandbox import (
     DockerClient,
@@ -40,7 +41,7 @@ from lab.sandbox import (
 )
 
 
-def _save(path, data):
+def _save(path, data, *, mode=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
         tmp = Path(file.name)
         try:
@@ -48,6 +49,8 @@ def _save(path, data):
                 json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
             )
             file.flush()
+            if mode is not None:
+                os.fchmod(file.fileno(), mode)
             os.fsync(file.fileno())
         except BaseException:
             tmp.unlink(missing_ok=True)
@@ -140,18 +143,41 @@ def _published_only(output, approved):
         yield diagnostics
 
 
+# Only trusted image stdlib runs before activation. In particular -I -S
+# prevents Python startup hooks / code from the bundle from being imported.
+_GATE = """
+import json, os, shutil, sys, time
+from pathlib import Path
+tag, argv = sys.argv[1], sys.argv[2:]
+for src in Path('/solver').iterdir():
+    dst = Path('/work') / src.name
+    if src.is_dir():
+        shutil.copytree(src, dst)
+    else:
+        shutil.copy2(src, dst)
+if tag:
+    root = Path('/output')
+    (root / ('.ready-' + tag)).touch(exist_ok=False)
+    go = root / ('.go-' + tag)
+    while not go.exists():
+        time.sleep(0.002)
+    os.environ.update(json.loads(go.read_bytes()))
+    if time.time_ns() // 1_000_000 >= int(os.environ['LAB_DEADLINE_MS']):
+        sys.exit(124)
+os.execvp(argv[0], argv)
+"""
+
+
 def _spec(folder, request):
-    manifest = _read(folder / "manifest.json")
-    if manifest["deadline_ms"] <= time.time_ns() // 1_000_000:
+    gated = "preflight" in request
+    manifest = request["preflight"] if gated else _read(folder / "manifest.json")
+    if not gated and manifest["deadline_ms"] <= time.time_ns() // 1_000_000:
         raise BackendError("deadline elapsed before Docker launch")
     if manifest["artifact"]["entry"] != request["argv"]:
         raise BackendError("Docker argv differs from sealed artifact")
+    validate_entry(request["argv"])
     bundle = folder / "solver-bundle"
-    shutil.copytree(folder / "work", bundle)
-    # The host staging files are owner-readable; container UID 10001 needs read
-    # permission on its private RO code mount. Never open permissions on the L0 root.
-    for item in [bundle, *bundle.rglob("*")]:
-        item.chmod(0o555)
+    stage_bundle(folder / "work", bundle)
     image = ensure_solver_image(request["image"])
     p = manifest["protocol"]
     budget = manifest["budget"]
@@ -159,23 +185,10 @@ def _spec(folder, request):
         x["path"]: folder / "input/resources" / x["path"]
         for x in manifest["artifact"]["resources"]
     }
-    env = {
-        "LAB_INPUT": "/input",
-        "LAB_WORK": "/work",
-        "LAB_OUTPUT": "/output",
-        "OMP_NUM_THREADS": str(budget["threads"]),
-        "OPENBLAS_NUM_THREADS": str(budget["threads"]),
-    }
-    # Keep normal relative script/asset paths valid with the required /work cwd;
-    # use execve-style argv and never interpolate the solver arguments in a shell.
-    bootstrap = (
-        "import os,shutil,sys;from pathlib import Path;"
-        "[(shutil.copytree(p,Path('/work')/p.name) if p.is_dir() else "
-        "shutil.copy2(p,Path('/work')/p.name)) for p in Path('/solver').iterdir()];"
-        "os.execvp(sys.argv[1],sys.argv[1:])"
-    )
+    env = {} if gated else solver_env(folder, manifest, request.get("env", {}))
+    gate_tag = _gate_tag(request) if gated else ""
     return SandboxSpec(
-        entry=["python3", "-c", bootstrap, *request["argv"]],
+        entry=["python3", "-I", "-S", "-c", _GATE, gate_tag, *request["argv"]],
         image=image,
         input_instance_path=folder / "input/instance.json",
         input_rules_path=folder / "input/rules.json",
@@ -200,6 +213,10 @@ def _spec(folder, request):
     )
 
 
+def _gate_tag(request):
+    return hashlib.sha256(request["lease"].encode()).hexdigest()[:24]
+
+
 def _container_info(client, cid):
     try:
         return client.inspect_container(cid)
@@ -216,7 +233,7 @@ def _remove_owned(folder, client):
     ctl = folder / ".docker"
     request = _read(ctl / "request.json")
     state = _read(ctl / "state.json")
-    manifest = _read(folder / "manifest.json")
+    manifest = request.get("preflight") or _read(folder / "manifest.json")
     cid = state.get("container_id")
     if not cid:
         if state.get("known_no_container") is True:
@@ -262,6 +279,42 @@ class _Owned:
         self.final = None
         self.closed = threading.Event()
         self.deadline_ns = deadline_ns
+        self.activation = None
+        self.wall_offset = 0.0
+
+    def activate(self, digest, deadline_ns, env):
+        ctl = self.folder / ".docker"
+        req = _read(ctl / "request.json")
+        manifest_bytes = (self.folder / "manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
+        if hashlib.sha256(manifest_bytes).hexdigest() != digest or any(
+            manifest.get(k) != v for k, v in req["preflight"].items()
+        ):
+            raise BackendError(
+                "activation disagrees with prepared attempt or sealed manifest"
+            )
+        forward = solver_env(self.folder, manifest, env)
+        token = {
+            "manifest_sha256": digest,
+            "deadline_monotonic_ns": deadline_ns,
+            "forward_env": forward,
+        }
+        if self.activation is not None:
+            if token != self.activation:
+                raise BackendError("attempt activation changed on replay")
+            return
+        if not time.monotonic_ns() < deadline_ns <= req["total_deadline_ns"]:
+            raise BackendError("invalid or expired prepared deadline")
+        self.wall_offset = self.h.usage().wall_seconds
+        self.deadline_ns = deadline_ns
+        threading.Thread(target=self.guard, daemon=True).start()
+        if time.monotonic_ns() >= deadline_ns:
+            raise BackendError("deadline expired before opening solver gate")
+        _save(self.folder / "output" / (".go-" + _gate_tag(req)), forward, mode=0o444)
+        # This receipt is outside all solver mounts. A broker death in the narrow
+        # gate→receipt window is ambiguous and must never authorize a second exec.
+        _save(ctl / "activation.json", token)
+        self.activation = token
 
     def guard(self):
         # A long Event.wait on Darwin may coalesce by ~5 ms. Re-arm once near
@@ -314,6 +367,9 @@ class _Owned:
             return self.final["usage"]
         state = self.h.poll()
         usage = asdict(self.h.usage())
+        if self.activation is not None:
+            usage["container_wall_seconds"] = usage["wall_seconds"]
+            usage["wall_seconds"] = max(0.0, usage["wall_seconds"] - self.wall_offset)
         usage.update(self.times)
         usage.update(
             peak_rss_bytes=usage["memory_peak_bytes"],
@@ -397,6 +453,8 @@ class _Owned:
 
     def call(self, op, args):
         with self.lock:
+            if op == "activate":
+                return self.activate(*args)
             if op in ("pause", "deadline_freeze"):
                 self.pause()
                 return self.times.copy() if op == "deadline_freeze" else None
@@ -499,10 +557,16 @@ def _broker(folder):
             watch = PublicationWatch(folder)
             spec = _spec(folder, req)
             # Absolute wall budget includes staging, container creation, and launch.
-            deadline_ns = req.get("deadline_monotonic_ns")
+            gated = "preflight" in req
+            deadline_ns = (
+                req.get("total_deadline_ns")
+                if gated
+                else req.get("deadline_monotonic_ns")
+            )
             if deadline_ns is None:  # standalone backend caller / older lease
                 deadline_ns = time.monotonic_ns() + (
-                    _read(folder / "manifest.json")["deadline_ms"] * 1_000_000 - time.time_ns()
+                    _read(folder / "manifest.json")["deadline_ms"] * 1_000_000
+                    - time.time_ns()
                 )
             if deadline_ns <= time.monotonic_ns():
                 raise BackendError("deadline expired during Docker staging")
@@ -511,18 +575,41 @@ def _broker(folder):
             owned = _Owned(folder, h, deadline_ns, watch)
             identity = {"container_id": h.container_id, "image": h.image_id}
             _save(ctl / "state.json", {"phase": "connecting", **identity})
+            if gated:
+                ready = folder / "output" / (".ready-" + _gate_tag(req))
+                while not ready.exists():
+                    if time.monotonic_ns() >= deadline_ns:
+                        raise BackendError(
+                            "total deadline expired during Docker preparation"
+                        )
+                    if not h.poll().running:
+                        raise BackendError(
+                            "Docker bootstrap exited before the solver gate"
+                        )
+                    time.sleep(0.005)
             with Listener(
                 req["socket"], family="AF_UNIX", authkey=bytes.fromhex(req["lease"])
             ) as listener:
                 _save(
                     ctl / "state.json",
-                    {"phase": "ready", **identity},
+                    {
+                        "phase": "ready",
+                        "ready_monotonic_ns": time.monotonic_ns(),
+                        **identity,
+                    },
                 )
-                threading.Thread(target=owned.guard, daemon=True).start()
+                if not gated:
+                    threading.Thread(target=owned.guard, daemon=True).start()
                 # select timeout allows a dead controller's deadline guard to shut down the broker.
                 import select
 
                 while not owned.closed.is_set():
+                    if (
+                        gated
+                        and owned.activation is None
+                        and time.monotonic_ns() >= deadline_ns
+                    ):
+                        break  # abandoned preparation: no solver code ever received a release
                     if owned.cleanup_due.is_set():
                         owned.frozen_snapshot()
                         break
@@ -574,25 +661,74 @@ class DockerBackend:
     def __init__(self, image=DEFAULT_SOLVER_IMAGE):
         self.image = image
 
+    validate_entry = staticmethod(validate_entry)
+
+    def prepare(self, attempt_dir, preflight, total_deadline_ns):
+        """Reach a live, trusted bootstrap gate without executing solver code."""
+        folder = Path(attempt_dir).resolve()
+        argv = preflight["artifact"]["entry"]
+        validate_entry(argv)
+        self._start_broker(
+            folder,
+            {
+                "argv": list(argv),
+                "image": self.image,
+                "preflight": preflight,
+                "total_deadline_ns": total_deadline_ns,
+            },
+        )
+
+    def activated(self, attempt_dir):
+        """True only with durable evidence that the broker released solver argv."""
+        ctl = Path(attempt_dir) / ".docker"
+        if not (ctl / "request.json").exists():
+            return False
+        if "preflight" in _read(ctl / "request.json"):
+            return (ctl / "activation.json").is_file()
+        state = ctl / "state.json"
+        return state.exists() and bool(_read(state).get("container_id"))
+
     def launch(self, attempt_dir, argv, env):
         folder = Path(attempt_dir).resolve()
+        validate_entry(argv)
+        manifest_bytes = (folder / "manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
+        try:
+            solver_env(
+                folder, manifest, env
+            )  # reject unsupported env before any execution
+        except ValueError as exc:
+            raise BackendError(str(exc)) from exc
+        digest = hashlib.sha256(manifest_bytes).hexdigest()
+        path = folder / ".docker/request.json"
+        if path.exists() and "preflight" in _read(path):
+            if argv != manifest["artifact"]["entry"]:
+                raise BackendError("Docker argv differs from sealed artifact")
+            self._call(
+                folder, "activate", digest, int(env["LAB_DEADLINE_MONOTONIC_NS"]), env
+            )
+            return
+        inp = {
+            "argv": list(argv),
+            "image": self.image,
+            "manifest_sha256": digest,
+            "env": env,
+        }
+        if "LAB_DEADLINE_MONOTONIC_NS" in env:
+            inp["deadline_monotonic_ns"] = int(env["LAB_DEADLINE_MONOTONIC_NS"])
+        self._start_broker(folder, inp)
+
+    def _start_broker(self, folder, inp):
         ctl = folder / ".docker"
         ctl.mkdir(mode=0o700, exist_ok=True)
         with (ctl / "launch.lock").open("a+b") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             path = ctl / "request.json"
-            inp = {
-                "argv": list(argv),
-                "image": self.image,
-                "manifest_sha256": hashlib.sha256(
-                    (folder / "manifest.json").read_bytes()
-                ).hexdigest(),
-            }
-            if "LAB_DEADLINE_MONOTONIC_NS" in env:
-                inp["deadline_monotonic_ns"] = int(env["LAB_DEADLINE_MONOTONIC_NS"])
             if path.exists():
                 req = _read(path)
                 # Keep an existing legacy lease on its original clock.
+                if "env" not in req and "env" in inp:
+                    inp.pop("env")
                 if "deadline_monotonic_ns" not in req:
                     inp.pop("deadline_monotonic_ns", None)
                 if any(req.get(k) != v for k, v in inp.items()):
@@ -620,7 +756,11 @@ class DockerBackend:
                     stderr=subprocess.DEVNULL,
                 )
                 threading.Thread(target=broker.wait, daemon=True).start()
-            until = time.monotonic() + 10
+            until = (
+                inp["total_deadline_ns"] / 1e9
+                if "preflight" in inp
+                else time.monotonic() + 10
+            )
             while time.monotonic() < until:
                 if (ctl / "state.json").exists():
                     state = _read(ctl / "state.json")
@@ -639,6 +779,13 @@ class DockerBackend:
         done = ctl / "done.json"
         if done.exists():
             final = _read(done)
+            if op == "activate":
+                record = ctl / "activation.json"
+                if record.exists() and _read(record)["manifest_sha256"] == args[0]:
+                    return (
+                        None  # completed, known activation; never start a second solver
+                    )
+                raise BackendError("prepared attempt was never activated")
             if op == "usage":
                 return final["usage"]
             if op == "deadline_freeze":
