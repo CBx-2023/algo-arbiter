@@ -6,6 +6,7 @@ PY="${PY:-python3}"
 case "$PY" in */*) PY="$(cd "$(dirname "$PY")" && pwd)/$(basename "$PY")";; esac   # relative paths survive the cd below
 "$PY" -c 'import jsonschema' 2>/dev/null || { echo "ci: need a Python with jsonschema; set PY=/path/to/python" >&2; exit 2; }
 LOG="$(mktemp -d)/ci.log"
+[ -f "$ROOT/deps/sapper/lib/sapper.py" ] || { echo "ci: deps/sapper submodule missing; run: git submodule update --init deps/sapper" >&2; exit 2; }
 run() { "$@" >>"$LOG" 2>&1 || { echo "ci: FAILED: $*  (log: $LOG)" >&2; tail -40 "$LOG" >&2; exit 1; }; }
 cd "$ROOT/spec"
 echo "[1/5] frozen files match FREEZE.sha256"
@@ -24,17 +25,23 @@ if grep -nE "ding_m0_ref|build_examples" probe.py protocol.py | grep -v "^[^:]*:
 LAB_OUT="$(mktemp -d)" run "$PY" -IB probe.py
 LAB_OUT="$(mktemp -d)" run "$PY" -IB protocol.py
 grep -E "exact matches|vectors|chain" "$LOG" | tail -3
-echo "[5/5] dataset releases verify; unit tests of lab packages and exact solvers"
+echo "[5/5] dataset releases verify; unit tests of lab packages, exact solvers and the generator"
 cd "$ROOT"
 run "$PY" -B -m lab.dataset verify tiny-v1 --lock packages/scheduling/tiny-v1.lock.json
 run "$PY" -B -m lab.dataset verify tiny-v1.1 --lock packages/scheduling/releases.lock.json
 for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname {} \; | sort -u); do
-  before=$(grep -c "^Ran " "$LOG" || true); run "$PY" -B -m unittest discover -s "$d" -p "test*.py"
+  run "$PY" -B -m unittest discover -s "$d" -p "test*.py"
   printf "     %-20s %s\n" "$d" "$(grep "^Ran " "$LOG" | tail -1)"
 done
 grep -E "^OK tiny-v1" "$LOG" | tail -2
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
 echo "     exact solvers: enumerator + CP-SAT unit tests passed"
+run "$PY" -B -m unittest discover -s packages/scheduling/generator/tests -p "test*.py"
+printf "     %-20s %s\n" "generator" "$(grep "^Ran " "$LOG" | tail -1)"
+GEN="$(mktemp -d)/sample_54"
+run "$PY" -B -m packages.scheduling.generator.cli --out-dir "$GEN"
+diff -r -x __pycache__ "$GEN" packages/scheduling/generator/sample_54 >>"$LOG" 2>&1 || { echo "ci: FAILED: sample_54 does not regenerate byte-identically (log: $LOG)" >&2; exit 1; }
+echo "     generator: sample_54 (54 instances) regenerates byte-identically"
 cd "$ROOT/spec"
 echo "ci: OK ($(wc -l < FREEZE.sha256 | tr -d ' ') frozen files)"

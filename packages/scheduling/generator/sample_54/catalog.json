@@ -1,0 +1,2128 @@
+{
+  "catalog_id": "ding-replica-v0-sample54-draft",
+  "compatible_ding_m0_rules_digests": {
+    "ding-m0-per-trip-none": "sha256:3ee4207f6e7402bed3f78af5bde5d2472819169b55bdeb898a9a70bebf31e04a",
+    "ding-m0-per-trip-trip-to-supply": "sha256:7a4f103d2946c882c2c0fc96168600398d9da27701d09125571569a88062d27b",
+    "ding-m0-per-unit-at-batch-none": "sha256:3ad5f68a15501d0352e70d826ed56406a9a49b297fff3ad304dc8df05016da44",
+    "ding-m0-per-unit-at-batch-trip-to-supply": "sha256:716360a88cea81d9893711b44ceac7abfbc896720db398738d7e4816f9c68ebc"
+  },
+  "count": 54,
+  "entries": [
+    {
+      "byte_bound": 105472,
+      "bytes": 1203,
+      "instance_digest": "sha256:a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2",
+      "namespace": "dev",
+      "path": "instances/a6a318fc12e8085fb6bb38477ae8c096376ee2493b2b8c4c0898e06f5e9d32a2.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 12,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "baf74a344f89027550aafac141519a30c412bb7b7413d96b8ef040da47b2b2ff",
+        "qty": "f6f352eb4a5dfe41f96969879512232c024edc7a28620f558e426aad1cb1a905",
+        "route": "bc7e4d614c860aab3548836984025361da6cef5548571c1a2edb76224d74893d",
+        "skip": "820994fdd02368086a32a91a89a7dc175151f8188cb76918c40ea3cb681daf2e",
+        "tp": "38c3ec51aca3b36e1ab54c36f1f3c6d56aa04cdd7b19c32f971f7bd59893cada",
+        "tt": "ca8adc2ade1db9be70bf291a361782eb5525a503bda9784058ddfc8288e6049f"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 105472,
+      "bytes": 1202,
+      "instance_digest": "sha256:f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428",
+      "namespace": "dev",
+      "path": "instances/f4bc693ea1703f8e1c25982c9a5b4662c56ae616bdd423fbc0627f6b89cc2428.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 12,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "be163dc5f1155378cd9de9cf29efcf151b76c1d1cb5c27acb8eb13322df45997",
+        "qty": "0940b4a7b41482485419fec2f2b18263a9169673b5f1e2b5c183181f4dac4db2",
+        "route": "a0caf54f80f61fc876955cc4d6795fd3e4e687f0e39756fd0f680f50ddcbb21f",
+        "skip": "2d5e2159b927828796dd654183baa91e7222c04238c6fc6df2a147f4dd3a2126",
+        "tp": "9ce0fdff655a30971aacafe940f5ddb8b6043d914e4953f0436f17810a295419",
+        "tt": "f0fe29d2857ee9f8c62ebd915a8f70434dcea78d5d85afa393015f0bf02b0ddc"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 119296,
+      "bytes": 1526,
+      "instance_digest": "sha256:b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9",
+      "namespace": "dev",
+      "path": "instances/b6dbf6e65474c9a6255e013bab743c03652df586a95860eb8419a7d308025ab9.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 24,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 3
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "e0d2a9934bb2a97587a942f4c8932675fc801358849058e4e7b00a11ae5c61c6",
+        "qty": "bb79cc0ae17f6517984bfee323a54c3d35b0d4c20be8cf996470ec4f7a238ed9",
+        "route": "9d0d51a5905d7d9836d77fcc385c164ed7b820a0ebc99387319d59e42889bc75",
+        "skip": "4b8ab07b017447e36d0e083a564da1d4fc24697f3dde09d5872d986159cac6b4",
+        "tp": "6628ebedca938d90eeb3f58aa381df7b28246a585a3fb215e22db748d21daffe",
+        "tt": "384e235962d4597808f3e54d28c67dc61a23f2d232facca640785c0149580eb2"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 122368,
+      "bytes": 1597,
+      "instance_digest": "sha256:d924e3ee2cc7e76d5e6339fd259f66afe1e15abe26aebfd0fef57e59c9e98eee",
+      "namespace": "dev",
+      "path": "instances/d924e3ee2cc7e76d5e6339fd259f66afe1e15abe26aebfd0fef57e59c9e98eee.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 24,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 1
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "55d1459774ee1c56819d545479d56126f78e2bf6505ea9bc10f14fe5c784db95",
+        "qty": "77a7add0effe4a80796727096bf2b88dfa3b522307eb1b92157f43b8d6c9df52",
+        "route": "a3ff8bffda1bef21105483b200e5a36bf3099429f2d3a663caeab938ec51a629",
+        "skip": "daece183ac0ca7025b8d06616f2266b40b790dea8bfa75f3fcf4649a66bc0a35",
+        "tp": "f3b28567666660f7fef3688483f0acb7394c83bc9dc1296867be9637a8de0e13",
+        "tt": "6807039b4b66cdfafdad4ba322587ffe1df6284716d48b46b5a92e7a4cc23da5"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 174592,
+      "bytes": 2824,
+      "instance_digest": "sha256:c6b3865614618f9944443b2c9c984f804edae92cb9e1104c9e18f2e56ee605f2",
+      "namespace": "dev",
+      "path": "instances/c6b3865614618f9944443b2c9c984f804edae92cb9e1104c9e18f2e56ee605f2.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 3
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "dc713d62f2253d8960b7b16e30e5af0b8ad97edcfe8185969c5e6b715740e4f1",
+        "qty": "1cb994b21e36e961dc67bcff6a4efe5ff72b8d6785db6919c247630749b8f312",
+        "route": "f8a4618807d6c563643f6a9b51025cd1d763b5b57f82f705e4dd6a23e3bdfeab",
+        "skip": "9f3e2362e50d1e23647506017e4ad7fcd2cd1589523921d7cf81aa54730ef9b6",
+        "tp": "4ff92f9f9656b8af10b55c972541eca1767004873e0a5de6dd4ab2f3b35ee5c5",
+        "tt": "a91ef34184cba505e49ae354ed805ceffcd1d9eb03c650d3ad34d2e1245048bd"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 166912,
+      "bytes": 2646,
+      "instance_digest": "sha256:3a5eb4c462254afb81c656b3a06c27cb7c376e58cef72ed49362183c43e89233",
+      "namespace": "dev",
+      "path": "instances/3a5eb4c462254afb81c656b3a06c27cb7c376e58cef72ed49362183c43e89233.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 1,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 8
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 6
+      },
+      "stratum_key": "n6_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "ba7d5652b9c81e07f6ec06879e016bea7f52a7e14a9d8b904b301dc62f3420d3",
+        "qty": "bd5e90c01471ed688fb14c2f4be5ecbda9d8c980f00b132ca7927bc7e29abce2",
+        "route": "5850c40d873c3d719bae2df31442760fc1057850df003096a3fd427dd2eceb99",
+        "skip": "e7e81c6bed1f88b2ca30e7d9a968515cac3bf3891ce3f0bfb65912b1c6003924",
+        "tp": "6088867d93a9b3ca1da5337d73723b097c990cddf2fb1abcbcba9b7d32265fe9",
+        "tt": "609ced9a17392961478b87b888b6992affe559d8c80ca5efddfdb0e1a20c5e0c"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 133120,
+      "bytes": 2028,
+      "instance_digest": "sha256:684f2001d0b5270c829fbf46b6015049e6858d293683f9d3b85dc763469d726a",
+      "namespace": "dev",
+      "path": "instances/684f2001d0b5270c829fbf46b6015049e6858d293683f9d3b85dc763469d726a.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 30,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "d1fc8ad04d96b2708c6cb9441e58bc72bb64c1ac1d85510cc1898da884c4e9bb",
+        "qty": "b58f4d3daafcbb3185ff019164df3a794f5e3afbaf83b772252e6ba540057d6d",
+        "route": "23a4056a0bab0a25e5786f105f0d824156546b354e0725a47df1452ca14aed42",
+        "skip": "803fb3fd9b7e60c2e9f4a51115b55b0117429fc9c4be2d9891464bc38db3a1ef",
+        "tp": "1ab64dede4da0e59d67fdcb4073d670911907b88d843ed95217d7e58adaaa6d5",
+        "tt": "fa4c582563e24ab7fd9ea6c09db280952eff307e319cc0abc6fe1e7933fb5ddd"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 133120,
+      "bytes": 2025,
+      "instance_digest": "sha256:4f9b809c43a058ebafea89bd475761b1ff8d64fe9092d21c967dc0db83d9544a",
+      "namespace": "dev",
+      "path": "instances/4f9b809c43a058ebafea89bd475761b1ff8d64fe9092d21c967dc0db83d9544a.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 30,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "4fe3ca095e133a044c5505374f3c14a5f166bc10c19cd97b2e97ae5e7709b05b",
+        "qty": "c05db3af2602f492e925086721a19b5cd1c6ca27b7cbc11882d2a14b01e5c818",
+        "route": "63f59f93a493c390f132bc47f7785820cb027e19798622005ddc0c8eb730e91a",
+        "skip": "830a48cabafd20a252404d4923ed2cd2febca80bdfb02ad2f7db203574b67aeb",
+        "tp": "4eecee8f746e36d381972aa0687bff5e6837566fd4fc19804853bac002293299",
+        "tt": "5604975ea55ba956173f0f1ae216c8dd0fe7fad3276ed1dd2827eaa90123368c"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 176128,
+      "bytes": 3037,
+      "instance_digest": "sha256:976eef30477fb26502401e4e0212a6a742890715da264f40db34dcb35286f4b4",
+      "namespace": "dev",
+      "path": "instances/976eef30477fb26502401e4e0212a6a742890715da264f40db34dcb35286f4b4.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 2
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "796cd403633f179039f8e154c0eb3164f63e12343b159f7149319c3a5526cd7f",
+        "qty": "37ea5f2ef527aa3de92dea1325500b8bcf56c96134ae67cb0be2162317c9f4c9",
+        "route": "caa67a7835fa50414946c0044ad237c901d05738990d6145df36fcbfdd67e19a",
+        "skip": "a4133ac3d7f3407cafb529733587c1c8d71098435c01478e1e3dfe456a0bc5bf",
+        "tp": "8faf09626cf8c35b0738fc828d3404bec14680ae63224bfa25aa883d8bde2889",
+        "tt": "c74474749b5a2c593d2986e22c986a35c2b6370bde9ee961ec3105a804afb0e3"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 177664,
+      "bytes": 3076,
+      "instance_digest": "sha256:38e54573cd31ff20d40adfd2b7491bf8bcb55fad3d6b1f0a44bcf513edce5d99",
+      "namespace": "dev",
+      "path": "instances/38e54573cd31ff20d40adfd2b7491bf8bcb55fad3d6b1f0a44bcf513edce5d99.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 1
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "e7e659d2b7da45d0cb04ca929f80eb446c2f536d9731739f88e3a479d7ca7692",
+        "qty": "24895bae6c689254693f35e80748a03847f173af7686cb94fa6cfc372b6d2bc6",
+        "route": "bec27ecf0c0dfe9d8f61968c49e4dc4c6a32207255a21a2e7884e3b507eb87bb",
+        "skip": "15f6de10ec3c6339dccc2e4ecb66e9f4fca63ba8bb38b9cf512240a8a0007d63",
+        "tp": "b4f47c2325761ad627f8c99fbc3d892c1989d61a1ca867ca082598c004945093",
+        "tt": "c364ef17a5e3e10f6226927291f399a9546b380e32a5d1fefcbac3e146325f27"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 299008,
+      "bytes": 5985,
+      "instance_digest": "sha256:3220d1a4879fb7ed18fa3f9591519095dc5932b6523be9e8332efe4942634e96",
+      "namespace": "dev",
+      "path": "instances/3220d1a4879fb7ed18fa3f9591519095dc5932b6523be9e8332efe4942634e96.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 12
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "63e0b6695142caffb6e133bab1777ec6f69926ac32ef143d3d189277b34b0861",
+        "qty": "a16665546d44678ad44a7f778dfacceece68fcd4fee87cbd5248680585184be6",
+        "route": "41fdb36c214155781b6071cde5e0644b9f599ecfa2e333d2040b8bd45f6b7b75",
+        "skip": "5cc457612e50077af3e7491355c99dcdb68ca1e4fe00bb86193d38326ea61df1",
+        "tp": "b48e3634b9371e8e2e7a7a0dc7eaa52c9397e1bf9fa7cac8f8ce0cb3775b6d72",
+        "tt": "fa1d7c1ab937e63e4369fc212c24cbb8d16e90b6378ba9cdd3e35c78307361a3"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 292864,
+      "bytes": 5843,
+      "instance_digest": "sha256:881a1746fec86919dabd599d099e6939e7ae186af756527462d25fbc88028b15",
+      "namespace": "dev",
+      "path": "instances/881a1746fec86919dabd599d099e6939e7ae186af756527462d25fbc88028b15.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 16
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 6
+      },
+      "stratum_key": "n6_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "61d4513d9727970eb742a4d0ac80ba6f13aaaacc65c1e54c911f5df37395a512",
+        "qty": "ead84aa286f659d4e0d78ec3dd3aed93edd024717c5ef04f551e424c2b6da6c7",
+        "route": "3ec8303e8e76159834d716b5ea3b005fb6da50b8bbee2dd21971b8293d1e850b",
+        "skip": "fece62348198b26c8fa9d1e09c38f9e6e9ef376b9343f205eb43be53fcede866",
+        "tp": "f7155e752073fd66495a6b0750bcdbff6c515fa6235834eea44bf61c9f44c7e3",
+        "tt": "58743932330cd51565563255c118a9f8a6205d85cf6273982fd499bd9ee5ea6d"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 169984,
+      "bytes": 3186,
+      "instance_digest": "sha256:3ec7d49aa617dc55879890e661306b3f7a930246b56ea3506fc2d8be85845292",
+      "namespace": "dev",
+      "path": "instances/3ec7d49aa617dc55879890e661306b3f7a930246b56ea3506fc2d8be85845292.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 54,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "aad327fe90d3dd9998137d8e1cb50450d2167da21171306c81ecee0cedaa3a55",
+        "qty": "c8f8149abd59d1f84cda15f8a0aeffba6ba23f7a534623e8cfb0bfb391e90b2c",
+        "route": "f4e69e0cfc6c303f6d1756e51851bb3166c40a11afdc0e2d12e8f61619154147",
+        "skip": "19666324fd6d4f75e9a6dafb968f966bcba11213770530d94ac71915fd4359f9",
+        "tp": "d26642ab0a7122462d8d6eff2a94d287e0a1443a5fe83c64a26da2ef981b7092",
+        "tt": "30ef2da971bd8aac103fb96c71402918e9bd87f1f6acfb5437838836319c54a7"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 8,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 8,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 169984,
+      "bytes": 3191,
+      "instance_digest": "sha256:0ab5e2bc3ecd9c679c0f3948790f49fb79005e2360ecbfd01363759eb04371a0",
+      "namespace": "dev",
+      "path": "instances/0ab5e2bc3ecd9c679c0f3948790f49fb79005e2360ecbfd01363759eb04371a0.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 54,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "870d32a2438124f361a7d7ef718b36618fb1d051fae5aaf14202e16272c2472a",
+        "qty": "8f37ab24e4b9ff1298bedf089b5ecb031b2f505f1d776092512a886295d6b613",
+        "route": "493674ffb62a398a032b34072d1c07a9a98756b1408b5fa035f3dcd787526565",
+        "skip": "dc269d044082aa698e871dbe2fa350f729db77d1e4e3f29fbec314ff1a2fd8da",
+        "tp": "08877efd528130290f6762c02823e0a7c310748dcb1a0e9982fa2e5b21b73e9e",
+        "tt": "a1da0147b27a3469e5663aa447781e1e7d71bbda389fb9a93ba2ce0e121eafde"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 240640,
+      "bytes": 4887,
+      "instance_digest": "sha256:e3838c423a8e40affbf9469fa230a389fd9b7f296189e0aa3119c547230cb775",
+      "namespace": "dev",
+      "path": "instances/e3838c423a8e40affbf9469fa230a389fd9b7f296189e0aa3119c547230cb775.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 108,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 8
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "bd218e0f3466096f20d9c8dabf8b2213c3c4cb5731217b6b76e960cfefbc06e2",
+        "qty": "2fb0c23c3a7935d4fcbfdf0ab1231ad2acab2ad21591c69d90dc77c2f022e5b4",
+        "route": "e3c1077018174dd75bb98e29a804509a4e4ef510f8450c256db7c041b183d56a",
+        "skip": "d14f7abc474c4e86d5716c3934f97b616746462185dd914ea705b14f4f07df5b",
+        "tp": "3af693a6a519427355e8c00cdf1c8c674d2bae58499c3c65f2de282a435115ce",
+        "tt": "f8f7e3c10327fef762afb6f174e9fa0473a3269e56e0257c0376fc996ff36842"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 246784,
+      "bytes": 5039,
+      "instance_digest": "sha256:485a347d57cf86caf437be3acce4e0914ce05a79c6876cce650a8a3731dfd514",
+      "namespace": "dev",
+      "path": "instances/485a347d57cf86caf437be3acce4e0914ce05a79c6876cce650a8a3731dfd514.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 108,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 4
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "f56a5729f8d7d00a782a23e71e7f3c9256592f28598b520ae43a079e40ab19f5",
+        "qty": "1ebfbdf0218f452d8958ad4b239a42391f1d8f0cbc8a8338ccbd26406f3d6c19",
+        "route": "6c7b7be3cdba637003a91d74547895f1b6951335355cc06f8875f7a5b650ef7e",
+        "skip": "96c9b674e604555cdcddea7b9a5a1755304c0f19df4131208fff38efd4e8686f",
+        "tp": "512a599893319195cc7ef51523789874c6bd4290845b0be74af10959d9a0aa1d",
+        "tt": "8caec5c76545ed367f0b27f60c55efa887f1c531c05d6167c99a28c161b869f3"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 451072,
+      "bytes": 9940,
+      "instance_digest": "sha256:f4ded690f05ad21490c3ec6425fdfa2cfeee7f1124a5be88f86b7dc78fa6b184",
+      "namespace": "dev",
+      "path": "instances/f4ded690f05ad21490c3ec6425fdfa2cfeee7f1124a5be88f86b7dc78fa6b184.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 270,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 33
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "48f6c62f38ee50586db4bcce0eecb4c437e44db53008ff94a7b0902db24b16e7",
+        "qty": "dda686d3f8c88698f1d69377276c07f8e952dccd1b45f177a00f4f9248813edb",
+        "route": "e0e41a8eb92e69b4dc5f1fc86d4fcdbe20fbe3973f06660d4a438f70088e348c",
+        "skip": "4f20215066d4a7ec1c167dcad9006bda554f194be7773edcb4c372cb7862f12e",
+        "tp": "40abfa7fd557079dd879def73bef000c61e9400e7d36e0071db01fd530738385",
+        "tt": "d9f02b29837549e129a4c2fd83d2792f122e71d15d9e6b5810c0f02ded90a3bc"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 6,
+        "final_tt_violating_triples": 12,
+        "raw_tt_violating_pairs": 6,
+        "raw_tt_violating_triples": 12,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 464896,
+      "bytes": 10263,
+      "instance_digest": "sha256:ad94fb3b6d3d68b55d8be603fcb8e9f972597ac4393b16ea9978953d300eb5ed",
+      "namespace": "dev",
+      "path": "instances/ad94fb3b6d3d68b55d8be603fcb8e9f972597ac4393b16ea9978953d300eb5ed.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 270,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 24
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 6
+      },
+      "stratum_key": "n6_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "26ebe9e7677e87a24b75c6fa6dcc9088dfdeaf4ade731eea8c4db61289b77ee4",
+        "qty": "07185bda947a0d1517b8431d83640ef017280f6c612abff965cb84309e7ac0a7",
+        "route": "52b13519e3ecf1087713fcdbceda3e38e770fadc88331c0db58214f24e518995",
+        "skip": "061aa39c3ca3f804c0e2704d4bbc82dc2846f19a6034da3e31e32082066f05a4",
+        "tp": "575315a14659c4e5d7ff74135a61b0ed14d55956db57d693004c07d220b26f45",
+        "tt": "3b1b6a3b26a784c871ec0ab6a4faa8117c417d2bf7632d1477b30d93bf4a78a8"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 5,
+        "final_tt_violating_triples": 10,
+        "raw_tt_violating_pairs": 5,
+        "raw_tt_violating_triples": 10,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 132096,
+      "bytes": 1759,
+      "instance_digest": "sha256:af9d0f0c675d0dad94d78081319963373b3d8af429fb1672eebf5112f51c7f65",
+      "namespace": "dev",
+      "path": "instances/af9d0f0c675d0dad94d78081319963373b3d8af429fb1672eebf5112f51c7f65.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 20,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "5281db45781828e3e4ef7de1092e81d6cdf121234a1f37c2acf80e128cd9cfd7",
+        "qty": "db42be3c5bc5bf2e184784b87365a283340dbc5adf99c4b07d18a643c6401537",
+        "route": "02c4b833e0b15a3264b03bc50204a8093b3c44950ef994eed033f5c7bb8dd4d5",
+        "skip": "2985f37bf0b63c24af3e4602c81808ac6b715be7b5585e996822513decedddf7",
+        "tp": "f90d37350e4e67d78b72af0dda786fe76c6e379f7d1be7c4d452a9d0f17b399a",
+        "tt": "7c9955b1f8ce21164c4a0c163e447d44355c0cec4889f5e3dd59504ff2d81f52"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 132096,
+      "bytes": 1761,
+      "instance_digest": "sha256:aa3f2d21041332582fc10f89329e602163ebe9f2da16bb9e0610ea26bead61b5",
+      "namespace": "dev",
+      "path": "instances/aa3f2d21041332582fc10f89329e602163ebe9f2da16bb9e0610ea26bead61b5.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 20,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "28f664ca50a0757c1cc0d734c7495e02f43f7a953bbaaaa21205559c59cf1f5e",
+        "qty": "91e926388284f9d4976bc195a48e9a7087b9442114894700691d77b668f9e0c9",
+        "route": "36beb1183cbe31fb7e6ed4f352eb6b62a502ba86284fa96dc22aaf48d51eea59",
+        "skip": "895bbb5163a20da50c53f38360b5d2fc9796654279b737dbfa485c203a332c22",
+        "tp": "168b0ea27d4cd30dcf3ce83c929ad0289d33b30b5dacf9d80cf507226216d416",
+        "tt": "aa9d6a82485dc8af3652be8aa38f4e62f296f9e39a1eeb2bdec1e187f45e1520"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 158208,
+      "bytes": 2376,
+      "instance_digest": "sha256:7382fe9b444cafb7644c476671e6af1c60eb0a175416926f789eb24089d1bb8d",
+      "namespace": "dev",
+      "path": "instances/7382fe9b444cafb7644c476671e6af1c60eb0a175416926f789eb24089d1bb8d.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 40,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 3
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "b8390f368d535db0110e7abb407987be28efe1a7efa2735f36e2995a740458e4",
+        "qty": "17fd7b3a168441bc79beceb751a62200ce2e4b07d9b9ed67eed015347532e983",
+        "route": "7b7b7c1cd4fcf0c6b118cdd21879ea7d4f7aa0f79500eeba45b6cd0d27334e28",
+        "skip": "5467e123e26cb35a6f164db8abb4cee8b2a93867d6d32660121331c34d65bd38",
+        "tp": "3526eaa472bf17f0bf80c655bf85bbaeaa9634ada60415e6e2ff4c859b532622",
+        "tt": "70223baca1eb565f2cd9801636cc592c366d388b2e2bdd05e1558b32c1d6a489"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 156672,
+      "bytes": 2336,
+      "instance_digest": "sha256:e6aeea29c39ed4d90ea9ca55a07be60a1bfd89e1aad4119eaec62d82e172b7d7",
+      "namespace": "dev",
+      "path": "instances/e6aeea29c39ed4d90ea9ca55a07be60a1bfd89e1aad4119eaec62d82e172b7d7.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 40,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 4
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "b5955b5c9e85004c59c1d949f196891ef9c91e23a5a78e5032076794ecea9820",
+        "qty": "9ba005b25e5c5256b7428c22faba8bd7eb7dcfdf35b8c1c9f77fc78b92db0271",
+        "route": "5f0175abe16287be08309bac21e4459abbbdd1fae01a54edf0bca0f5dba8d86b",
+        "skip": "75f47bbcc276b9729bd3b88c7af1644b89b071d5c7356e08768f3be7a2f08b13",
+        "tp": "c5d80ea3575e15461c69e89249e21e55b629cbacc8b656234b93011cb56b615c",
+        "tt": "afe77204bf702ab9d8b3c9f33fc4686c4ad21fd521b286d37c2734c2cade6b57"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 241152,
+      "bytes": 4323,
+      "instance_digest": "sha256:fd2759b2457823b0bc10daf9407cb3e7f3891d409bd6807079c398228e4265be",
+      "namespace": "dev",
+      "path": "instances/fd2759b2457823b0bc10daf9407cb3e7f3891d409bd6807079c398228e4265be.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 9
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "8c47deb1dad4fb88cc0db05800469a62b4d3199085fcbaf3c9e4627aee166851",
+        "qty": "a5ff7671f9c43051f51a6394338a06097fd29ddc930b8d611b1001918b5460c2",
+        "route": "7b7ee50a15f21f061dc9a7d6b3d2942f2dba1993fde3d77dcff1a9c33725f630",
+        "skip": "0d20bdba961d8bfd87d9c933637d5e872325edc3f2981a14f84adc351465b971",
+        "tp": "4130dbceb1ce268b0cff80c333aa796f72e8f8bd14f37fbb7bd003eb43d7dc57",
+        "tt": "c66890c92f9fe2b8851503ddbfa212be7c1aba35ebca7f405b2c0abb8a2dfed2"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 236544,
+      "bytes": 4216,
+      "instance_digest": "sha256:55db7b5a912bef5e8dbc0a3a4f6b6a16041ebb00cfe9b7723db207a809b82045",
+      "namespace": "dev",
+      "path": "instances/55db7b5a912bef5e8dbc0a3a4f6b6a16041ebb00cfe9b7723db207a809b82045.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 12
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 10
+      },
+      "stratum_key": "n10_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "28fd6deaeb59869cb87f8bf1d20240f56fb54004931424f3aa320a15a047da92",
+        "qty": "0801a2872b0e6f23072b9332434b996889b4ee6fb9e810697cf00fd15020a0e2",
+        "route": "ef298fe7efbca4e9e245177201890f20242bb7b8e571f762fe2f0fe4e55c6337",
+        "skip": "d75724dec0838be26f91dd9f083f56e18c616c7e44b1d6bf66dae234ecfb6205",
+        "tp": "c9d71fe400cf3729d20117b06d8a7f3a148e7334fd26d0af31853bdc58b22bc2",
+        "tt": "9bdd845f5b08c8cc0feca2122fa0ebf99f69a257d1d83c0361ffc79cd15afd78"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 178176,
+      "bytes": 3017,
+      "instance_digest": "sha256:525c491772b233c800b52aa4cb7fc9f8d70bfa74ce1e040035442462a7c4a642",
+      "namespace": "dev",
+      "path": "instances/525c491772b233c800b52aa4cb7fc9f8d70bfa74ce1e040035442462a7c4a642.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 50,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "88c518fc2b1497646248ffb3e26092b0643a406699fa792f7e724b8a082c2d1d",
+        "qty": "bc4850c294541a1e50f9c444a4da5c3762e933ad5e6997fa06ed39fa5411eea8",
+        "route": "25ebc4fcfd66a165408cbe11eced3b106bf30fecca7082f7c064397d4d69cf2d",
+        "skip": "1b464ba1d6d6c78d8a82d0aad3049ec3c1d576ead70dd0fe899082ac14d89c05",
+        "tp": "9e18c54a741b09fbcb8af71ea5c8298fe75ad66d5ed5943ad304bd261b4d0b84",
+        "tt": "a06ef25189cd9f3489f2dfee22cadb9325c83830990465f62ede9f5a9f771f4e"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 178176,
+      "bytes": 3019,
+      "instance_digest": "sha256:d3229adc86b317daa4cc8d506e6da67a72273c1ba21a494a0548a28baf6e8040",
+      "namespace": "dev",
+      "path": "instances/d3229adc86b317daa4cc8d506e6da67a72273c1ba21a494a0548a28baf6e8040.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 50,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "67a3448f52b4c11004ba37e2647225fb5826738d017fa3efce2c8f4258066e9c",
+        "qty": "43322ef3686f1e40ec596cdb9bdd83269f1436b5c71076f44e29fdcf645c96a0",
+        "route": "035f8f558828c8558b0bf200db79fab7a91842643d3facc693f00d10af37ae3b",
+        "skip": "523345092dbf9f01671d8faf3f1bc31e59bb85b4298813eed1e8725dcfd6000c",
+        "tp": "ee93de3e278b7e587453912b73ac5ccaec8a25c5914cb6d18e219a52c343c51d",
+        "tt": "49d56c2fa2efc9da1c96ad4c16ccb02f89d7ced901d8d2d96da1038ba9877dcb"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 3,
+        "final_tt_violating_triples": 10,
+        "raw_tt_violating_pairs": 3,
+        "raw_tt_violating_triples": 10,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 241152,
+      "bytes": 4508,
+      "instance_digest": "sha256:1bb7a1c513b49aae0f8a89047e5203e791b0bb5e2a359aceb1e952149e18b2c4",
+      "namespace": "dev",
+      "path": "instances/1bb7a1c513b49aae0f8a89047e5203e791b0bb5e2a359aceb1e952149e18b2c4.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 9
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "0b85ead54902e845a2ea76c176ce650a66a939eb94bf9b5eccec13bbb8eafc8e",
+        "qty": "657a57110e41d245e9103343d3c66dd3a1ebe22a6550e0dd437049050496fa87",
+        "route": "89f2ad95f82adaef1367f645265659d29685fafbbc6fb3586655113683198765",
+        "skip": "7eeb114d534de1f71aae8f86ffb7013d3eb49b4c3dacd6539fe7df569acb0647",
+        "tp": "3be8d3f39ed35453a73aeba89f05200406c131f514ee18e98f5257c1ecdd9282",
+        "tt": "5f94f83f99a7f10dd315cd954cb1a3e3dc29cb6eb1877f8468004d7d1e941fb4"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 245760,
+      "bytes": 4613,
+      "instance_digest": "sha256:b1e3379b1a067b5101b4254836f79888df50386dfff75594c0656ba36dfe037d",
+      "namespace": "dev",
+      "path": "instances/b1e3379b1a067b5101b4254836f79888df50386dfff75594c0656ba36dfe037d.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 100,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 6
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "202047eb85198aaaebf0a6081baa6f7bf803220d0bca343c8f4b62f0d945dcc6",
+        "qty": "e74916c522f188dae73a07fe71277350a2f5c90999852cfc41af15bae6597ea7",
+        "route": "43544c57ad73a4b2dd27ddfd76347e0b189dab5a0fd03690f3dcee446071c04f",
+        "skip": "372bf619d8e85ab8ef6b5dd2462d3f840fd2527c60d26d97ca624c17434be7ca",
+        "tp": "ebd747520e0fe10cff758e6afec1610879e30d64c0b829dca5f22cdd810c16e0",
+        "tt": "7228a224c3f7735f35c1a5282ee316dec074eec56c1fd40501f37798a6af7ad3"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 431616,
+      "bytes": 9092,
+      "instance_digest": "sha256:9d767b6ff9a9ccf60993cb60b4e19555afa6e890186c73b96a52917ce27aa79e",
+      "namespace": "dev",
+      "path": "instances/9d767b6ff9a9ccf60993cb60b4e19555afa6e890186c73b96a52917ce27aa79e.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 250,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 35
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "95cc1838e3f213d9a81a50f6b68e573cec1dbb37ca89ba0692edce84a664ca22",
+        "qty": "11922a7c5172134232fa0b2b358bbaae1a7fb716f09b96265fbc2499b2c82cd8",
+        "route": "b8575d5630c06e15b8efdef296c5fb4405cece705ddb57c44c1687a120151135",
+        "skip": "6ea1c2972e2e437140084274ef0bc9875c32db85c2386fd39e18e6ad7e48af78",
+        "tp": "95641976be60e53082c585a5aedce0fef83c5ce6cdbe50fbf5595775273dc59d",
+        "tt": "9a1e0ac2e4a0c54f738959efb4ff31a42986ce182d32838c57db89ed176665f0"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 3,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 3,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 442368,
+      "bytes": 9352,
+      "instance_digest": "sha256:50464da721cac4251c5c09bc84c1b91bee95c89adb3af1412f27bd67db7da232",
+      "namespace": "dev",
+      "path": "instances/50464da721cac4251c5c09bc84c1b91bee95c89adb3af1412f27bd67db7da232.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 250,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 28
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 10
+      },
+      "stratum_key": "n10_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "1ba5018f13f252260f7286dd47d26a5e341659a54e2df2f41b8a45217ebf05bf",
+        "qty": "0801b6297b0a1d424ff3603c2a7b86c966ed48d0f40574dcab1bb3ec372c5814",
+        "route": "2aa8bfb137c4b5cbe67256618298f5a67ce8afb30517f70172bcf496690cfcc3",
+        "skip": "38e292023994e10a7f67350fedb6410ba5a022daeeb47508bc8d08bdd2e98457",
+        "tp": "5b76e0462fb0b999d98a7c2d3e037ed5247b1c0c08fcb36706ec3e4c014647c3",
+        "tt": "27fc9449e5ae43aa8429601ca5a829c9060fd3f6dd87016cd62964a631da5b70"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 239616,
+      "bytes": 4777,
+      "instance_digest": "sha256:c618d4fc0e00503b70efc43e3c976d287c71bc66edf7026d61f57522f0fdd13a",
+      "namespace": "dev",
+      "path": "instances/c618d4fc0e00503b70efc43e3c976d287c71bc66edf7026d61f57522f0fdd13a.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 90,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "7d1f961be1617592b89b3effcf4891e5a29766bbd96919cf58fa4a76bec9af95",
+        "qty": "777bd35e0acb7756882a601dace6519a0786838349e783adc88148aad465c953",
+        "route": "bf94987ece97c57cb72c05f1aec7fb5b1f8629a997a03a6f15df49b683dc9278",
+        "skip": "1f22d30bb17812e9d772c4a835dffaf9a44c3c3bf68e9c2d8c39ee293706cb57",
+        "tp": "10b12aab270ca53ba02966a34c7d06d29c929df64862f883156136568e8454cf",
+        "tt": "105c6e0b3b90b89f8508c66d810c2dd0f338ae5d7d8b2012313c65596deaa937"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 239616,
+      "bytes": 4774,
+      "instance_digest": "sha256:8e8cf167e93dbf10b6a2c5bdfddb5bdfab15ba26d311df4f6d1a439196e0b097",
+      "namespace": "dev",
+      "path": "instances/8e8cf167e93dbf10b6a2c5bdfddb5bdfab15ba26d311df4f6d1a439196e0b097.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 90,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "eb799d1787faa851e16ef9885eb8fb26343a1f7337386a7f1b142482ceac4ea2",
+        "qty": "4029025d8e9550b282d12abf47d456ac40366cfed9faebac2ae18b520df350d5",
+        "route": "08eba5717ea296c7ef64d7f7d726816681d20e3852093b9ddfb6e61547fd7b76",
+        "skip": "475b90152ef75152239714f88f58e61808fb14cf7e0c2fb5afa4392577cf0c0e",
+        "tp": "44dadee95a6f0ffd94a255d5cf3df3458b2e300136dfc7488cefc4a164ed7814",
+        "tt": "6853b742f9b02c11a78ea4942f05ca92487280f842df43d78f530b09fd4b9e84"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 8,
+        "final_tt_violating_triples": 18,
+        "raw_tt_violating_pairs": 8,
+        "raw_tt_violating_triples": 18,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 364032,
+      "bytes": 7772,
+      "instance_digest": "sha256:79e854cd14d3c83e2171b55e89d5dbbc5c32b52a089a7404e9ee60f918ccaa12",
+      "namespace": "dev",
+      "path": "instances/79e854cd14d3c83e2171b55e89d5dbbc5c32b52a089a7404e9ee60f918ccaa12.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 180,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 9
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "2ecdaa60a220103a91c995939f83dc5d16448873b3fec72fb960c1d1ed28ae7d",
+        "qty": "b985e09857be7474b8d3eb9129372204d4321fd51160f7b4a8139d7f2d4db2f9",
+        "route": "0d5fc6a62aa0ae1e12d577cc32790381d6353848898d051ddd041a9fe3caaac8",
+        "skip": "4f1114ad3bf643e2604a7a430e0787acc63f1ab50e2d7e1acfa81f84a8757c42",
+        "tp": "7610d6f8c2b9c7713539ecdcd6fba193012a21b410609664842bec755c4cee1c",
+        "tt": "a14cfc1b9cf176201f98d647fa17b465a0d69af0cfa37fbbd6c7b0a241a70d21"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 359424,
+      "bytes": 7652,
+      "instance_digest": "sha256:340760ed7a958e823aafe8c365323803621c97313fe4c1e0e1dfd59ff95b73e4",
+      "namespace": "dev",
+      "path": "instances/340760ed7a958e823aafe8c365323803621c97313fe4c1e0e1dfd59ff95b73e4.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 180,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 12
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "a80bb87726fbdc2a816db62d7aa61a266be82c7d59a45e3e8c05956bada907e4",
+        "qty": "9c042a833680b734e258d449850c2a6c4f5122dfdc850a9aafcc23505f637a41",
+        "route": "876ea2b7a970c4653331631cb7a8bb6c99d2681168ae3c822915547ac6c996ee",
+        "skip": "c6f19145d380fa13ed95d429d41885d5f263b24e48229e7b6e26b4e2b8ba165e",
+        "tp": "c23c70c3ba8b376a718b23751f436ec5392e5f63feecc40481a476fcedc5a7eb",
+        "tt": "dc389336014f0f8aee515f10c6bb53027778cccd65ce4a8804248e83305582e4"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 738816,
+      "bytes": 16791,
+      "instance_digest": "sha256:5aecbc94bc89d5137cd72de4121e7f37f83c441b66a0e735b463eca02707b945",
+      "namespace": "dev",
+      "path": "instances/5aecbc94bc89d5137cd72de4121e7f37f83c441b66a0e735b463eca02707b945.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 450,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 35
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "da3ca7e9e5dd639e6bc1655e34ee35e6dd3c69e8ef836ac8b00ac158f4ab5ece",
+        "qty": "f8aea96dfd10dd33ee4bf73c15eb8d02408ae16ca4ffa29fc19fcb719211cd35",
+        "route": "48f5c42aa559f984723c15b8987ec94c74ceca07bcaebe885b8f11cd8d4bd5b8",
+        "skip": "83e0c8e339bea2191f4bb83ee7549ccc3974e1696f0014c787b0e15ce1bcf534",
+        "tp": "c1d19db21ee7d54764fc1ab6803fcf84bf36322a6b615f1b7c2240ab79a5f0b7",
+        "tt": "f408be6409d9ca3ba8fdf7b3bffce60c952acbda8353375eb6a40654242e75f4"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 8,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 8,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 712704,
+      "bytes": 16165,
+      "instance_digest": "sha256:c8535bd78cf018c7fa2394f36ac6ec8f44bf6e3f465c2aaf76473461245dfa28",
+      "namespace": "dev",
+      "path": "instances/c8535bd78cf018c7fa2394f36ac6ec8f44bf6e3f465c2aaf76473461245dfa28.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 450,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 52
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 10
+      },
+      "stratum_key": "n10_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "0d6890ec27e5599f446b50cb456cd71ad0ef4f27cf95844b6c23c4f24478b96a",
+        "qty": "e1ac89d4e36cd924212be819c8b6243f6d4ca7ab1697edee023259b40c12e478",
+        "route": "454c9a01aea18da4d52c12ec87488f97f41ff2e0314bddac3edd0ebb97152128",
+        "skip": "35b9221e0d5cc17ec57f223fe1342a90caa73174e334593c3f7d4bfbc3f8745e",
+        "tp": "dc300cbd49f5411354379d7d7ac86e92da0f079a612ae874ca42f3a12c6fa9f5",
+        "tt": "1fc0fa5d1fd272a88c999a3e1aec7f57739ca9ad6e1024bae93ddc41ccadd68c"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 8,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 8,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 165376,
+      "bytes": 2478,
+      "instance_digest": "sha256:677d3dffce0712c7469656c6076360c9e1eb1792d42e3ef8d5d87ce24a390cd0",
+      "namespace": "dev",
+      "path": "instances/677d3dffce0712c7469656c6076360c9e1eb1792d42e3ef8d5d87ce24a390cd0.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 30,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "40b95ff1adc1a4de2c33b1b05ec25a02160d9b868ab92cd7709a527681f4ff52",
+        "qty": "2d2abfdd1c430ac1889945da20a057ed4933bc17221c155e2581641d01e38804",
+        "route": "3c156b40eab119968398ad0e5e79872253c9659dc124db3aef710799c33d681f",
+        "skip": "fdb82a26408477101765ec8a4549f9c92bf19972b1b7a19954e90c1d5c303b82",
+        "tp": "25d8a9b4b5e9d6ff6333ec2282d5d152286d8250082c1bedd77554422deae13a",
+        "tt": "19cecc24481c480f91eef1b6deb2a59fae34ff0859b7593d98c5f23bf41c0073"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 165376,
+      "bytes": 2478,
+      "instance_digest": "sha256:5a47997aae5439a922b4f67c5e0747aa05c6e54460183f3f4483a7c7ff8f320a",
+      "namespace": "dev",
+      "path": "instances/5a47997aae5439a922b4f67c5e0747aa05c6e54460183f3f4483a7c7ff8f320a.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 30,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "45a31da7a28efa0a2c2571fa4196302236b302aaab406f6c0645d83b38b57398",
+        "qty": "01464965ded11f3ca18a9559e4a73bbad418bcc94177c814bb05bf763631d30e",
+        "route": "f56179d03ccad5d1c7120691fa6ca10a94527e084ed6f671ed9e5785658d0e95",
+        "skip": "dcdcfb59b5966e9905d5418004233255638a1437cfc855cd3af2329cfd510b18",
+        "tp": "9e069b5371246a7f15a436f6f7aaca80665fef6b2e6f10910115c266aa37069d",
+        "tt": "7a52a33fbebd9908f06b17fa8daaf59ccfbece5615db58d63fea5452fcab32fe"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 203776,
+      "bytes": 3380,
+      "instance_digest": "sha256:fed03db2d7e7dcfc5a73a3e50186460188af8f7b30b28c550f79224a1a13a88e",
+      "namespace": "dev",
+      "path": "instances/fed03db2d7e7dcfc5a73a3e50186460188af8f7b30b28c550f79224a1a13a88e.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 5
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "054cf39583a1280cbff8220dcbfd1543a9cafd62afc96b57454da21d450d9c5c",
+        "qty": "3b0db1a35312019dfadcb60cf4c786277558409a89ea51e599b011b797bb854f",
+        "route": "753aaa78cf17137276ead86cce29458da54034b8e76e5666a3468783b5ee4fe0",
+        "skip": "db017c4a1eede6c0304777d68c2f247a65fdf754fe88b6cf32d0e7242caff9db",
+        "tp": "fa000d58f75166fe91623bb628f5c62a31dcae8d354de64dc25ad903866d40c3",
+        "tt": "4f1a8048e6cdc4ce56cd2ca4a22bc1a70baff194ad30882a7b201b617bfd40e1"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 206848,
+      "bytes": 3455,
+      "instance_digest": "sha256:9d6a3703366118139ea04436b0696614863d83812b9ddf9725a7a7e52bac417d",
+      "namespace": "dev",
+      "path": "instances/9d6a3703366118139ea04436b0696614863d83812b9ddf9725a7a7e52bac417d.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 60,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 3
+      },
+      "stratum": {
+        "L": 2,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "f6c87d537f8136e38449e8e4114701e0fad44b1d54ebdb21823a1f40e50a87db",
+        "qty": "fd313f7a57a81ee1272de7770390c3e9499e43b16cd601c93bb85e6b04ce51c9",
+        "route": "2b43e655cdc47673b8947addd7b9348ef2f4fb3baa951e5f0459870da7023ad1",
+        "skip": "271acf053da7a712595b32e35c359388f8c48283bb045738edcaee694e083194",
+        "tp": "02fc94f72c8457ad3d3db9ec64b28257404e6007d1ac85e769e172fd190fc8f9",
+        "tt": "8b241e9d43867f373a47af34a6cc8a35699fbf44bee7847a58956e61e1223254"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 323584,
+      "bytes": 6225,
+      "instance_digest": "sha256:940d7dda9a43d85b1a25fda68c864947a5c38bb985feb2dcd2f2fb85c8a771c5",
+      "namespace": "dev",
+      "path": "instances/940d7dda9a43d85b1a25fda68c864947a5c38bb985feb2dcd2f2fb85c8a771c5.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 1,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 17
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "442da043d302306674d018ffaf377a13d10cedf02c768f693fb4024f53e2d588",
+        "qty": "927cf5588c7292aa18eb4a997479ccae596adae0f1bc2fb9554262dab2b4d55c",
+        "route": "40bdcda95587ba151f541750088b275a788e4a8cd269a6ad068c5a31280e5ca0",
+        "skip": "d0cef68b7aa613119ad701b791e2083097c3e94755d51de838da2f39a9cc35d3",
+        "tp": "0ec9054e11bf9cda63e8eec16c9d03820484e9ce10b14e261311e7f14b8a218d",
+        "tt": "f5d9ad882aed2e1cff4897aea5dfdcfe476dead5e06daa561ebbd3fc5476a156"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 322048,
+      "bytes": 6195,
+      "instance_digest": "sha256:50e01154f61b2687e2f75b3e083f4cdfa55c9eaa32a7db2cfadd096c62cf6913",
+      "namespace": "dev",
+      "path": "instances/50e01154f61b2687e2f75b3e083f4cdfa55c9eaa32a7db2cfadd096c62cf6913.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 1,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 18
+      },
+      "stratum": {
+        "L": 5,
+        "m": 3,
+        "n": 15
+      },
+      "stratum_key": "n15_m3_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "8f181d9619fbd67af5540d7a05ca621a36966d694d9af29f51bebe5fb3461129",
+        "qty": "6477aa19ee3913d3c115a6874efa4808c194d6b36dfb578a8d53be6aaa757376",
+        "route": "c0565328c550b90615d3e16da72edbbac848dc6b5d0c5f1d16d25d71017a6405",
+        "skip": "c10759abaf806152390f52e5147a378bf907fcb16891bcf6155ea06dd8f3c0d3",
+        "tp": "e6fca01c7002d821f160dce988777da60545cfd878ae6fdd720a31a1bfb79c4b",
+        "tt": "76a271490d14210d722d97a559a753de84c42c1b31b38b790229a82c0849e845"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 234496,
+      "bytes": 4284,
+      "instance_digest": "sha256:ad8fcf509e6f9708944fb94b1630033874689ff5fdee2b2cd89d636b84ef3203",
+      "namespace": "dev",
+      "path": "instances/ad8fcf509e6f9708944fb94b1630033874689ff5fdee2b2cd89d636b84ef3203.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 75,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "b3addb38d04d6bb2cd755ec7a971614a30d137f730638065a634e3dae2d22d70",
+        "qty": "738dd398acae5a7b34f529a9ba6da9ae8fb04f7c2b7fe2ab7121ee2e799a55bf",
+        "route": "1e9439f63743d47df9ffdcd27024a6914e41a137115bd9e3939a41430e147c17",
+        "skip": "707083ccf0706c7ceb8705eaad3890255a5bbf4fe95f9a454d9886fb16a4c8f9",
+        "tp": "96cdc33b63097285cd1387a87623bf4ecfd2b5af6a87fae4e9f106a72b8f784b",
+        "tt": "a27627b5d161db2a504ceecdcf57513cb395697aa3d9c05c467bc4551a7f25af"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 234496,
+      "bytes": 4280,
+      "instance_digest": "sha256:35099743a91b14804e285caded39f61f809fe4f9efdb8fc921402db93030cda5",
+      "namespace": "dev",
+      "path": "instances/35099743a91b14804e285caded39f61f809fe4f9efdb8fc921402db93030cda5.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 75,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "17a863e646254d768930a54b4006b2c525a37ddbd13d248f43ed05a88d2e8787",
+        "qty": "f7997e8b221035748ac6221c83784068ad4a3384e500928acfa7f22bb037cbb7",
+        "route": "f52d6570a375ac5ddf09ab053a3b4e64d190f58ac7dedf1650d26fb6e645417a",
+        "skip": "e9051f1af1d732c582b107a1885df67d4ac7eb1619ff865bc5a20a5af802ab5e",
+        "tp": "e274ce3b8171fec7bcc54196abb06e0ecc6c9779cb4b77bcad4e085b6b7e8630",
+        "tt": "e32cb8c9e56f8ac6e05163c14d70b4b43583576f061080a0fe97139c05f609d0"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 342016,
+      "bytes": 6854,
+      "instance_digest": "sha256:a23b3d0a9209bf9b1c48369bd3641bdf13e51b82a4818f8661c02865224bc385",
+      "namespace": "dev",
+      "path": "instances/a23b3d0a9209bf9b1c48369bd3641bdf13e51b82a4818f8661c02865224bc385.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 5
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "f55b91f58ce67adde75b0fb0c14659d70358ff6d05ddd902ff14970bfc7f3bb2",
+        "qty": "d75a7e533a71b2e08c0a48a1eaa0fbb44c93650800fb1560c50d5200d77ae9c0",
+        "route": "8607f1fc85308cf0ded1a85ea5c720852b900c73aacf37f61275d93a944834a8",
+        "skip": "59c56c99c21903f0e1c6edb13b4369955363be4acc5a69c61d85c4a28b7c7b42",
+        "tp": "706f75619fd3e3fa1d4b262d03903d2033f891dfc1f7f7aebe8389bbb9da400d",
+        "tt": "ecfe178660b14cae23e3c5e532606034082af3693462eb2f4f38344f9f7aef82"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 337408,
+      "bytes": 6736,
+      "instance_digest": "sha256:d7a770ed90a49e9f0ba9855b39130146e9174b25a28085bb2f2dd0ce5f7eb474",
+      "namespace": "dev",
+      "path": "instances/d7a770ed90a49e9f0ba9855b39130146e9174b25a28085bb2f2dd0ce5f7eb474.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 150,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 8
+      },
+      "stratum": {
+        "L": 2,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "17c05f493bff382c10b80cb0920494ab2f37e36f6ddc0788abf90f5944841cac",
+        "qty": "0c3bc3545c7d1d8234954c2a7135cb48d5a401c7b061fb6a39dc5192087a6e34",
+        "route": "13c4d2f3d0a7d0a9f51b4db3c463b0ffd7d4b4c5fe932fbb84bf94729a23766c",
+        "skip": "0bfa5657b1b21a6d11b912723202ffaf1fd278ca655c678ac11d4ba7a544beae",
+        "tp": "40cc6f11ed75b3e913f5f96888b63b1d5ac8edeeff933686fcbba710cbcf155e",
+        "tt": "5cfd406dcda0046bcc5be8d69ada163fcbcaabfbb4e52c79472d777d87192d7d"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 2,
+        "final_tt_violating_triples": 4,
+        "raw_tt_violating_pairs": 2,
+        "raw_tt_violating_triples": 4,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 641536,
+      "bytes": 14106,
+      "instance_digest": "sha256:897f4da8cee490839651b0f1c0ae74dc58d39a421ce2738180f4474c60e29207",
+      "namespace": "dev",
+      "path": "instances/897f4da8cee490839651b0f1c0ae74dc58d39a421ce2738180f4474c60e29207.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 375,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 35
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "9df5c29056215023bb3aedd0f37dd87c83c2722828efd86c2a1ff551d0a1558f",
+        "qty": "271e7cbe73cb19f38dbcdbbd470c1484df77b427871cd32767d503916ab99d35",
+        "route": "94edb42c1de3983d74ebd9974c4a897d8cebb5b080f58eacf72fe2cd7bdce33f",
+        "skip": "3641c5cfdcf21df54943ec93dd0f00a63e8c23b279be21d216adfffe59f9a653",
+        "tp": "db142f219a678cd41b9048faf7057018dfe4a9db37071a73efb74300c6cdd31c",
+        "tt": "85506f287f53b04e8ec379b229ccbe7276a9d435b43db3871d26b179dcafe447"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 641536,
+      "bytes": 14102,
+      "instance_digest": "sha256:e7d495087f708bd8b5bbaf86191388a1d78b5f766408c8b5c4ead05a8b66d1d6",
+      "namespace": "dev",
+      "path": "instances/e7d495087f708bd8b5bbaf86191388a1d78b5f766408c8b5c4ead05a8b66d1d6.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 375,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 35
+      },
+      "stratum": {
+        "L": 5,
+        "m": 6,
+        "n": 15
+      },
+      "stratum_key": "n15_m6_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "8698feb84a75d8c5acda39d0b56a2112858e1cd6f9cb158e7d1101999adf0cd4",
+        "qty": "3812b2d24feffdfdb0ede4def234b0075e1e0252a7243d98a119b92142c6252b",
+        "route": "c7be125942f1711e2232632b1702ab16899b208d28ad7d68f8f0b3e79486d7b8",
+        "skip": "676f65ca136f3cd6d592d2cb49cb158eee4454bf6b5b96a8ff55afd1dd3c8d31",
+        "tp": "146126d52b11caa8cf0bc40813bca8bcd6869727cac4708964ec5ef69dd22b5a",
+        "tt": "83a9021dc329d02f29cacef9e9e017499e0f3de465ed51add205ad40f837fec4"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 326656,
+      "bytes": 6784,
+      "instance_digest": "sha256:0e8ce4981c3540ab6521ce202a4af6d2a80a71f137d5fb5d169f74eae9d600f0",
+      "namespace": "dev",
+      "path": "instances/0e8ce4981c3540ab6521ce202a4af6d2a80a71f137d5fb5d169f74eae9d600f0.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 135,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "c9ae86dd96c47df16fe0ec7c2a6e143b8e0c5c3c8f45619b0afc8f2926356c28",
+        "qty": "721a401cb3f91445a5aa45e2d840bc7ed545dc6721ec8636cfa69d5efd02733e",
+        "route": "109d95be165d1bb07d3b5050c0d20900d5ed34d91446907d20df975975f894dc",
+        "skip": "f4f3a97c5c9afaf6827967b88797cc2b1f172fdeeadbcdeac5b26fc0fe0a9c9c",
+        "tp": "04478652b30727f9cce1490755d240b5addbd1c008e503a905615839fb92b25d",
+        "tt": "75e16c514f753f17f46f303660cd42d517f26bad35812b8572e1c8213bffd4a7"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 326656,
+      "bytes": 6782,
+      "instance_digest": "sha256:200eaae81ce2340b5a106b685f8cd6a62816dddf6398f6c5a33ae7d3dc11ffb4",
+      "namespace": "dev",
+      "path": "instances/200eaae81ce2340b5a106b685f8cd6a62816dddf6398f6c5a33ae7d3dc11ffb4.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 0,
+        "possible_discrete_ops": 135,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0
+      },
+      "stratum": {
+        "L": 1,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L1",
+      "substream_seeds_sha256": {
+        "batch_pos": "1aa521986c17c0f06d638f9769255170c7445918523db57f6004b911a061e9de",
+        "qty": "2d8668921fbc110c49e64616f49101e9c375a7647e0fed9b9f93ef624bbbb522",
+        "route": "4a9a429ee631203328c8f009ec1ecfbcbfbe3ba318f02f4d1c3b554dec65b4a0",
+        "skip": "ba4feac84990945bdcc3afa1c174af77c66b192575c937a8ad5df90cb11bf593",
+        "tp": "86b251432ae5ea3b32842f8dbcddeb263f294ce4cf7632670d96fbe4fcb66b76",
+        "tt": "48b7f41f5483b79f7199f3bf2fc7964f773c10c6798e8ed073addf1a30382dbf"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 10,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 10,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 514048,
+      "bytes": 11337,
+      "instance_digest": "sha256:efcf2af0c17bc88af32f46373cc90fdeae0f15482a05b10f18024feaeb9a75ad",
+      "namespace": "dev",
+      "path": "instances/efcf2af0c17bc88af32f46373cc90fdeae0f15482a05b10f18024feaeb9a75ad.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 270,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 13
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "26bcf31c22a00b12dacf8d0cc1047063bf2ea549e80308af76ee066ec224eacd",
+        "qty": "2f0e894dfcdabf622e064128ca392052ed2025a9923d1f976ea1902cf22fe3eb",
+        "route": "9c08f186959bfdc76f1b98497237895e37fae996d3b8c1132064f74ad6bc97d2",
+        "skip": "2902f21e6b5f1863878004aad03c2691ffd608a89aea3c0661f310d8c92adc99",
+        "tp": "8fda92ba3a31c7febaeeadc99ef619993c95ab2c947e1f24fd0f0749645461ac",
+        "tt": "7f6975e07b5688070ac1ea9e9c198e22093ed96b3276cd68f533d1af67cbc016"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 3,
+        "final_tt_violating_triples": 6,
+        "raw_tt_violating_pairs": 3,
+        "raw_tt_violating_triples": 6,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 503296,
+      "bytes": 11065,
+      "instance_digest": "sha256:917630edd14f6cf5c5650626c807b1baf5f2807503c318b1695e2f95886c2dc3",
+      "namespace": "dev",
+      "path": "instances/917630edd14f6cf5c5650626c807b1baf5f2807503c318b1695e2f95886c2dc3.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 500,
+        "possible_discrete_ops": 270,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 20
+      },
+      "stratum": {
+        "L": 2,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L2",
+      "substream_seeds_sha256": {
+        "batch_pos": "03300ec9f7742bfa3a0bde9572e0f6b046cb2f68c54521984259f7465dbff0c9",
+        "qty": "9e986401eea075b7508559c2eddde9fea098641083143398f29e226560aff0c7",
+        "route": "12ea11f264d9d553fe7eb15442af6c0e679aa088094b4fb8ca2cfd7022178f7d",
+        "skip": "d3e97c5237dcff78d0a5b600141e387f45bd818b72b64c79000a86a55f402386",
+        "tp": "f12bee38e17b58124ac8ae1b1ebf55bf3c82281a63eea7a2a3bdb11357d077a5",
+        "tt": "2d7cfd31bc551d30c33bf2ae4cf3ebd324b4b55e0fafc9920082cc4d3b235e2f"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 4,
+        "final_tt_violating_triples": 10,
+        "raw_tt_violating_pairs": 4,
+        "raw_tt_violating_triples": 10,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 1028608,
+      "bytes": 23824,
+      "instance_digest": "sha256:b7622d7c8cd3eb43fcab2ba5a7a0bd13d77c9174bcfcf9a73caa71f3d9eb0381",
+      "namespace": "dev",
+      "path": "instances/b7622d7c8cd3eb43fcab2ba5a7a0bd13d77c9174bcfcf9a73caa71f3d9eb0381.json",
+      "seed": 0,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 675,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 83
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "aa5a95af6e47e7b9e4e5a17f3b36126690abae0a411a7ae5c4cd6dfc0ae1cbe0",
+        "qty": "8bdde2f1b103d63932b47716aabd18dd5e18c3271ba00eb00c37876d35c00130",
+        "route": "33ba8ca642dc826a9dcc8ac18bd87e3916346e3ec27c54da9025aad2cbb87f17",
+        "skip": "e7a6c161fb74007dbd3f75fe7099200c961b4080a1024d3d04aa1e672047cf6d",
+        "tp": "7c2f751afe1fb4885663ce1155bbb8c3af2960aec02767c79aba2d292b5709e9",
+        "tt": "8b27d5a27ccf4cec860ed46e67659282808fb40069f595a1081a33dc25a11052"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 1,
+        "final_tt_violating_triples": 2,
+        "raw_tt_violating_pairs": 1,
+        "raw_tt_violating_triples": 2,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    },
+    {
+      "byte_bound": 1042432,
+      "bytes": 24160,
+      "instance_digest": "sha256:ce6188798baae4f7cbf9b7bdb6d3ea968280e34ade213eaffeefa22f324d7db5",
+      "namespace": "dev",
+      "path": "instances/ce6188798baae4f7cbf9b7bdb6d3ea968280e34ade213eaffeefa22f324d7db5.json",
+      "seed": 1,
+      "skip_stats": {
+        "empty_loops_observed": 0,
+        "nominal_skip_bps": 1000,
+        "possible_discrete_ops": 675,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 74
+      },
+      "stratum": {
+        "L": 5,
+        "m": 10,
+        "n": 15
+      },
+      "stratum_key": "n15_m10_L5",
+      "substream_seeds_sha256": {
+        "batch_pos": "207a79a93c4478f4ee068aa35c0ed989f45d835088b1cbe01d1a49d498481591",
+        "qty": "fe450c9e6c17903131d9ad483f0db244696a5838878a463889af30ea8229a99d",
+        "route": "8ba3a5ba1d7515fbc09da5a11a1df8b7c29d3b1270cfcac9fe34f73fc15f7299",
+        "skip": "d2ec751edfa2f2e9768102ff05c6752da3aa16ffef7a5ecde776e4dbcbfb3276",
+        "tp": "dab54087b942caa5496ffe72591b70e3a9e40ad12aa2974fbca717dd17d2a1cc",
+        "tt": "77b41d32e43fb0c8f1d0f58fc1704221ae6e8fe440117e310bd8cdb971b30489"
+      },
+      "tt_stats": {
+        "final_tt_violating_pairs": 0,
+        "final_tt_violating_triples": 0,
+        "raw_tt_violating_pairs": 0,
+        "raw_tt_violating_triples": 0,
+        "tt_closure_edits": 0,
+        "tt_mode": "none",
+        "tt_rejections": 0
+      }
+    }
+  ],
+  "generator_spec_digest": "sha256:eb3dae31a23db2b72b6da26a9a2d6c814b3cf72cf9c597679c1d179ef16985c9",
+  "generator_spec_id": "ding-replica-v0",
+  "generator_spec_path": "generator_spec.json",
+  "generator_spec_version": "0.1.0",
+  "instance_schema": "fsp-bpm-lb-t/instance@3",
+  "namespace": "dev",
+  "prng_algorithm": "sha256-ctr-v1",
+  "schema": "sapper-lab/draft-catalog@0",
+  "status": "draft",
+  "unique_digests": 54
+}

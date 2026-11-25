@@ -1,0 +1,120 @@
+{
+  "batch_op": {
+    "insert_timing": "after_skip",
+    "ops_per_job": 1,
+    "position_independence": "per_job_independent",
+    "position_policy": "uniform_all_slots"
+  },
+  "processing_time": {
+    "batch_ticks": 150,
+    "discrete_distribution": "discrete_uniform_ticks",
+    "discrete_hierarchy": "per_job_op",
+    "discrete_max_ticks": 70,
+    "discrete_min_ticks": 1,
+    "qty_correlation": "independent"
+  },
+  "quantity": {
+    "distribution": "discrete_uniform_int",
+    "enforce_qty_fits_batch": true,
+    "enforce_solo_balanceable": true,
+    "max_qty": 6,
+    "min_qty": 1
+  },
+  "route": {
+    "append_terminal_buffer_op": false,
+    "discrete_visit_order": "sequential_per_loop",
+    "inter_op_buffer_return": "none",
+    "inter_op_buffer_return_bps": 0
+  },
+  "rules_contract": {
+    "balance_predicate": "ding2024_layout",
+    "buffer_in_transit_occupies": false,
+    "buffer_initial_state": "all_real_lots_at_buffer_t0",
+    "buffer_occupancy_unit": "lot",
+    "capacity_check_target": "post_balance_loaded_qty",
+    "compatible_ding_m0_transport_times": [
+      "per_trip",
+      "per_unit_at_batch"
+    ],
+    "empty_travel": "ignored",
+    "intended_qty_transport_mode": "enter_bpm_by_q",
+    "owner": "rules",
+    "post_completion_cleanup": "optional_unblock_uncounted",
+    "qty_multiplier_basis": "real_job_qty",
+    "virtual_missing_unload_release": "never",
+    "virtual_occupies_buffer": false,
+    "virtual_unit_qty": 1,
+    "virtual_unload_final_batch": "none",
+    "virtual_unload_intermediate_batch": "none"
+  },
+  "schema": "fsp-bpm-lb-t/generator-spec@0",
+  "seed_strategy": {
+    "algorithm_domain": "sapper-lab/fsp-bpm-lb-t/algorithm-seed@v0",
+    "instance_domain": "sapper-lab/fsp-bpm-lb-t/instance-seed@v0",
+    "prng_algorithm": "sha256-ctr-v1",
+    "sampling_hierarchy": {
+      "batch_position": "per_job",
+      "batch_processing_time": "constant",
+      "discrete_processing_time": "per_job_op",
+      "job_qty": "per_job",
+      "op_skip": "per_job_discrete_op",
+      "route_order": "per_job_loop",
+      "transport_matrix": "per_instance"
+    },
+    "substreams": [
+      "qty",
+      "route",
+      "skip",
+      "batch_pos",
+      "tp",
+      "tt"
+    ]
+  },
+  "skip": {
+    "empty_discrete_job_policy": "reject_and_resample_job",
+    "empty_loop_policy": "allow",
+    "max_resample_attempts": 1000,
+    "min_discrete_ops_per_job": 1,
+    "rate_bps_by_L": {
+      "1": 0,
+      "2": 500,
+      "5": 1000
+    },
+    "rate_bps_override": null,
+    "sampling_mode": "bernoulli_per_op",
+    "target": "discrete_only"
+  },
+  "spec_id": "ding-replica-v0",
+  "time_scale": {
+    "quantization_mode": "exact_integer_ticks",
+    "ticks_per_minute": 10,
+    "time_unit": "0.1min"
+  },
+  "topology": {
+    "batch_capacity": 12,
+    "batch_id_prefix": "M",
+    "batch_layout": "cross",
+    "buffer_capacity_lots_override": null,
+    "buffer_capacity_mode": "num_jobs",
+    "buffer_id": "M0",
+    "discrete_id_prefix": "M",
+    "job_id_prefix": "J",
+    "machine_count_convention": "m_processing_plus_separate_m0",
+    "num_batch_machines": 1,
+    "robot_home": "M0",
+    "robot_id": "R1"
+  },
+  "transport": {
+    "diag_zero": true,
+    "distribution": "discrete_uniform_ticks",
+    "max_ticks": 7,
+    "min_offdiag_ticks": 1,
+    "min_ticks": 3,
+    "reject_max_attempts": 100000,
+    "resolution_ticks": 1,
+    "scope": "per_instance",
+    "symmetric": true,
+    "triangle_inequality": "none"
+  },
+  "version": "0.1.0"
+}
