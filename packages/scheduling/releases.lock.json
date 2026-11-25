@@ -20,6 +20,25 @@
         "path": "releases/tiny-v1/refs.lock.json",
         "sha256": "sha256:05cc7e6e9912783b4f97fa1382d9b77b94c824bdf46e843d476d48874b2604b5"
       }
+    },
+    "tiny-v1.1": {
+      "catalog": {
+        "path": "releases/tiny-v1.1/catalog.json",
+        "sha256": "sha256:ca749306e6e4a59c689222bcd79a66086b88d35e0df767c0028b54c0a9009aea"
+      },
+      "datasheet": {
+        "path": "releases/tiny-v1.1/DATASHEET.md",
+        "sha256": "sha256:493f7777e7fd857f4b4c3083271e6c8df3c8fc35b3a15be0527af3d94e6c075b"
+      },
+      "reference_schema": {
+        "path": "schemas/reference-v2.schema.json",
+        "sha256": "sha256:5586b46e75b773f2c686afd87690016297fe81fb94f76cbe5b789512ead3510c"
+      },
+      "refs": {
+        "path": "releases/tiny-v1.1/refs.lock.json",
+        "sha256": "sha256:6814ed8fd92bd33da242f0d5f09c30cf354014db4659ef2b30f25987bb6e3267"
+      },
+      "source_release": "tiny-v1"
     }
   },
   "schema": "lab/dataset-lock@1",

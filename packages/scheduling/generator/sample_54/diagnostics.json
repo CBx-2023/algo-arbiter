@@ -1,0 +1,644 @@
+{
+  "catalog_id": "ding-replica-v0-sample54-draft",
+  "generator_spec_digest": "sha256:eb3dae31a23db2b72b6da26a9a2d6c814b3cf72cf9c597679c1d179ef16985c9",
+  "generator_spec_id": "ding-replica-v0",
+  "namespace": "dev",
+  "seeds": [
+    0,
+    1
+  ],
+  "summary": {
+    "batch_position": {
+      "at_last_slot_count": 72,
+      "at_last_slot_rate": 0.129,
+      "at_slot_0_count": 85,
+      "at_slot_0_rate": 0.1523,
+      "expected_slot_0_rate_uniform": 0.1263,
+      "norm_pos_mean": 0.4738,
+      "norm_pos_std": 0.3415,
+      "quartile_counts": [
+        175,
+        105,
+        119,
+        159
+      ],
+      "total_batch_ops": 558,
+      "within_instance_pos_std_mean": 0.3199
+    },
+    "byte_bounds": {
+      "abs_cap_bytes": 33554432,
+      "all_within_abs_cap": true,
+      "byte_bound_max": 1042432,
+      "byte_bound_mean": 309959.1,
+      "byte_bound_min": 105472,
+      "max_ratio_of_abs_cap": 0.031067,
+      "raw_bytes_max": 24160,
+      "raw_bytes_mean": 6228.3,
+      "raw_bytes_min": 1202
+    },
+    "duplicates_and_isomorphism": {
+      "duplicate_job_iso_hashes": [],
+      "duplicate_structural_multiset_hashes": [],
+      "exact_duplicate_digests": [],
+      "exact_unique_digests": 54,
+      "unique_job_iso_hashes": 54,
+      "unique_structural_multiset_hashes": 54
+    },
+    "n_instances": 54,
+    "n_total_jobs": 558,
+    "qty_and_load": {
+      "odd_qty_fraction": 0.5358,
+      "odd_qty_jobs": 299,
+      "qty_histogram": {
+        "1": 105,
+        "2": 87,
+        "3": 102,
+        "4": 86,
+        "5": 92,
+        "6": 86
+      },
+      "qty_mean": 3.414,
+      "qty_std": 1.714,
+      "total_load_Q_by_n": {
+        "10": {
+          "instances": 18,
+          "max": 43,
+          "mean": 34.278,
+          "min": 21
+        },
+        "15": {
+          "instances": 18,
+          "max": 60,
+          "mean": 50.167,
+          "min": 40
+        },
+        "6": {
+          "instances": 18,
+          "max": 30,
+          "mean": 21.389,
+          "min": 15
+        }
+      }
+    },
+    "route_and_processing_time": {
+      "all_buffer_ops_zero": true,
+      "discrete_p_count": 7291,
+      "discrete_p_max_ticks": 70,
+      "discrete_p_mean_ticks": 35.6415,
+      "discrete_p_min_ticks": 1,
+      "discrete_p_std_ticks": 20.4728,
+      "route_length_by_mL": {
+        "m10_L1": {
+          "jobs": 62,
+          "max": 10,
+          "mean": 10.0,
+          "min": 10
+        },
+        "m10_L2": {
+          "jobs": 62,
+          "max": 19,
+          "mean": 17.935,
+          "min": 15
+        },
+        "m10_L5": {
+          "jobs": 62,
+          "max": 45,
+          "mean": 41.145,
+          "min": 37
+        },
+        "m3_L1": {
+          "jobs": 62,
+          "max": 3,
+          "mean": 3.0,
+          "min": 3
+        },
+        "m3_L2": {
+          "jobs": 62,
+          "max": 5,
+          "mean": 4.694,
+          "min": 3
+        },
+        "m3_L5": {
+          "jobs": 62,
+          "max": 11,
+          "mean": 9.919,
+          "min": 7
+        },
+        "m6_L1": {
+          "jobs": 62,
+          "max": 6,
+          "mean": 6.0,
+          "min": 6
+        },
+        "m6_L2": {
+          "jobs": 62,
+          "max": 11,
+          "mean": 10.5,
+          "min": 9
+        },
+        "m6_L5": {
+          "jobs": 62,
+          "max": 26,
+          "mean": 23.403,
+          "min": 19
+        }
+      }
+    },
+    "skip_rates_by_L": {
+      "1": {
+        "empirical_rate": 0.0,
+        "empty_loops_observed": 0,
+        "instances": 18,
+        "nominal_rate": 0.0,
+        "nominal_within_95_ci": true,
+        "possible_discrete_ops": 992,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 0,
+        "wilson_95_ci": [
+          0.0,
+          0.003858
+        ],
+        "z_score": 0.0
+      },
+      "2": {
+        "empirical_rate": 0.058468,
+        "empty_loops_observed": 0,
+        "instances": 18,
+        "nominal_rate": 0.05,
+        "nominal_within_95_ci": true,
+        "possible_discrete_ops": 1984,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 116,
+        "wilson_95_ci": [
+          0.048972,
+          0.06967
+        ],
+        "z_score": 1.731
+      },
+      "5": {
+        "empirical_rate": 0.106653,
+        "empty_loops_observed": 3,
+        "instances": 18,
+        "nominal_rate": 0.1,
+        "nominal_within_95_ci": true,
+        "possible_discrete_ops": 4960,
+        "skip_job_rejections": 0,
+        "skip_loop_rejections": 0,
+        "skipped_discrete_ops": 529,
+        "wilson_95_ci": [
+          0.098365,
+          0.11555
+        ],
+        "z_score": 1.562
+      }
+    },
+    "transport_matrix": {
+      "all_diag_zero": true,
+      "all_offdiag_positive": true,
+      "all_symmetric": true,
+      "by_m": {
+        "10": {
+          "instances": 18,
+          "instances_with_violation": 15,
+          "mean_offdiag_ticks": 4.9545,
+          "offdiag_histogram": {
+            "3": 185,
+            "4": 225,
+            "5": 213,
+            "6": 184,
+            "7": 183
+          },
+          "offdiag_proportions": {
+            "3": 0.1869,
+            "4": 0.2273,
+            "5": 0.2152,
+            "6": 0.1859,
+            "7": 0.1848
+          },
+          "pair_violation_rate": 0.050505,
+          "std_offdiag_ticks": 1.3777,
+          "triple_violation_rate": 0.006061,
+          "tt_closure_edits_mean": 0.0,
+          "tt_closure_edits_total": 0,
+          "tt_rejections_max": 0,
+          "tt_rejections_mean": 0.0
+        },
+        "3": {
+          "instances": 18,
+          "instances_with_violation": 3,
+          "mean_offdiag_ticks": 4.8148,
+          "offdiag_histogram": {
+            "3": 24,
+            "4": 28,
+            "5": 16,
+            "6": 24,
+            "7": 16
+          },
+          "offdiag_proportions": {
+            "3": 0.2222,
+            "4": 0.2593,
+            "5": 0.1481,
+            "6": 0.2222,
+            "7": 0.1481
+          },
+          "pair_violation_rate": 0.037037,
+          "std_offdiag_ticks": 1.3888,
+          "triple_violation_rate": 0.018519,
+          "tt_closure_edits_mean": 0.0,
+          "tt_closure_edits_total": 0,
+          "tt_rejections_max": 0,
+          "tt_rejections_mean": 0.0
+        },
+        "6": {
+          "instances": 18,
+          "instances_with_violation": 10,
+          "mean_offdiag_ticks": 4.9286,
+          "offdiag_histogram": {
+            "3": 81,
+            "4": 72,
+            "5": 87,
+            "6": 69,
+            "7": 69
+          },
+          "offdiag_proportions": {
+            "3": 0.2143,
+            "4": 0.1905,
+            "5": 0.2302,
+            "6": 0.1825,
+            "7": 0.1825
+          },
+          "pair_violation_rate": 0.044974,
+          "std_offdiag_ticks": 1.3983,
+          "triple_violation_rate": 0.011111,
+          "tt_closure_edits_mean": 0.0,
+          "tt_closure_edits_total": 0,
+          "tt_rejections_max": 0,
+          "tt_rejections_mean": 0.0
+        }
+      },
+      "fraction_instances_with_violation": 0.5185,
+      "instances_with_triangle_violation": 28,
+      "offdiag_histogram": {
+        "3": 290,
+        "4": 325,
+        "5": 316,
+        "6": 277,
+        "7": 268
+      },
+      "offdiag_mean_ticks": 4.9377,
+      "offdiag_proportions": {
+        "3": 0.1965,
+        "4": 0.2202,
+        "5": 0.2141,
+        "6": 0.1877,
+        "7": 0.1816
+      },
+      "offdiag_std_ticks": 1.3843,
+      "pair_violation_rate": 0.048103,
+      "total_pairs": 1476,
+      "triple_violation_rate": 0.007171,
+      "violating_pairs": 71
+    }
+  },
+  "tt_triangle_inequality_comparison": {
+    "crn_non_tt_fields_identical": true,
+    "modes": {
+      "none": {
+        "lb_robot_metric_gap_sum_ticks": 358,
+        "spec_digest": "sha256:82c285b8fd409456dce8ac86483cb6cd01a93ad2116817f8cd3bcf11d33d1e47",
+        "transport_matrix": {
+          "all_diag_zero": true,
+          "all_offdiag_positive": true,
+          "all_symmetric": true,
+          "by_m": {
+            "10": {
+              "instances": 18,
+              "instances_with_violation": 15,
+              "mean_offdiag_ticks": 4.9545,
+              "offdiag_histogram": {
+                "3": 185,
+                "4": 225,
+                "5": 213,
+                "6": 184,
+                "7": 183
+              },
+              "offdiag_proportions": {
+                "3": 0.1869,
+                "4": 0.2273,
+                "5": 0.2152,
+                "6": 0.1859,
+                "7": 0.1848
+              },
+              "pair_violation_rate": 0.050505,
+              "std_offdiag_ticks": 1.3777,
+              "triple_violation_rate": 0.006061,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            },
+            "3": {
+              "instances": 18,
+              "instances_with_violation": 3,
+              "mean_offdiag_ticks": 4.8148,
+              "offdiag_histogram": {
+                "3": 24,
+                "4": 28,
+                "5": 16,
+                "6": 24,
+                "7": 16
+              },
+              "offdiag_proportions": {
+                "3": 0.2222,
+                "4": 0.2593,
+                "5": 0.1481,
+                "6": 0.2222,
+                "7": 0.1481
+              },
+              "pair_violation_rate": 0.037037,
+              "std_offdiag_ticks": 1.3888,
+              "triple_violation_rate": 0.018519,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            },
+            "6": {
+              "instances": 18,
+              "instances_with_violation": 10,
+              "mean_offdiag_ticks": 4.9286,
+              "offdiag_histogram": {
+                "3": 81,
+                "4": 72,
+                "5": 87,
+                "6": 69,
+                "7": 69
+              },
+              "offdiag_proportions": {
+                "3": 0.2143,
+                "4": 0.1905,
+                "5": 0.2302,
+                "6": 0.1825,
+                "7": 0.1825
+              },
+              "pair_violation_rate": 0.044974,
+              "std_offdiag_ticks": 1.3983,
+              "triple_violation_rate": 0.011111,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            }
+          },
+          "fraction_instances_with_violation": 0.5185,
+          "instances_with_triangle_violation": 28,
+          "offdiag_histogram": {
+            "3": 290,
+            "4": 325,
+            "5": 316,
+            "6": 277,
+            "7": 268
+          },
+          "offdiag_mean_ticks": 4.9377,
+          "offdiag_proportions": {
+            "3": 0.1965,
+            "4": 0.2202,
+            "5": 0.2141,
+            "6": 0.1877,
+            "7": 0.1816
+          },
+          "offdiag_std_ticks": 1.3843,
+          "pair_violation_rate": 0.048103,
+          "total_pairs": 1476,
+          "triple_violation_rate": 0.007171,
+          "violating_pairs": 71
+        }
+      },
+      "reject": {
+        "lb_robot_metric_gap_sum_ticks": 0,
+        "spec_digest": "sha256:f00c5c29062c7586ba48949a8f8242569a788d6edf98fec6aeb14809b000f70c",
+        "transport_matrix": {
+          "all_diag_zero": true,
+          "all_offdiag_positive": true,
+          "all_symmetric": true,
+          "by_m": {
+            "10": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 5.102,
+              "offdiag_histogram": {
+                "3": 149,
+                "4": 195,
+                "5": 236,
+                "6": 226,
+                "7": 184
+              },
+              "offdiag_proportions": {
+                "3": 0.1505,
+                "4": 0.197,
+                "5": 0.2384,
+                "6": 0.2283,
+                "7": 0.1859
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.3268,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 34,
+              "tt_rejections_mean": 8.61
+            },
+            "3": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 4.9259,
+              "offdiag_histogram": {
+                "3": 19,
+                "4": 29,
+                "5": 17,
+                "6": 27,
+                "7": 16
+              },
+              "offdiag_proportions": {
+                "3": 0.1759,
+                "4": 0.2685,
+                "5": 0.1574,
+                "6": 0.25,
+                "7": 0.1481
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.3451,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 1,
+              "tt_rejections_mean": 0.17
+            },
+            "6": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 5.0926,
+              "offdiag_histogram": {
+                "3": 54,
+                "4": 77,
+                "5": 97,
+                "6": 80,
+                "7": 70
+              },
+              "offdiag_proportions": {
+                "3": 0.1429,
+                "4": 0.2037,
+                "5": 0.2566,
+                "6": 0.2116,
+                "7": 0.1852
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.3111,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 0.0,
+              "tt_closure_edits_total": 0,
+              "tt_rejections_max": 4,
+              "tt_rejections_mean": 1.17
+            }
+          },
+          "fraction_instances_with_violation": 0.0,
+          "instances_with_triangle_violation": 0,
+          "offdiag_histogram": {
+            "3": 222,
+            "4": 301,
+            "5": 350,
+            "6": 333,
+            "7": 270
+          },
+          "offdiag_mean_ticks": 5.0867,
+          "offdiag_proportions": {
+            "3": 0.1504,
+            "4": 0.2039,
+            "5": 0.2371,
+            "6": 0.2256,
+            "7": 0.1829
+          },
+          "offdiag_std_ticks": 1.3249,
+          "pair_violation_rate": 0.0,
+          "total_pairs": 1476,
+          "triple_violation_rate": 0.0,
+          "violating_pairs": 0
+        }
+      },
+      "shortest_path_closure": {
+        "lb_robot_metric_gap_sum_ticks": 0,
+        "spec_digest": "sha256:801b4b50a74918d5d348737860242da224c2199fd3cdbc77b2c9315e54a07dae",
+        "transport_matrix": {
+          "all_diag_zero": true,
+          "all_offdiag_positive": true,
+          "all_symmetric": true,
+          "by_m": {
+            "10": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 4.904,
+              "offdiag_histogram": {
+                "3": 185,
+                "4": 225,
+                "5": 213,
+                "6": 234,
+                "7": 133
+              },
+              "offdiag_proportions": {
+                "3": 0.1869,
+                "4": 0.2273,
+                "5": 0.2152,
+                "6": 0.2364,
+                "7": 0.1343
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.3188,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 5.56,
+              "tt_closure_edits_total": 100,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            },
+            "3": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 4.7778,
+              "offdiag_histogram": {
+                "3": 24,
+                "4": 28,
+                "5": 16,
+                "6": 28,
+                "7": 12
+              },
+              "offdiag_proportions": {
+                "3": 0.2222,
+                "4": 0.2593,
+                "5": 0.1481,
+                "6": 0.2593,
+                "7": 0.1111
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.3426,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 0.44,
+              "tt_closure_edits_total": 8,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            },
+            "6": {
+              "instances": 18,
+              "instances_with_violation": 0,
+              "mean_offdiag_ticks": 4.8836,
+              "offdiag_histogram": {
+                "3": 81,
+                "4": 72,
+                "5": 87,
+                "6": 86,
+                "7": 52
+              },
+              "offdiag_proportions": {
+                "3": 0.2143,
+                "4": 0.1905,
+                "5": 0.2302,
+                "6": 0.2275,
+                "7": 0.1376
+              },
+              "pair_violation_rate": 0.0,
+              "std_offdiag_ticks": 1.346,
+              "triple_violation_rate": 0.0,
+              "tt_closure_edits_mean": 1.89,
+              "tt_closure_edits_total": 34,
+              "tt_rejections_max": 0,
+              "tt_rejections_mean": 0.0
+            }
+          },
+          "fraction_instances_with_violation": 0.0,
+          "instances_with_triangle_violation": 0,
+          "offdiag_histogram": {
+            "3": 290,
+            "4": 325,
+            "5": 316,
+            "6": 348,
+            "7": 197
+          },
+          "offdiag_mean_ticks": 4.8896,
+          "offdiag_proportions": {
+            "3": 0.1965,
+            "4": 0.2202,
+            "5": 0.2141,
+            "6": 0.2358,
+            "7": 0.1335
+          },
+          "offdiag_std_ticks": 1.328,
+          "pair_violation_rate": 0.0,
+          "total_pairs": 1476,
+          "triple_violation_rate": 0.0,
+          "violating_pairs": 0
+        }
+      }
+    },
+    "n_instances_per_mode": 54
+  }
+}
