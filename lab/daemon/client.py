@@ -20,9 +20,10 @@ def call(path, token, verb, *, seat_id=None, generation=None, **params):
         conn.connect(str(path))
         conn.sendall(wire)
         with conn.makefile("rb") as stream:
-            answer = stream.readline(MAX_FRAME + 1)
-    if not answer.endswith(b"\n") or len(answer) > MAX_FRAME:
-        raise ValueError("incomplete or oversized response")
+            # A list projection can join many individually bounded requests.
+            answer = stream.readline()
+    if not answer.endswith(b"\n"):
+        raise ValueError("incomplete daemon response")
     return json.loads(answer)
 
 
