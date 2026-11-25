@@ -37,7 +37,11 @@ def digest(obj):
 
 def _adapters():
     adapters = {}
-    for path in sorted((D3 / "examples").glob("adapter-*.json")):
+    paths = sorted((D3 / "examples").glob("adapter-*.json"))
+    lite = Path(__file__).resolve().parents[1] / "agents/lite/adapter.json"
+    if lite.is_file():
+        paths.append(lite)
+    for path in paths:
         adapter = json.loads(path.read_bytes())
         validate("adapter", adapter)
         adapters[adapter["name"]] = adapter
