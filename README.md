@@ -19,7 +19,7 @@ PY=.venv/bin/python ci/check.sh                  # 完整 CI（含上一条）�
 `bin/lab --help` 列出全部命令。`bin/lab m0 accept --no-docker` 只用于没有 Docker 的机器上做局部检查：它会跳过 C3/C4 的 Docker 部分和 C6，**结果永远是不通过**。
 
 ## 当前状态
-- **M0（本地微型闭环）**：组件全部合入，`bin/lab m0 accept` 7/7 通过，并已纳入 CI。正在做独立签字：agy 的 M0 独立验收（`docs/discussion/r16-agy-m0.md`），Codex 的沙箱部分复核（r18）。
+- **M0（本地微型闭环）：已完成并签字**，见 `docs/M0-SIGNOFF.md`（agy 签整体，Codex 签沙箱部分与裁判服务）。`bin/lab m0 accept` 7/7，已纳入 CI。
 - **M1**：计划见 `docs/design/PLAN-M1.md`；生成器、BGA、CP-SAT 与下界、D3 接入规范等前置工作已经完成。
 - 所有决定及其依据：`docs/design/decisions.md`。
 
