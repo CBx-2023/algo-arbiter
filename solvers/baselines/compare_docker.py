@@ -230,8 +230,8 @@ def run_comparison(
         l0_root = Path(tempfile.mkdtemp(prefix="sapper-m1-6-l0-"))
     else:
         l0_root = l0.resolve()
-        if l0_root.is_relative_to(REPO_ROOT) or wall_seconds != WALL_SECONDS:
-            raise ValueError("use a new external directory and the 10 s budget for the retained pilot")
+        if any((parent / ".git").exists() for parent in l0_root.parents):
+            raise ValueError("use a new directory outside a git checkout for the retained ledger")
         l0_root.mkdir(mode=0o700, exist_ok=False)
         keep_temp = True
     os.chmod(l0_root, 0o700)
@@ -337,7 +337,7 @@ def run_comparison(
         execute = _exec_one
         if l0 is not None:
             from lab.compare.dispatch import retained_schedule
-            interleaved, execute = retained_schedule(l0_root, interleaved)
+            interleaved, execute = retained_schedule(l0_root, interleaved, wall_seconds)
         t_runner_start = time.monotonic()
         outcomes_by_run: dict[str, dict[str, Any]] = {}
         done_count = 0

@@ -11,7 +11,7 @@ ORDER_SEED = 7411500
 SPACING_MS = 100
 
 
-def retained_schedule(l0, items):
+def retained_schedule(l0, items, wall_seconds):
     """Keep the three solvers interleaved and randomize block and within-block order."""
     blocks = defaultdict(list)
     for item in items:
@@ -51,7 +51,7 @@ def retained_schedule(l0, items):
                 gate.acquire()
                 local.locked = True
                 now_ms = local.start + (time.monotonic_ns() - local.origin) // 1_000_000
-                delay = last_deadline + SPACING_MS - (now_ms + 10_000 - local.load)
+                delay = last_deadline + SPACING_MS - (now_ms + wall_seconds * 1000 - local.load)
                 if delay > 0:
                     time.sleep(delay / 1000)
 
