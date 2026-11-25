@@ -1,5 +1,6 @@
 """D3 service acceptance through real Unix sockets and durable ledger projections."""
 
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import copy
 import hashlib
@@ -17,6 +18,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -188,6 +190,16 @@ class DaemonSocketTest(unittest.TestCase):
         self.denied(self.admin("events.validate", events=missing_resume))
         self.assertEqual(original, self.records("task-events"))
 
+    def test_adapter_validation(self):
+        for file in sorted((DESIGN / "examples").glob("adapter-*.json")):
+            with self.subTest(name=file.name):
+                adapter = json.loads(file.read_bytes())
+                self.success(self.admin("adapter.validate", adapter=adapter))
+        for name, (_, obj) in self.negative_objects.items():
+            if obj["schema"] == "lab/agent-adapter@2":
+                with self.subTest(name=name):
+                    self.assertEqual(self.admin("adapter.validate", adapter=obj).get("error"), "invalid_schema")
+
     def test_seat_and_card_validation(self):
         self.bootstrap()
         self.register("seat-algorithm-host-restricted", os_user=pwd.getpwuid(os.geteuid()).pw_name)
@@ -241,6 +253,10 @@ class DaemonSocketTest(unittest.TestCase):
         self.denied(call(a["endpoint"], a["token"], "task.show", seat_id=a["seat_id"],
                          generation=1, task_id=wa["task_id"]))
         self.assertEqual(self.show(wa)["card"], wa)
+        audit = self.records("daemon-audit")
+        self.assertTrue(any(r["credential_id"] == new["credential_id"] and r["ok"]
+                            and r["verb"] == "task.show" for r in audit))
+        self.assertGreaterEqual(sum(not r["ok"] for r in audit), 6)
         self.success(self.admin("seat.revoke", credential_id=new["credential_id"]))
         self.denied(self.invoke(a["seat_id"], "task.list"))
         # Inspect the complete L0 (CAS, stream files and local index) after actual requests.
@@ -306,6 +322,8 @@ class DaemonSocketTest(unittest.TestCase):
         self.advance(review)
         result = self.success(self.do(review, "deliverable.read"))                   # case 2
         self.assertEqual(result["receipt"], delivered["receipt"])
+        self.assertEqual(result["artifact_content"], {"report": "fixture"})
+        self.assertEqual(result["checks_content"], {"test-a": "pass"})
         self.success(self.do(review, "task.accept", **decision))                     # case 1
         self.assertEqual(self.show(work)["state"], "accepted")
 
@@ -355,6 +373,26 @@ class DaemonSocketTest(unittest.TestCase):
                             checks=new["checks"]))                                    # case 7
         self.assertEqual(self.show(revised)["state"], "delivered")
 
+    def test_concurrent_acknowledgements_commit_once(self):
+        self.bootstrap()
+        card = self.work()
+        self.issue(card)
+        barrier = threading.Barrier(2)
+
+        def acknowledge(key):
+            barrier.wait(timeout=5)
+            return self.do(card, "task.ack", request_key=key, expected_seq=1)
+
+        keys = ["first", "second"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(acknowledge, keys))
+        self.assertEqual(sorted(r["ok"] for r in responses), [False, True])
+        index = next(i for i, r in enumerate(responses) if r["ok"])
+        self.assertEqual(responses[1-index]["error"], "stale")
+        self.assertEqual(self.do(card, "task.ack", request_key=keys[index], expected_seq=1),
+                         responses[index])
+        self.assertEqual([e["to"] for e in self.records("task-events")], ["issued", "acknowledged"])
+
     def test_sigkill_replays_chain_and_original_receipt(self):
         self.bootstrap()
         work = self.work()
@@ -365,7 +403,7 @@ class DaemonSocketTest(unittest.TestCase):
         self.success(self.do(work, "task.block", expected_seq=3, request_key="block", reason="hold"))
         before = self.show(work)
         self.assertEqual(before["state"], "blocked")
-        streams = ("task-events", "outbox", "request-index")
+        streams = ("task-events", "task-outbox", "task-requests")
         records = {s: self.records(s) for s in streams}
         self.assertEqual([len(records[s]) for s in streams], [4, 4, 4])
         self.process.kill()
