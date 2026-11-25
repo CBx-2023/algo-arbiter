@@ -50,6 +50,15 @@ class LifecycleTest(SocketFixture):
         self.denied(self.abandon(review, expected_seq=2, request_key="new"))
         self.assertEqual(self.show(review)["seq"], 2)
 
+    def test_expired_work_can_be_abandoned_only_by_a_currently_granted_issuer(self):
+        work = self.work(deadline_utc_ms=time.time_ns() // 1_000_000 + 300)
+        self.issue(work)
+        while time.time_ns() // 1_000_000 < work["deadline_utc_ms"]:
+            time.sleep(.02)
+        self.assertEqual(self.do(work, "task.ack", expected_seq=1, request_key="late")["error"], "expired")
+        self.success(self.abandon(work))
+        self.assertTrue(self.show(work)["closed"])
+
     def test_simultaneous_decision_and_cancellation_commit_only_one(self):
         work = self.work()
         self.issue(work)

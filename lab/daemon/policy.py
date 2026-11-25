@@ -1,4 +1,4 @@
-"""Pure D3 v0.4.1 checks shared by registration, dispatch and ledger replay."""
+"""Pure D3 v0.5 checks shared by registration, dispatch and ledger replay."""
 import hashlib
 import json
 from pathlib import Path
