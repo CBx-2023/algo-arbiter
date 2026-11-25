@@ -70,6 +70,10 @@ class Authority:
                 cred = latest("seat-credentials", "seat_id", sid)
                 approval = latest("approvals", "id", seat["approval"])
                 event = latest("task-events", "task_id", tid)
+                # Same-revision reissue retains the card digest of the first
+                # attempt. Use its budget and the latest event's effective attempt.
+                published = db.execute("select 1 from entries where stream='cards' and key=? and object=?",
+                                       (event["card"], event["card"])).fetchone()
                 card = json.loads(self.get(event["card"]))
                 revoked = db.execute("select 1 from entries where stream='seat-revocations' and key=?",
                                      (cred["credential_id"],)).fetchone()
@@ -82,6 +86,7 @@ class Authority:
                         or seat["generation"] != generation or cred["generation"] != generation or revoked
                         or seat["model"] != MODEL or seat["side"] != "container"
                         or deadline <= at or event["to"] not in ACTIVE
+                        or not published or not 1 <= card["attempt"] <= event["attempt"]
                         or card["task_id"] != tid or card["seat_id"] != sid
                         or card["role"] != seat["role"] or event["revision"] != card["revision"]):
                     raise Denied("inactive_seat_or_card")
@@ -89,10 +94,14 @@ class Authority:
                 if any(b["enforcement"] != "hard" or type(b["limit"]) is not int or b["limit"] <= 0
                        for b in budgets):
                     raise Denied("hard_token_budget_required")
+                turns = [obj["budget"]["max_turns"] for obj in (seat, card)]
+                if any(type(limit) is not int or limit < 0 for limit in turns):
+                    raise Denied("invalid_turn_budget")
                 return {"seat_id": sid, "generation": generation, "task_id": tid, "card": event["card"],
                         "revision": event["revision"], "attempt": event["attempt"],
                         "credential_id": cred["credential_id"], "seat_limit": budgets[0]["limit"],
-                        "card_limit": budgets[1]["limit"], "expires_ms": deadline}
+                        "card_limit": budgets[1]["limit"], "seat_turn_limit": turns[0], "card_turn_limit": turns[1],
+                        "expires_ms": deadline}
 
 
 class Meter:
@@ -153,7 +162,8 @@ class Meter:
             settled = {r["request_id"]: r for r in self.ledger.records("gateway-usage")}
             # Keep unresolved reservations after timeouts, malformed usage or
             # process death. No interval exists in which a forwarded call is free.
-            totals = {"global": 0, "seat": 0, "card": 0}
+            totals = {"global_token_limit": 0, "seat_token_limit": 0, "card_token_limit": 0,
+                      "seat_turn_limit": 0, "card_turn_limit": 0}
             for row in reservations:
                 rid = row["request_id"]
                 if rid == request_id:
@@ -162,18 +172,27 @@ class Meter:
                 if usage and usage["status"] == "bound_violation":
                     raise Denied("upstream_meter_stopped", 503)
                 charge = usage["total_tokens"] if usage and usage["status"] == "reported" else row["reserved_tokens"]
-                totals["global"] += charge
+                totals["global_token_limit"] += charge
                 if row["seat_id"] == current["seat_id"]:
-                    totals["seat"] += charge
+                    totals["seat_token_limit"] += charge
+                    totals["seat_turn_limit"] += 1
                 if self.card_key(row) == self.card_key(current):
-                    totals["card"] += charge
-            for scope, limit in (("global", GLOBAL_LIMIT), ("seat", current["seat_limit"]), ("card", current["card_limit"])):
-                if amount + totals[scope] > limit:
+                    totals["card_token_limit"] += charge
+                    totals["card_turn_limit"] += 1
+            # A forwarded or possibly forwarded request consumes one turn even
+            # after a crash. Historical reservations need no schema migration.
+            for reason, increment, limit in (
+                    ("global_token_limit", amount, GLOBAL_LIMIT),
+                    ("seat_token_limit", amount, current["seat_limit"]),
+                    ("card_token_limit", amount, current["card_limit"]),
+                    ("seat_turn_limit", 1, current["seat_turn_limit"]),
+                    ("card_turn_limit", 1, current["card_turn_limit"])):
+                if increment + totals[reason] > limit:
                     self.ledger.append("gateway-denials", {
                         "seat_id": current["seat_id"], "generation": current["generation"],
                         "task_id": current["task_id"], "model": model, "total_tokens": 0,
-                        "reason": scope + "_token_limit", "refused_ms": now_ms()}, secrets.token_hex(16))
-                    raise Denied(scope + "_token_limit", 429)
+                        "reason": reason, "refused_ms": now_ms()}, secrets.token_hex(16))
+                    raise Denied(reason, 429)
             record = {**current, "request_id": request_id, "reserved_tokens": amount, "model": model,
                       "key_fingerprint": fingerprint, "max_output": max_output, "admitted_ms": now_ms()}
             if self.ledger.append("gateway-reservations", record, request_id) != "new":
@@ -201,7 +220,7 @@ class Meter:
                 prompt += row["prompt_tokens"]
                 completion += row["completion_tokens"]
             rows.append(row)
-        return {"global_limit": GLOBAL_LIMIT, "requests": rows, "denials": denials, "prompt_tokens": prompt,
+        return {"global_limit": GLOBAL_LIMIT, "admitted_turns": len(rows), "requests": rows, "denials": denials, "prompt_tokens": prompt,
                 "completion_tokens": completion, "total_tokens": prompt + completion,
                 "reserved_unconfirmed": unknown, "global_committed": prompt + completion + unknown}
 

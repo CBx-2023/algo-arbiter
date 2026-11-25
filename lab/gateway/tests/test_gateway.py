@@ -54,23 +54,27 @@ class GatewayTest(unittest.TestCase):
         self.meter = Meter(self.state, Authority(self.source.root))
         self.at = now_ms() + 300_000
 
-    def grant(self, sid="worker", tid="task", limit=200_000, generation=1, seat_limit=None):
-        budgets = {"tokens": {"enforcement": "hard", "limit": limit}}
+    def register(self, sid, generation, limit, turns):
+        budgets = {"tokens": {"enforcement": "hard", "limit": limit}, "max_turns": turns}
         tag = f"{sid}-{generation}"
         cid = "c-" + tag
         seat = {"seat_id": sid, "generation": generation, "side": "container", "role": "algorithm",
                 "model": MODEL, "approval": tag, "budget": budgets}
-        seat["budget"] = {"tokens": {"enforcement": "hard", "limit": seat_limit or limit}}
         self.source.append("seats", seat, tag)
         self.source.append("approvals", {"id": tag, "expires_utc_ms": self.at, "object": "sha256:" + sha(json.dumps(seat, sort_keys=True, separators=(",", ":")).encode()),
                                        "scope": {"seat_id": sid, "generation": generation}}, tag)
         self.source.append("seat-credentials", {"seat_id": sid, "credential_id": cid, "generation": generation,
                                                 "expires_utc_ms": self.at}, tag)
+    def grant(self, sid="worker", tid="task", limit=200_000, generation=1, seat_limit=None):
+        self.register(sid, generation, seat_limit or limit, 24)
+        tag = f"{sid}-{generation}"
+        budgets = {"tokens": {"enforcement": "hard", "limit": limit}, "max_turns": 24}
         card = {"task_id": tid, "revision": 1, "attempt": 1, "seat_id": sid, "role": "algorithm",
                 "deadline_utc_ms": self.at, "budget": budgets}
-        self.source.append("cards", card, tag + tid)
+        card_hash = "sha256:" + sha(json.dumps(card, sort_keys=True, separators=(",", ":")).encode())
+        self.source.append("cards", card, card_hash)
         self.source.append("task-events", {"task_id": tid, "revision": 1, "attempt": 1, "to": "issued",
-                                          "card": self.source.put(encode(card))}, tag + tid)
+                                          "card": card_hash}, tag + tid)
         return self.meter.issue(sid, generation, tid)
 
     def http_fixture(self):
@@ -188,6 +192,50 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(fake.calls, 1)
         self.assertNotIn("untrusted", json.dumps(answer))
         self.assertGreater(self.meter.report()["reserved_unconfirmed"], 0)
+
+    def test_two_segments_share_seat_turns_and_previous_usage(self):
+        first = self.grant()
+        fake, post = self.http_fixture()
+        # A real pre-B18c record has no turn-limit metadata. Even an interrupted
+        # reservation counts against both turns and held tokens on restart.
+        legacy = self.meter.authorize(first)
+        del legacy["seat_turn_limit"], legacy["card_turn_limit"]
+        legacy.update(request_id="old-pending", reserved_tokens=40, model=MODEL,
+                      key_fingerprint="00000000", admitted_ms=now_ms())
+        self.meter.ledger.append("gateway-reservations", legacy, legacy["request_id"])
+        for i in range(23):
+            self.assertEqual(post(first, f"one-{i}")[0], 200)
+        self.assertEqual(post(first, "too-many")[0], 429)
+        self.assertEqual(fake.calls, 23)
+
+        self.meter = Meter(self.state, self.meter.authority)
+        # The operator approved 48 total seat turns. Credential rotation alone
+        # cannot reset the current card's already-consumed 24 turns.
+        self.register("worker", 2, 200_000, 48)
+        rotated = self.meter.issue("worker", 2, "task")
+        self.assertEqual(post(rotated, "same-attempt")[1]["error"]["code"], "card_turn_limit")
+        with self.assertRaises(Denied):
+            self.meter.authorize(first)
+
+        original, = self.source.records("task-events")
+        self.source.append("task-events", dict(original, attempt=2), "task/2")
+        with self.assertRaises(Denied):
+            self.meter.authorize(rotated)
+        second = self.meter.issue("worker", 2, "task")
+        grant = self.meter.authorize(second)
+        self.assertEqual((grant["attempt"], grant["card"], grant["card_turn_limit"]), (2, original["card"], 24))
+        with self.assertRaisesRegex(Denied, "seat_token_limit"):
+            self.meter.reserve(second, "old-tokens-count", 200_000 - 23*12 - 40 + 1, MODEL, "00000000")
+        for i in range(24):
+            self.assertEqual(post(second, f"two-{i}")[0], 200)
+        self.assertEqual(post(second, "third-extra")[1]["error"]["code"], "seat_turn_limit")
+        self.source.append("task-events", dict(original, attempt=3), "task/3")
+        third = self.meter.issue("worker", 2, "task")
+        self.assertEqual(post(third, "new-attempt")[1]["error"]["code"], "seat_turn_limit")
+        report = self.meter.report()
+        self.assertEqual((report["admitted_turns"], report["total_tokens"], report["reserved_unconfirmed"]),
+                         (48, 47 * 12, 40))
+        self.assertEqual(fake.calls, 47)
 
     def test_revocation_and_unconfirmed_response(self):
         token = self.grant()
