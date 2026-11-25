@@ -265,7 +265,7 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
             "-e", "LAB_GATEWAY_URL=http://gateway:8000/v1", "-e", "LAB_GATEWAY_TOKEN_FILE=/run/gateway.token",
             "-w", "/work", IMAGE, "python", "-B", "-c", "import time;time.sleep(3600)"])
 
-    def isolation(self):
+    def isolation(self, task_id, foreign_task_id=None):
         cfg = json.loads(stdout(docker("inspect", self.agent_name)))[0]
         if set(cfg["NetworkSettings"]["Networks"]) != {self.inside}:
             raise RuntimeError("unexpected agent network")
@@ -291,12 +291,30 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         else:
             addresses = [json.loads(stdout(docker("inspect", self.prefix + "-upstream")))[0]["NetworkSettings"]["Networks"][self.outside]["IPAddress"]]
         probe = (self.repo/"ops/seat/inspect_lite_container.py").read_bytes()
-        facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,self.control_state,*addresses,data=probe)))
+        facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,self.control_state,task_id,
+                                      foreign_task_id or "Unassigned-pilot-task",*addresses,data=probe)))
         return {**facts, "internal_network": True, "internal_members": ["agent","gateway"], "mounts": mounts}
 
-    def agent(self, task_id, model=MODEL, max_turns=24):
+    def audit_logs(self):
+        """Scan stdout/stderr of the actual processes inside the key-holding gateway."""
+        scope = ["gateway", "daemon", "agent"]
+        results = {}
+        key_args = ["--fake-key"] if self.phase == "fake" else ["--key-file", "/run/private/upstream.key"]
+        for role, name in zip(scope, [self.gw, self.ctrl, self.agent_name]):
+            with subprocess.Popen(["docker", "logs", name], stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT) as source:
+                audit = subprocess.run(["docker", "exec", "-i", "--user", self.op_user, self.gw,
+                                        "python", "-B", "-m", "lab.gateway", "audit", "--state", "/meter",
+                                        *key_args, "--stdin-log"], stdin=source.stdout, capture_output=True, timeout=90)
+                source.stdout.close()
+                if source.wait(timeout=30) != 0 or audit.returncode != 0:
+                    raise RuntimeError(f"gateway secret scan failed for {role}")
+                results[role] = json.loads(audit.stdout)
+        return results
+
+    def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None):
         self._agent_setup()
-        proof = self.isolation()
+        proof = self.isolation(task_id, foreign_task_id)
         cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
                     "--task-id", task_id, "--model", model, "--max-turns", max_turns,
                     timeout=1800, check=False)
