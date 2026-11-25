@@ -89,5 +89,20 @@ class NotesTest(unittest.TestCase):
             publish_notes(self.ref.ledger, self.l0, root, self.sap)
         self.assertNotIn(note_key(note), [r["note"] for r in self.ref.ledger.records("note-published")])
 
+    def test_same_path_recreated_within_the_same_second_is_a_new_graph(self):
+        import shutil
+        from lab.notes import graph_identity
+        root = self.tmp / "same-path"
+        identities = []
+        for _ in range(2):                                    # delete + re-init at the same path, back to back
+            if root.exists():
+                shutil.rmtree(root)
+            root.mkdir(); self.sap.Store(root).init("lab-test", "same path")
+            self.assertEqual(publish_notes(self.ref.ledger, self.l0, root, self.sap), (3, 0))
+            identities.append(graph_identity(self.sap.Store(root)))
+        self.assertNotEqual(identities[0], identities[1])
+        logged = [r for r in self.ref.ledger.records("note-published") if r["graph"] in identities]
+        self.assertEqual(len(logged), 6)                       # both instances fully logged
+
 if __name__ == "__main__":
     unittest.main()
