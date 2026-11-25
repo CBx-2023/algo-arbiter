@@ -30,6 +30,7 @@ def run(*, deps, real=False, out):
         evidence.update(state_volume=box.state_volume, meter_volume=box.gateway_state_volume)
         save()
         json.loads(box.operator([*OPERATOR, "prepare"]))
+        evidence["same_role_checks"] = box.check_peers()
         box.deliver_auditor_token()
         box.gateway([*GATEWAY, "issue", "--state", "/meter", "--daemon-l0", box.control_state+"/l0",
                      "--seat-id", box.seat_id, "--generation", "1", "--task-id", TASK,
@@ -41,6 +42,7 @@ def run(*, deps, real=False, out):
         usage = json.loads(box.gateway([*GATEWAY,"report","--state","/meter"]))
         evidence["meter"] = usage
         evidence["history"] = json.loads(box.operator([*OPERATOR, "history"]))
+        evidence["key_audit"] = box.audit_logs()
         save()
         if execution["exit_code"] != 0:
             raise RuntimeError("agent stopped before delivery; metadata preserved")
@@ -56,7 +58,6 @@ def run(*, deps, real=False, out):
         if decision["state"] != "accepted":
             raise ValueError("independent auditor did not accept")
         evidence.update(verified=verified, decision=decision, history=json.loads(box.operator([*OPERATOR, "history"])))
-        evidence["key_audit"] = box.audit_logs()
         save()
     return evidence
 
