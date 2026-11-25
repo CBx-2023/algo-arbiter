@@ -104,3 +104,7 @@ ops/seat/create_seat_user.sh --operator laboperator --seat labseat1 --uid 55101 
 /usr/bin/sudo /bin/rmdir /private/var/run/sapper-lab-seat-provision.lock
 # After applying, start a fresh operator login and check id -G before launching the daemon.
 ```
+
+## 集成 CI
+
+在 main@1a3f742 与实现提交 61cc4b0 的干净合并目录重跑 Linux 双席位验收与 macOS 打印，并执行 `PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python bash ci/check.sh`，退出 0。30 项 daemon 测试全部通过，冻结判定 33/33、协议向量 14/14、M0 C1–C7 全部通过，251 个冻结文件校验一致。合并目录的打印输出与上文逐字节相同。
