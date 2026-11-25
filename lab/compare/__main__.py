@@ -2,8 +2,10 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from statistics import median
+import tempfile
 
 from .audits import collect_audits, render_audits
 from .evidence import load_rows
@@ -148,6 +150,11 @@ def render(rows, config, audit, stats, power):
     for _, change in events:
         active += change
         peak = max(active, peak)
+    if peak > 3 or (gaps and min(gaps) < 75):
+        raise ValueError("sealed execution windows exceed the pilot concurrency or minimum deadline spacing")
+    outcomes = {state: sum(r["outcome_state"] == state for r in rows)
+                for state in sorted({r["outcome_state"] for r in rows})}
+    outcome_text = ", ".join(f"{k}={v}" for k, v in outcomes.items())
     identity = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     lines = ["# M1-7b · 三种调度算法的开发试点比较（非签署）", "",
              "**这是探索性小批，不足以支持任何确认性结论。** "
@@ -158,12 +165,14 @@ def render(rows, config, audit, stats, power):
              "逐一核对预期实例、规则、算法 bundle、种子、封存预算、裁判签名与生产选胜结果。"
              f"共 {sum(r['accepted_count'] for r in rows)} 份已收候选，"
              f"{sum(r['signed_verdict_count'] for r in rows)} 份已签发判定。"
-             "分数取选中判定的整数 objective。", "",
+             f"分数取选中判定的整数 objective。Runner 终态为 {outcome_text}。", "",
              "agy 的 `solvers.baselines.compare_docker` 增加 `--l0 DIR` 留存入口，将该模式的排程交给 lab.compare；原临时模式沿用原调度。留存模式保持原 90 个子运行身份。固定 C3、10 秒墙钟、150 ms 关闭容差。"
              "同实例同种子的三种算法交错派发，块与块内顺序按固定种子随机化，封存时以 100 ms 为相邻 D 的排程目标。"
              f"在场执行窗口实测最多重叠 {peak} 个；{len(gaps)} 个相邻封存截止的间距最小 "
              f"{min(gaps) if gaps else '—'} ms、中位 {median(gaps) if gaps else '—'} ms。"
+             f"其中 {sum(96 <= gap <= 120 for gap in gaps)} 个间距在 96–120 ms，其他间距随作业就绪时间变化。"
              "自然完成的短作业会提早释放槽位。", "",
+             "分析配置在读取本批目标前冻结，见 [pilot.json](../../lab/compare/pilot.json)。"
              f"按 run ID 排序的验证行 SHA-256 为 `{sha256(identity).hexdigest()}`。"
              "仓库外的私有账本位于 `~/.sapper-lab/l0/m1-7-pilot/`；报告生成器以只读方式处理已有发布。", ""]
     primary = stats["pairs"][0]
@@ -199,7 +208,14 @@ def main():
     config = json.loads(CONFIG.read_bytes())
     report = render(rows, config, collect_audits(ROOT, a.paper_tables),
                     analyze(rows, config), simulate_power(rows, config))
-    a.out.write_bytes(report.encode("utf-8"))
+    # Replace, rather than truncate, the destination only after a complete render.
+    with tempfile.NamedTemporaryFile(dir=a.out.parent, delete=False) as output:
+        temporary = Path(output.name)
+    try:
+        temporary.write_bytes(report.encode("utf-8"))
+        os.replace(temporary, a.out)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

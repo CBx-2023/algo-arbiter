@@ -549,7 +549,7 @@ def main() -> int:
         and not res["summary"]["runner_exceptions"]
         and res["summary"]["all_verdicts_valid"]
         and res["cleanup"]["remaining_batch_containers"] == 0
-        and (res["cleanup"]["temp_l0_deleted"] or args.l0 is not None or args.keep_temp)
+        and (res["cleanup"]["temp_l0_deleted"] or args.l0 is not None)
     )
     return 0 if ok else 1
 
