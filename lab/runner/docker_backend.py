@@ -264,6 +264,12 @@ class _Owned:
         self.deadline_ns = deadline_ns
 
     def guard(self):
+        # A long Event.wait on Darwin may coalesce by ~5 ms. Re-arm once near
+        # D using a shorter interruptible wait; neither wake-up authorizes an
+        # early pause. No spinning and no polling during the long interval.
+        prewake = self.deadline_ns - time.monotonic_ns() - 12_000_000
+        if prewake > 0 and self.closed.wait(prewake / 1_000_000_000):
+            return
         while not self.closed.is_set():
             left_ns = self.deadline_ns - time.monotonic_ns()
             if left_ns <= 0:

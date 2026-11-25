@@ -5,7 +5,7 @@ import threading
 import time
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from lab.runner.backend import BackendError
 from lab.runner.core import _deadline_pair
@@ -23,6 +23,28 @@ class FreezeEvidenceTest(unittest.TestCase):
             with self.subTest(q=q, f=f), self.assertRaises(BackendError):
                 _deadline_pair(plan, 1010, dict(pause_requested_monotonic_ns=q,
                                                confirmed_monotonic_ns=f), 85_000_000)
+
+    def test_prewake_only_rearms_timer(self):
+        origin, deadline = 100_000_000, 200_000_000
+        ticks = [origin]
+        waits, pauses = [], []
+        closed = threading.Event()
+        def wait(seconds):
+            if closed.is_set():
+                return True
+            waits.append(seconds)
+            ticks[0] += round(seconds * 1e9)
+            return False
+        def pause(source):
+            pauses.append((source, ticks[0]))
+            closed.set()
+        with patch('time.monotonic_ns', lambda: ticks[0]):
+            owned = _Owned(Path('.'), Mock(), deadline, None)
+            owned.closed = closed
+            with patch.object(closed, 'wait', wait), patch.object(owned, 'pause', pause):
+                owned.guard()
+        self.assertEqual(waits, [.088, .012])
+        self.assertEqual(pauses, [('guard', deadline)])
 
     def test_guard_freezes_while_data_channel_is_busy_and_later_RPC_reuses_proof(self):
         with tempfile.TemporaryDirectory() as td:
