@@ -26,9 +26,13 @@ class FakeStudyEndToEnd(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="mvp-e2e-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.study = "mvp-ci-" + uuid.uuid4().hex[:10]
+        self.use("pi")
+
+    def use(self, harness):
+        self.harness = harness
+        self.study = f"mvp-ci-{harness}-" + uuid.uuid4().hex[:8]
         self.root = self.tmp / self.study
-        self.args = ["run", "--fake", "--study", self.study, "--root", str(self.root),
+        self.args = ["run", "--fake", "--harness", harness, "--study", self.study, "--root", str(self.root),
                      "--linux-deps", os.environ["SEAT_LINUX_DEPS"]]
 
     def finish(self):
@@ -58,7 +62,13 @@ class FakeStudyEndToEnd(unittest.TestCase):
         return report
 
     def test_fake_study_runs_end_to_end_and_verifies_offline(self):
-        self.check_outcome(self.finish())
+        for harness in ("pi", "lite"):
+            with self.subTest(harness=harness):
+                self.use(harness)
+                report = self.check_outcome(self.finish())
+                doc = json.loads((self.root / "study.json").read_bytes())
+                self.assertEqual(doc["seat"]["harness"], harness)
+                self.assertEqual(report["seat"]["accepted"], True)
 
     def test_sigkill_after_derivation_resumes_without_redoing_seat_or_redrawing(self):
         proc = subprocess.Popen(cli(*self.args), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
