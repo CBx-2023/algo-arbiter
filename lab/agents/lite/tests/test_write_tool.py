@@ -295,3 +295,12 @@ class CodeLoop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadWithoutEditNudge(unittest.TestCase):
+    """MVP real-1: the model read 19 times and never edited; the loop must nudge it toward one concrete edit."""
+
+    def test_instructions_carry_the_work_plan_and_threshold_is_small(self):
+        from lab.agents.lite import agent
+        self.assertIn("Work plan", agent.CODE_INSTRUCTIONS)
+        self.assertLessEqual(agent.READS_BEFORE_EDIT, 6)
