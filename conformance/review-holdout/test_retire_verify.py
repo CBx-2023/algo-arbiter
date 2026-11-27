@@ -1,8 +1,8 @@
 """R21 §5 retirement and public verification (see docs/discussion/r21-holdout-review.md).
 
-GREEN: verify rejects every semantic alteration of a release; reveal needs its own approval.
-RED:   R21-S3 (verify accepts non-canonical release bytes: duplicate keys / extra fields),
-       R21-S2 (a failed export consumes the reveal gate; later exports need no live approval).
+All GREEN on holdout-fix: verify rejects every semantic alteration, duplicate keys and extra
+fields (R21-S3; the bool-for-int residual is R21-N1 in test_fix_review.py); a failed export no
+longer consumes the reveal gate (R21-S2).
 """
 from __future__ import annotations
 

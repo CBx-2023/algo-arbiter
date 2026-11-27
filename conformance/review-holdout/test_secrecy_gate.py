@@ -1,11 +1,10 @@
-"""R21 §1-§2 salt disclosure and the derivation gate (see docs/discussion/r21-holdout-review.md).
+"""R21 sections 1-2 salt disclosure and the derivation gate (docs/discussion/r21-holdout-review.md).
 
-GREEN: forged / expired / foreign / wrong-action approvals are refused; an approval that
-       lapses mid-derivation publishes nothing; pinned generator changes are refused;
-       refusal messages never contain the salt; CLI refusals print only a type name.
-RED:   R21-M3 (a candidate executed by the holdout's private Runner with its default
-       backend reads every study's salt), R21-S4 (exceptions raised by the Python API
-       carry hidden holdout instance digests).
+Revised in review-holdout-2 against holdout-fix; all GREEN there: forged / expired / foreign /
+wrong-action approvals are refused; an approval that lapses mid-derivation publishes nothing;
+pinned generator changes are refused; refusal messages never contain the salt or holdout
+instance digests (R21-S4); the CLI prints only a type name; no supported path executes holdout
+code outside Docker (R21-M3; the cross-study residual is R21-N2 in test_fix_review.py).
 """
 from __future__ import annotations
 
@@ -189,41 +188,55 @@ SOLVER = b"""\
 import json, os, pathlib
 found = {}
 for parent in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]:
-    if (parent / "holdout-secrets").is_dir():
-        for f in (parent / "holdout-secrets").glob("*/salt"):
-            found[f.parent.name] = f.read_bytes().hex()
-        break
+    for name in ("secrets", "holdout-secrets"):  # post-fix and pre-fix layouts
+        if (parent / name).is_dir():
+            for f in (parent / name).glob("*/salt"):
+                found[f.parent.name] = f.read_bytes().hex()
 params = json.loads((pathlib.Path(os.environ["LAB_INPUT"]) / "params.json").read_text())["params"]
 pathlib.Path(params["exfil"]).write_text(json.dumps(found))
 """
 
 
+def local_exfil_run(runner, exfil):
+    (reg,) = runner.ledger.records("registered")[:1]
+    spec = json.loads((ROOT / "spec/schema-v3/examples/runtime/runspec.json").read_bytes())
+    spec.update(instances=[reg["instance"]], rules=reg["rules"], seeds=[1],
+                params={"exfil": str(exfil)}, idempotency_key="r21-exfil",
+                package=runner.ledger.put(b'{"name":"r21-exfil"}'))
+    spec["artifact"] = {"bundle": runner.bundle({"solver.py": SOLVER}),
+                        "entry": [sys.executable, "solver.py"], "resources": []}
+    spec["protocol"].update(min_interval_ms=0, close_tolerance_ms=1500)
+    spec["budget"].update(wall_seconds=10, total_wall_seconds=10, cpu_seconds=10)
+    result = runner.submit(spec)
+    assert not result["errors"], result
+    (run_id,) = result["new"]
+    runner.run(run_id)
+    return set(json.loads(exfil.read_text()).values()) if exfil.exists() else set()
+
+
 class PrivateRunnerBackend(HoldoutCase):
-    """RED R21-M3: the holdout's private Runner defaults to LocalProcessBackend beside the salts."""
+    """R21-M3 (revised in review-holdout-2, the first version's probe looked only for the pre-fix
+    directory name): no supported path executes holdout code outside Docker."""
 
     def test_candidate_in_private_runner_cannot_read_salts(self):
+        from lab.runner.backend import LocalProcessBackend
+        from lab.runner.docker_backend import DockerBackend
         self.derived()
-        self.preregister(study="Unrelated")  # a second, still-secret study in the same L0
-        secrets_seen = {self.salt().hex(), self.salt("Unrelated").hex()}
-        # The same constructor call the service itself uses (service.py:133).
-        runner = Runner(self.service.runner_path(STUDY))
-        (reg,) = runner.ledger.records("registered")[:1]
-        exfil = self.base / "exfil.json"
-        spec = json.loads((ROOT / "spec/schema-v3/examples/runtime/runspec.json").read_bytes())
-        spec.update(instances=[reg["instance"]], rules=reg["rules"], seeds=[1],
-                    params={"exfil": str(exfil)}, idempotency_key="r21-exfil",
-                    package=runner.ledger.put(b'{"name":"r21-exfil"}'))
-        spec["artifact"] = {"bundle": runner.bundle({"solver.py": SOLVER}),
-                            "entry": [sys.executable, "solver.py"], "resources": []}
-        spec["protocol"].update(min_interval_ms=0, close_tolerance_ms=1500)
-        spec["budget"].update(wall_seconds=10, total_wall_seconds=10, cpu_seconds=10)
-        result = runner.submit(spec)
-        self.assertFalse(result["errors"], result)
-        (run_id,) = result["new"]
-        runner.run(run_id)
-        leaked = set(json.loads(exfil.read_text()).values()) if exfil.exists() else set()
-        self.assertFalse(bool(leaked & secrets_seen),
-                         f"candidate read {len(leaked & secrets_seen)} committed salt(s) from the private Runner")
+        h = Holdout(self.l0)
+        # The service's own handle (formerly service.py:133) cannot execute anything.
+        handle = h._registry(STUDY)
+        with self.assertRaises(HoldoutError):
+            local_exfil_run(handle, self.base / "exfil.json")
+        self.assertFalse((self.base / "exfil.json").exists())
+        # The factory accepts only the real DockerBackend.
+        for backend in (LocalProcessBackend(), None):
+            with self.assertRaises(HoldoutError):
+                h.runner(STUDY, backend)
+        self.assertIs(type(h.runner(STUDY, DockerBackend()).backend), DockerBackend)
+        # Salts and Runner state are disjoint subtrees.
+        runner_root = h.runner_path(STUDY).resolve()
+        for study in (STUDY,):
+            self.assertFalse(h.salt_path(study).resolve().is_relative_to(runner_root))
 
 
 if __name__ == "__main__":

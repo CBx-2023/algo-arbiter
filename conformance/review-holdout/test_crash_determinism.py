@@ -1,14 +1,11 @@
-"""R21 §3 determinism and no-redraw (see docs/discussion/r21-holdout-review.md).
+"""R21 section 3 determinism and no-redraw (see docs/discussion/r21-holdout-review.md).
 
-GREEN: SIGKILL before every durable step of preregister / derive / retire, injected
-       ENOSPC at every fsync of derive, and concurrent derivers all converge on the one
-       batch that the committed salt determines; the salt is never regenerated once a
-       commitment is durable; a natural screening collision is terminal (no redraw).
-RED:   R21-M2 (derivation.py is not pinned: a changed seed mapping accepts the same frozen
-       plan and yields a different batch), R21-M1 (the spec's collision policy
-       "increment salt epoch" is not implemented), R21-S1 (an orphaned salt is re-bound to a
-       different plan), R21-S5 (a zero-filled staged salt is adopted), R21-S6 (a SIGKILL
-       inside export_release leaves a 0644 staging copy of the salt that no retry removes).
+Revised in review-holdout-2 against the holdout-fix branch. All tests here are GREEN on it:
+SIGKILL before every durable step of preregister / derive / retire, ENOSPC at every fsync of
+derive and concurrent derivers converge on the one batch the committed salt determines;
+derivation.py is pinned (R21-M2); the spec's salt-epoch policy holds and only exhausting every
+preregistered epoch is terminal (R21-M1, ruling in section 6); orphaned and zero-filled salts
+are refused (R21-S1, S5); a killed export leaves no salt copy (R21-S6).
 """
 from __future__ import annotations
 
@@ -32,7 +29,7 @@ from fixture import CLAIM, PY, ROOT, STUDY, HoldoutCase, now_ms, small_plan  # n
 
 from lab.holdout import derivation as d  # noqa: E402
 from lab.holdout import storage  # noqa: E402
-from lab.holdout.service import Holdout, HoldoutError  # noqa: E402
+from lab.holdout.service import Holdout, HoldoutError, StudyRejected  # noqa: E402
 from lab.ledger import Ledger  # noqa: E402
 
 # Kill the child immediately before the k-th durable step: every os.fsync and every
@@ -219,9 +216,9 @@ class FaultsAndConcurrency(HoldoutCase):
         self.assertEqual(len(runner.records("registered")), len(self.objects))
 
 
-# Found offline by search (test-only, never secret): with this salt the plan below
-# collides naturally on the 'parent_skeleton' screen. About 2% of random salts do
-# for 50 draws of n6_m3_L1, 8% for 100 and 28% for 200 (r21 doc, R21-M1).
+# Pre-fix fixture (test-only): under the original derivation this salt collided only on an
+# in-batch parent_skeleton pair. Kept because test_salt_epochs.py imports it and because
+# CollisionPolicy checks that such a pair no longer rejects (r21 doc, section 6).
 COLLIDING_SALT = bytes.fromhex("8346e69daac4dd5a45e93b7bc0d033088b2a49282dbdb143ab81ca15f2b129ad")
 COLLIDING_PLAN = {"schema": d.PLAN, "rules_id": "ding-m0-per-unit-at-batch-none",
                   "strata": [{"n": 6, "m": 3, "L": 1, "count": 50}]}
@@ -234,38 +231,95 @@ def plant_salt(l0, study, salt):
         f.write(salt)
 
 
+def find_public_collision(plan, accepted_epoch):
+    """First salt sha256('r21-review-2|i') whose batch is accepted at `accepted_epoch` after every
+    earlier epoch collided with a *public* partition (or, with accepted_epoch=None, whose every
+    preregistered epoch collided). Searched at test time: the frozen plan digest includes the
+    pinned derivation code, so a hard-coded salt goes stale with any change to that code."""
+    frozen = d.freeze_plan(plan)
+    key = (d.canonical_digest(frozen), accepted_epoch)
+    if key not in _FOUND:
+        for i in range(20_000):
+            salt = hashlib.sha256(b"r21-review-2|%d" % i).digest()
+            try:
+                manifest, _, _ = d.derive_batch(frozen, salt)
+            except d.EpochsExhausted as exc:
+                if accepted_epoch is None and all(r["reason"] == "screen_collision" for r in exc.rejections):
+                    _FOUND[key] = salt
+                    break
+                continue
+            if (accepted_epoch is not None and manifest["salt_epoch"] == accepted_epoch
+                    and all(r["reason"] == "screen_collision" for r in manifest["rejected_epochs"])):
+                _FOUND[key] = salt
+                break
+        else:
+            raise AssertionError("no fixture salt found")
+    return _FOUND[key]
+
+
+_FOUND = {}
+EPOCH_PLAN = {"schema": d.PLAN, "rules_id": "ding-m0-per-unit-at-batch-none",
+              "strata": [{"n": 6, "m": 3, "L": 1, "count": 100}]}
+
+
 class CollisionPolicy(HoldoutCase):
-    def collide(self):
-        plant_salt(self.l0, STUDY, COLLIDING_SALT)
-        reg = Holdout(self.l0).preregister(STUDY, CLAIM, COLLIDING_PLAN)
-        self.assertEqual(reg["commitment"], "sha256:" + hashlib.sha256(COLLIDING_SALT).hexdigest())
+    """R21-M1 as ruled in r21 §6: the spec's anti-leakage screen is against the public partitions;
+    a rejected epoch is replaced by the next salt epoch; only exhausting every preregistered epoch
+    is terminal. (Revised in review-holdout-2; the first version asserted the pre-fix behaviour.)"""
+
+    def start(self, plan, salt):
+        plant_salt(self.l0, STUDY, salt)
+        reg = Holdout(self.l0).preregister(STUDY, CLAIM, plan)
+        self.assertEqual(reg["commitment"], "sha256:" + hashlib.sha256(salt).hexdigest())
         self.approve("derive", reg["preregistration"], "A-collide")
-        with self.assertRaises(HoldoutError):
-            Holdout(self.l0).derive(STUDY)
         return reg
 
     def test_natural_collision_is_terminal_without_redraw(self):
-        reg = self.collide()
+        """Terminal only when the last preregistered epoch collides; then no redraw by any route."""
+        plan = dict(EPOCH_PLAN, max_salt_epochs=1)
+        salt = find_public_collision(plan, None)
+        reg = self.start(plan, salt)
         h = Holdout(self.l0)
-        (rejection,) = h.ledger.records("holdout-rejections")
-        self.assertEqual(rejection["reason"], "screen_collision")
-        self.approve("derive", reg["preregistration"], "A-collide-2")
-        with self.assertRaises(HoldoutError):
+        with self.assertRaises(StudyRejected):
             h.derive(STUDY)
-        self.assertEqual(h.preregister(STUDY, CLAIM, COLLIDING_PLAN), reg)
+        (rejection,) = h.ledger.records("holdout-rejections")
+        self.assertEqual((rejection["salt_epoch"], rejection["reason"]), (0, "screen_collision"))
+        self.approve("derive", reg["preregistration"], "A-collide-2")
+        with self.assertRaises(StudyRejected):
+            h.derive(STUDY)
+        self.assertEqual(h.preregister(STUDY, CLAIM, plan), reg)
+        with self.assertRaises(HoldoutError):
+            h.preregister(STUDY, CLAIM, dict(plan, max_salt_epochs=2))
         self.assertEqual(h.ledger.records("holdout-staged"), [])
         root = h.runner_path(STUDY) / "ledger"
         self.assertFalse((root / "FORMAT").exists() and Ledger(root).records("registered"))
+        with self.assertRaises(HoldoutError):
+            h.close(STUDY)
 
     def test_collision_follows_spec_salt_epoch_policy(self):
-        """RED R21-M1: holdout_spec says reject_batch_and_increment_salt_epoch_before_unblinding."""
         spec = json.loads((d.HOLD / "holdout_spec.json").read_bytes())
         self.assertEqual(spec["anti_leakage_requirements"]["on_collision_action"],
                          "reject_batch_and_increment_salt_epoch_before_unblinding")
-        self.collide()
-        (rejection,) = Holdout(self.l0).ledger.records("holdout-rejections")
-        self.assertTrue(any("epoch" in key for key in rejection),
-                        "rejection records no salt epoch; the only recovery is an unlinked new study ID")
+        salt = find_public_collision(EPOCH_PLAN, 1)
+        reg = self.start(EPOCH_PLAN, salt)
+        h = Holdout(self.l0)
+        derived = h.derive(STUDY)
+        self.assertEqual((derived["salt_epoch"], derived["rejected_epochs"]), (1, 1))
+        (rejection,) = h.ledger.records("holdout-rejections")
+        self.assertEqual((rejection["salt_epoch"], rejection["reason"], rejection["preregistration"]),
+                         (0, "screen_collision", reg["preregistration"]))
+        self.assertEqual(len(h.ledger.records("approvals")), 1, "the next epoch needed a new approval")
+        manifest, objects, _ = d.derive_batch(d.freeze_plan(EPOCH_PLAN), salt)
+        self.assertEqual(d.canonical_digest(manifest), derived["batch"])
+        root = h.runner_path(STUDY) / "ledger"
+        self.assertEqual({r["instance"] for r in Ledger(root).records("registered")}, set(objects))
+        # The pre-fix fixture collided only on an in-batch parent_skeleton pair (members 21/43 and
+        # 28/39, verified on the old code). Two unseen holdout draws sharing a skeleton are not
+        # leakage under screen_against_partitions, so that salt must now derive at epoch 0.
+        plant_salt(self.l0, "Sibling", COLLIDING_SALT)
+        sib = Holdout(self.l0).preregister("Sibling", CLAIM, COLLIDING_PLAN)
+        self.approve("derive", sib["preregistration"], "A-sibling", study="Sibling")
+        self.assertEqual(Holdout(self.l0).derive("Sibling")["salt_epoch"], 0)
 
 
 class UnpinnedDerivationCode(HoldoutCase):
@@ -280,12 +334,20 @@ class UnpinnedDerivationCode(HoldoutCase):
         self.assertNotEqual(mutated, source)
         target = shadow / "lab/holdout/derivation.py"
         target.parent.mkdir(parents=True)
-        target.write_text(mutated)
-        mutant = types.ModuleType("r21_mutant_derivation")
-        mutant.__file__ = str(target)
-        exec(compile(mutated, str(target), "exec"), mutant.__dict__)
+
+        def load(text):
+            target.write_text(text)
+            module = types.ModuleType("r21_shadow_derivation")
+            module.__file__ = str(target)
+            exec(compile(text, str(target), "exec"), module.__dict__)
+            return module
+
         plan = d.freeze_plan(small_plan())
         salt = secrets.token_bytes(32)
+        # Control (added in review-holdout-2): an unmodified shadow copy accepts the plan, so a
+        # refusal below is caused by the changed code and not by the shadow setup.
+        self.assertEqual(load(source).derive_batch(plan, salt)[0], d.derive_batch(plan, salt)[0])
+        mutant = load(mutated)
         original, _, _ = d.derive_batch(plan, salt)
         try:
             changed, _, _ = mutant.derive_batch(plan, salt)

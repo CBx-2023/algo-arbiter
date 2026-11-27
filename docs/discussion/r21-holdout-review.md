@@ -168,3 +168,81 @@ PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python
 | `test_seat_visibility.py` | `test_bound_holdout_digests_are_still_unreachable`（真实守护进程 socket） | — |
 
 套件有 RED 项，所以暂不接入 `ci/check.sh`。修复后，RED 项应全部转为 GREEN，再接入 CI。本次复审没有修改 `lab/holdout/` 或其他生产代码，也没有修改 `spec/`。
+
+---
+
+## 6. 复核：`holdout-fix`（c79a58c、5fa9a09）
+
+- **复核方式**：按实现者的提交独立复核，不以 `docs/reports/M2-0b.md` 的结论为依据。每一项都在 `holdout-fix` 上实际运行，修复本身作为新代码再攻击一遍。
+- **分支**：`review-holdout-2`，从 `holdout-fix` 切出。本节的测试改动都在这个分支上，没有改任何生产代码。
+- **结果**：复审套件现有 40 项，37 项通过，3 项 RED（均为新发现，见 6.3）。`conformance/review-holdout/ci.py` 要求这 3 项按文中记录的方式失败，其余全部通过，实测输出 `37 passed, 3 open RED counterexamples fail as documented`。
+
+### 6.1 逐项判定
+
+| 编号 | 判定 | 依据 |
+|---|---|---|
+| M1 | **已修复** | 碰撞后进入下一纪元，不需要新批准；用尽全部纪元才终止；`verify` 从第 0 纪元起重放。修订后的两项测试（见 6.2）和 `test_fix_review.EpochReplayForgeries` 都通过。这项测试伪造了 4 种拒绝记录，并尝试把后一纪元冒充为接受纪元，全部被拒 |
+| M2 | **已修复** | `derivation_sources` 钉住了 `derivation.py` 和 `lab/dataset/verify.py`。变异测试新增对照：**未改动**的影子副本照常接受计划，改了 `[:6]→[:7]` 的副本被拒，报 `DerivationError: … pinned public inputs or code differ`。残余（可以保留）：发布文件只有源码的 sha256，没有 git 提交号，复核者需要按摘要找到对应的源码 |
+| M3 | **已修复（受支持的路径）**，另有两个新问题 | 服务自己的 Runner 句柄不能执行；工厂只接受 `DockerBackend`；`secrets/` 与 `runners/` 互不相交。我原来的 RED 测试在修复后通过，但它是**空检查**：探针只找旧目录名 `holdout-secrets`。已改为同时找 `secrets`，并改测受支持的路径。绕过工厂时，同一 UID 的本地进程仍能读到 L0 中**所有**研究的盐，而事后拒绝只对出事的那个研究生效（N2）。工厂只校验传入的后端参数，不校验它返回的 Runner（N3） |
+| S1 | **已修复** | `binding` 文件生效；原 RED 测试通过 |
+| S2 | **已修复** | 每次导出到新目标都必须有当时仍有效的批准；`test_every_new_destination_needs_a_live_approval` 通过。残余（可以保留）：首次 `retire` 仍是先写回执、后校验目标路径，但这已不再能绕过批准；目标处已有逐字节相同的 0600 文件时，重放会在没有批准的情况下把它改成 0644，这是为了"link 与 chmod 之间被杀"的情形，可以接受 |
+| S3 | **部分修复** | 规范字节、重复键（任意层级）、额外字段、BOM、转义、空白都被拒（`CanonicalBytes` 7 种变体）。但清单比较仍用 Python 的 `==`，JSON 的 `true/false` 与 `1/0` 相等，见 N1 |
+| S4 | **已修复** | 原 RED 测试通过，异常消息中不再出现实例摘要 |
+| S5 | **已修复** | 暂存文件被丢弃；另加了"不同字节值不少于 8 个"的检查 |
+| S6 | **已修复** | 9 个 SIGKILL 点之后都没有遗留的暂存副本 |
+| S7 | **已修复** | `show` 输出的 `digest` 就是 `approve --target` 要用的值，等于 `canonical_digest(object)`；输出中不含盐（实测）。主体仍写死为"Claude，依 D-006"，实现者的理由成立，接受 |
+| S8 | **部分修复** | 验收测试已改为在卡上绑定 holdout 摘要；守护进程侧的拒绝表没有实现（实现者已说明不在范围内），仍为建议改 |
+| K8 | 已处理 | CLI 设置了 `RLIMIT_CORE=0`；Python API 的调用方需要在自己的进程入口设置 |
+
+### 6.2 两项"与规格冲突"的测试：裁定实现者正确
+
+规格原文（`holdout_spec.json` 的 `anti_leakage_requirements`）：
+- 五项 `checks` 都是 "…_disjoint" 或防泄漏的筛查；
+- 筛查对象 `screen_against_partitions` 只列了四个公开分区；
+- `on_collision_action` 为 `reject_batch_and_increment_salt_epoch_before_unblinding`。
+
+DESIGN §6.5 也把"完全重复、作业重编号同构、同父近邻"放在"防泄漏"之下，指的是 dev、试点与正式研究之间的分离。两个席位都没见过的 holdout 抽样共享骨架，不构成泄漏。
+
+我在旧代码上重算了原来的 `COLLIDING_SALT`。它的碰撞只有两对**批内**的 `parent_skeleton`（第 21 与 43 号、第 28 与 39 号成员），与公开分区没有任何碰撞，和实现者的说法一致。因此：
+- `test_natural_collision_is_terminal_without_redraw` 断言的是修复**前**的行为，也就是本报告 R21-M1 指出的缺陷本身。这项测试是我写错了。
+- `test_collision_follows_spec_salt_epoch_policy` 的意图（按规格进入下一纪元）是对的，但它用的夹具盐不再代表一次碰撞。
+
+两项都已按规格改写，现在都通过：
+- **`test_natural_collision_is_terminal_without_redraw`**：用 `max_salt_epochs=1`，夹具盐在测试运行时按确定性顺序搜索，要求第 0 纪元与公开分区碰撞。断言：研究被永久拒绝（`StudyRejected`）；重新批准后仍拒绝；不能用另一份计划重新预登记；不暂存、不登记；不能 `close`。
+- **`test_collision_follows_spec_salt_epoch_policy`**：第 0 纪元与公开分区碰撞时，自动进入第 1 纪元。断言：不需要新批准；拒绝记录为 `(0, screen_collision)`；登记的恰好是第 1 纪元的批次。另外用旧的 `COLLIDING_SALT` 断言：只有批内骨架相同的盐，现在在第 0 纪元正常派生。
+
+`ci.py` 中的 `SPEC_CONFLICTS` 随之删除，改为 `KNOWN_RED`，只列 6.3 中尚未修复的三项。
+
+### 6.3 新发现（均已复现，均为建议改；没有新的"必须在正式研究前修"）
+
+**R21-N1 · `verify_release` 接受布尔值冒充 0/1 的清单（S3 的残余）**
+- **位置**：`lab/holdout/service.py:399`（`if manifest != doc["manifest"]`）。
+- **场景**：把发布文件中清单的 `entries[0].index`、`entries[0].replicate`、`salt_epoch` 由 `0` 改成 `false`，再按规范编码写出。`encode(doc) == raw` 成立，Python 中 `False == 0`，于是 `verify` 通过，并报告真实的批次摘要。可是文件里这份清单的摘要与报告的摘要不同；其他语言的读者会读到布尔值。
+- **复现**：RED `test_fix_review.EpochReplayForgeries.test_bool_for_int_manifest_is_rejected`。
+- **修复**：改为比较 `canonical_digest(manifest) == canonical_digest(doc["manifest"])`，或比较两者的规范字节。
+
+**R21-N2 · 不隔离的运行能读到 L0 中所有研究的盐，却只让本研究失效**
+- **位置**：`service.py:118-130`（`_check_isolation` 只检查本研究的 Runner）；`storage.py:86-107`（所有研究的盐都在同一个 L0 的 `secrets/` 下）。
+- **场景**：有人绕过 `Holdout.runner()`，直接用 `Runner(holdout.runner_path("A"))` 跑候选。目前 MVP 的 `holdout_eval` 就是绕过工厂直接构造 Runner 的，只是显式传了 `DockerBackend`。一旦某次改动漏传后端，就会用默认的本地后端。此时候选以操作员 UID 运行，读到 A 和 B 两个研究的盐。之后 A 的 `derive` / `runner()` 会拒绝（`HoldoutIntegrityError`），但 B 照常派生、评测、退役，没有任何记录表明 B 的盐已经泄露。
+- **复现**：RED `test_fix_review.IsolationAcrossStudies.test_unisolated_run_poisons_every_study_in_the_l0`。测试的前提断言证实 B 的盐确实被读出。
+- **修复**：二选一。(a) 每个研究用独立的 L0；(b) 把隔离检查扩大到整个 L0：任何一个 `runners/*` 中有非 Docker 的 attempt，所有研究都拒绝。同时建议把 MVP 改为通过 `holdout.runner(...)` 获取 Runner（M2-0b 文末的建议 1），使工厂成为唯一入口。
+
+**R21-N3 · `Holdout.runner()` 校验的是参数，不是它返回的 Runner**
+- **位置**：`service.py:108-116`。只检查 `type(backend) is DockerBackend`，然后用 `runner_class(root, backend=backend)` 构造，构造后没有检查 `runner.backend`。
+- **场景**：MVP 计划把 `runner_class=ScheduledRunner` 传进来。只要某个 Runner 子类在 `__init__` 中换掉后端（或设置了默认后端），工厂就会交出一个本地后端的 Runner，而构造时的隔离检查此刻还看不到任何 attempt，所以照样通过。
+- **复现**：RED `test_fix_review.FactoryReturnsIsolatedRunner.test_runner_class_cannot_swap_the_backend`。
+- **修复**：构造后断言 `type(runner.backend) is DockerBackend` 并且 `runner.backend is backend`。
+
+### 6.4 复核中检查过、成立的性质（GREEN，`test_fix_review.py`）
+- **纪元盐** `E(e)`：64 个纪元两两不同，既不等于 S，也不等于承诺值的原像；纪元号只接受 `int`（`True`、`1.0`、`"0"`、负数、越界值都被拒）；盐必须恰为 32 字节的 `bytes`。
+- **`max_salt_epochs`**：
+  - 取值只能是 1..64 的 `int`，`0`、`65`、`True`、`2.0`、`"8"` 都被拒；
+  - 这个值进入冻结计划的摘要，同一个盐在 `max_salt_epochs` 为 1 和为 8 时派生出不同的批次，所以它参与承诺，不是装饰；
+  - 只有用尽全部纪元才终止，研究不能换一份计划重新预登记。
+- **纪元重放无法伪造**：改拒绝原因、增减签名种类、加字段、隐去某个被拒纪元、把后一纪元冒充为接受纪元，全部被拒。`derive_batch` 是确定性的，接受哪个纪元不由操作员选择。
+- **规范字节**：尾随换行、前导空格、缩进、键乱序、`\/` 转义、嵌套重复键、BOM，全部被拒；返回的 `release_sha256` 等于文件的 sha256。
+- **导出批准**：批准过期后，导出到原目标的逐字节重放照常成功；导出到新目标（包括另一个目录）则被拒。`holdout-exports` 只记录了实际发生的那一次导出。
+
+### 6.5 未证实（补充）
+- **U7**：事后检查依据 Runner 记录的 `type(backend).__name__`。一个恰好也叫 `DockerBackend` 的类可以冒名；不隔离的候选也能以操作员身份改写它旁边的 Runner 账本，抹掉 attempt 记录。两者都需要可信代码出错，或者已经处在不隔离的状态，所以没有写测试。
+- **U8**：没有运行实现者的 Docker 探针（`lab/holdout/tests/test_isolation.py::DockerProbe`），以免在长时间判分任务运行期间增加 Docker 负载。M3 在 Docker 下的结论，引用的是实现者的实测，没有独立复现。
