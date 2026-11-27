@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import fcntl
 from hashlib import sha256
+import hmac
 import os
 from pathlib import Path
 import re
@@ -82,12 +83,39 @@ def _study_key(study):
     return sha256(study.encode("ascii")).hexdigest()
 
 
+# L0 layout (R21-M3). Salts and Runner state are disjoint subtrees of the 0700 L0 root:
+#   <L0>/ledger/                     holdout control ledger (no salt)
+#   <L0>/secrets/<study key>/salt    committed salt (0600) + binding, locks (0700 directories)
+#   <L0>/runners/<study key>/        private Runner L0 (never an ancestor of any salt)
+# Code that executes a solver must still use Holdout.runner(), which only accepts an
+# isolated backend: an unisolated process of the operator UID can read any path.
+SECRETS = "secrets"
+RUNNERS = "runners"
+LEGACY = ("holdout-secrets", "holdout-runners")
+
+
+def check_layout(root):
+    if any(os.path.lexists(Path(root) / name) for name in LEGACY):
+        raise StorageError("pre-R21 holdout L0 layout; it is not migrated automatically")
+
+
 def salt_path(root, study):
-    return Path(root) / "holdout-secrets" / _study_key(study) / "salt"
+    return Path(root) / SECRETS / _study_key(study) / "salt"
+
+
+def runner_root(root, study):
+    return Path(root) / RUNNERS / _study_key(study)
 
 
 def _study_directory(root, study):
     folder = salt_path(root, study).parent
+    _owner_directory(folder.parent)
+    _owner_directory(folder)
+    return folder
+
+
+def runner_directory(root, study):
+    folder = runner_root(root, study)
     _owner_directory(folder.parent)
     _owner_directory(folder)
     return folder
@@ -121,39 +149,88 @@ def _load_salt(path):
         raw = os.read(fd, 33)
     if len(raw) != 32:
         raise StorageError("invalid committed salt file length")
+    if len(set(raw)) < 8:
+        # 32 random bytes have fewer than 8 distinct values with probability < 2^-120.
+        raise StorageError("committed salt is degenerate")
     return raw
 
 
-def read_salt(root, study, create=False):
-    """A complete salt is published before its commitment; retries reuse it."""
+def _durable_write(path, data):
+    """Atomically replace a 0600 file (tmp + fsync + rename + directory fsync)."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, data)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, path)
+    _sync_dir(path.parent)
+
+
+def _check_binding(folder, binding):
+    """R21-S1: a salt opens only the preregistration intent it was first bound to."""
+    path = folder / "binding"
+    try:
+        with _private_file(path, os.O_RDONLY) as fd:
+            bound = os.read(fd, 128)
+    except FileNotFoundError:
+        # A salt that the operator provisioned by hand (or a pre-binding salt) is
+        # bound to the first preregistration intent that adopts it.
+        _durable_write(path, binding.encode("ascii"))
+        return
+    if not hmac.compare_digest(bound, binding.encode("ascii")):
+        raise StorageError("committed salt is bound to a different preregistration; manual recovery required")
+
+
+def read_salt(root, study, create=False, binding=None):
+    """Return the committed salt; with create, draw it if absent. Retries reuse it.
+
+    ``binding`` (the preregistration intent digest) is checked against, or recorded
+    beside, the salt. An unpublished ``salt.preparing`` is never adopted (R21-S5).
+    """
+    if binding is not None and (not isinstance(binding, str) or not binding.isascii() or len(binding) > 128):
+        raise StorageError("invalid salt binding")
     path = salt_path(root, study)
     try:
         _owner_directory(path.parent.parent, create=False)
         _owner_directory(path.parent, create=False)
-        return _load_salt(path)
+        secret = _load_salt(path)
     except FileNotFoundError:
         if not create:
             raise StorageError("missing committed salt") from None
+    else:
+        if binding is not None:
+            _check_binding(path.parent, binding)
+        return secret
 
     directory = _study_directory(root, study)
     with _private_file(directory / "salt-init.lock", os.O_RDWR | os.O_CREAT) as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
         try:
-            return _load_salt(path)
+            secret = _load_salt(path)
         except FileNotFoundError:
             pass
+        else:
+            if binding is not None:
+                _check_binding(directory, binding)
+            return secret
+        # No salt was ever published here, so no commitment to it exists: bind first,
+        # then draw all 32 bytes afresh. A staged file from a killed draw is discarded,
+        # whatever it contains (a power loss can leave a correctly sized, zeroed file).
+        if binding is not None:
+            _durable_write(directory / "binding", binding.encode("ascii"))
         pending = directory / "salt.preparing"
-        with _private_file(pending, os.O_RDWR | os.O_CREAT) as fd:
-            # A crash before publication can leave a prefix. Keep it and complete
-            # the draw. A crash after publication always finds the same full salt.
-            prefix = os.read(fd, 33)
-            if len(prefix) > 32:
-                raise StorageError("invalid staged salt length")
-            tail = secrets.token_bytes(32 - len(prefix))
-            with os.fdopen(os.dup(fd), "r+b") as stream:
-                stream.write(tail)
-                stream.flush()
-                os.fsync(stream.fileno())
+        pending.unlink(missing_ok=True)
+        fd = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        try:
+            os.fchmod(fd, 0o600)
+            os.write(fd, secrets.token_bytes(32))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
         os.replace(pending, path)
         _sync_dir(directory)
         return _load_salt(path)
@@ -168,28 +245,86 @@ def release_path(root, path):
     return target
 
 
-def export_release(root, path, data):
-    """Atomically publish approved bytes (0644); an existing different file is never replaced."""
-    target = release_path(root, path)
-    stage = None
+def _stage_prefix(data):
+    return ".retirement-" + sha256(data).hexdigest()[:16] + "-"
+
+
+@contextmanager
+def _directory_lock(directory):
+    """Serialize exporters within one publication directory (flock on the directory itself)."""
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".retirement-", delete=False) as out:
-            stage = Path(out.name)
-            out.write(data)
-            out.flush()
-            os.fchmod(out.fileno(), 0o644)
-            os.fsync(out.fileno())
-        try:
-            # link() requires an absent destination, including across concurrent exporters.
-            os.link(stage, target)
-        except FileExistsError:
-            fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(fd, "rb") as previous:
-                info = os.fstat(fd)
-                if (not stat.S_ISREG(info.st_mode) or info.st_size != len(data)
-                        or previous.read(len(data) + 1) != data):
-                    raise StorageError("destination already contains a different publication")
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
     finally:
-        if stage is not None:
-            stage.unlink(missing_ok=True)
+        os.close(fd)
+
+
+def _discard_stale_stages(target, data):
+    """Remove staging copies of exactly this release left by a killed exporter (R21-S6)."""
+    for stale in target.parent.glob(_stage_prefix(data) + "*"):
+        try:
+            info = stale.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid():
+            stale.unlink(missing_ok=True)
             _sync_dir(target.parent)
+
+
+def _matches(target, data):
+    try:
+        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return False
+    with os.fdopen(fd, "rb") as previous:
+        info = os.fstat(fd)
+        if not (stat.S_ISREG(info.st_mode) and info.st_size == len(data)
+                and previous.read(len(data) + 1) == data):
+            return False
+        if info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) != 0o644:
+            os.fchmod(fd, 0o644)  # an earlier exporter died between link and chmod
+            os.fsync(fd)
+        return True
+
+
+def published(root, path, data):
+    """True when the destination already holds exactly these bytes (a replay discloses nothing new)."""
+    target = release_path(root, path)
+    with _directory_lock(target.parent):
+        _discard_stale_stages(target, data)
+        return _matches(target, data)
+
+
+def export_release(root, path, data):
+    """Atomically publish approved bytes (0644); an existing different file is never replaced.
+
+    The staging copy is 0600 and is unlinked before the destination becomes 0644, so no
+    world-readable copy outside the destination exists at any point (R21-S6). Stale staging
+    copies of the same release left by a killed exporter are removed first.
+    """
+    target = release_path(root, path)
+    with _directory_lock(target.parent):
+        _discard_stale_stages(target, data)
+        if os.path.lexists(target):
+            if not _matches(target, data):
+                raise StorageError("destination already contains a different publication")
+            return
+        fd, name = tempfile.mkstemp(dir=target.parent, prefix=_stage_prefix(data))
+        stage = Path(name)
+        try:
+            with os.fdopen(fd, "wb") as out:
+                os.fchmod(out.fileno(), 0o600)
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+                os.link(stage, target)  # requires an absent destination
+                stage.unlink()
+                stage = None
+                _sync_dir(target.parent)
+                os.fchmod(out.fileno(), 0o644)  # the destination inode
+                os.fsync(out.fileno())
+        finally:
+            if stage is not None:
+                stage.unlink(missing_ok=True)
+                _sync_dir(target.parent)

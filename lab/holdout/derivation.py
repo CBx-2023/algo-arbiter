@@ -1,4 +1,37 @@
-"""Pure, version-bound holdout derivation. The caller owns authorization and storage."""
+"""Pure, version-bound holdout derivation. The caller owns authorization and storage.
+
+Protocol ``lab/holdout-derivation@2``. Everything below is pinned by ``freeze_plan``: the
+generator sources, the public screening catalogs, and the bytes of this file and of every
+other module that decides which batch a salt yields (``derivation_sources``).
+
+  committed salt  S       32 random bytes; the preregistration publishes sha256(S).
+  epoch salt      E(e)    HMAC-SHA256(key=S, msg=JCS(["sapper-lab/holdout/salt-epoch@1", e])),
+                          e = 0, 1, ..., max_salt_epochs - 1 (max_salt_epochs is in the plan).
+  derived seed            int.from_bytes(HMAC-SHA256(key=E(e),
+                              msg=JCS(["sapper-lab/holdout/derived-seed@1", plan_digest,
+                                       config_key, replicate]))[:6], "big")
+  instance                generate_instance_v1(spec, cfg, derived_seed, namespace="holdout",
+                                               salt=E(e).hex())
+                          i.e. secret_salt = E(e).hex() in holdout_spec's substream formula.
+
+Screening (``lab/holdout-screen@2``). The spec's checks are anti-leakage checks against
+``screen_against_partitions`` (the public partitions). An epoch is rejected when a member
+shares any signature with a public instance (exact digest, job relabelling, structural
+multiset, same-parent skeleton, one-job perturbation or a parent random stream), reason
+``screen_collision``. Two independent holdout draws that merely share a skeleton are not
+leakage (seats have seen neither) and do not reject. Only a member that is the same
+scheduling problem as an earlier member of the same epoch (exact or job-relabelled
+duplicate) rejects it, reason ``duplicate_member``: a batch's members must be distinct.
+
+``on_collision_action = reject_batch_and_increment_salt_epoch_before_unblinding``: a rejected
+epoch is discarded before any member is stored or registered, and epoch e+1 is drawn from the
+same committed salt. No new approval is needed: the policy and ``max_salt_epochs`` are part of
+the preregistered plan. When every epoch is rejected the study is permanently rejected
+(``EpochsExhausted``). The accepted manifest lists every rejected epoch, so a verifier holding
+S replays the rejections and the accepted epoch.
+
+This module must keep using absolute imports only: its own bytes are a pin.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -6,6 +39,7 @@ import hmac
 import json
 from pathlib import Path
 
+import lab.dataset.verify as _dataset_verify
 from lab.dataset.verify import pinned
 from packages.scheduling.generator.core import make_ding_m0_rules
 from packages.scheduling.generator.diagnostics import job_isomorphism_hash, structural_multiset_hash
@@ -16,22 +50,55 @@ from packages.scheduling.generator.v1_partitions import generate_instance_v1
 ROOT = Path(__file__).resolve().parents[2]
 GEN = ROOT / "packages/scheduling/generator"
 HOLD = GEN / "v1/holdout"
-PLAN = "lab/holdout-plan@1"
+PLAN = "lab/holdout-plan@2"
+BATCH = "lab/holdout-batch@2"
+PROTOCOL = "lab/holdout-derivation@2"
+SCREEN = "lab/holdout-screen@2"
 SEED_DOMAIN = "sapper-lab/holdout/derived-seed@1"
+EPOCH_DOMAIN = "sapper-lab/holdout/salt-epoch@1"
 RULES = {"ding-m0-" + timing.replace("_", "-") + "-" + unload.replace("_", "-"): (timing, unload)
          for timing in ("per_trip", "per_unit_at_batch") for unload in ("none", "trip_to_supply")}
 PUBLIC = ("v1/dev", "v1/stress_dev/balance_capacity_conflict",
           "v1/stress_dev/staggered_batch_arrival", "sample_54")
-GENERATOR_FILES = ("core.py", "rng.py", "spec.py", "spec_v1.py", "v1_partitions.py", "diagnostics.py")
+GENERATOR_FILES = ("__init__.py", "core.py", "rng.py", "spec.py", "spec_v1.py", "v1_partitions.py",
+                   "diagnostics.py")
 PLAN_FIELDS = {"schema", "rules_id", "strata"}
+OPTIONAL_FIELDS = {"max_salt_epochs"}
+DEFAULT_MAX_SALT_EPOCHS = 8
+MAX_SALT_EPOCHS = 64
+# Within one epoch only a repeated scheduling problem rejects; see the module docstring.
+DUPLICATE_KINDS = frozenset({"exact", "job_isomorphism"})
 
 
-class CollisionError(ValueError):
-    """A whole committed batch was rejected. No secret or object ID in its message."""
+class DerivationError(ValueError):
+    """A derivation precondition failed. Messages never contain salts or hidden identifiers."""
+
+
+class CollisionError(DerivationError):
+    """One salt epoch was rejected by screening. Carries only the reason and signature kinds."""
+
+    def __init__(self, reason, kinds):
+        self.reason, self.kinds = reason, sorted(kinds)
+        super().__init__(f"holdout batch rejected: {reason}: " + ", ".join(self.kinds))
+
+
+class EpochsExhausted(CollisionError):
+    """Every preregistered salt epoch was rejected; the study is permanently rejected."""
+
+    def __init__(self, rejections):
+        self.rejections = rejections
+        DerivationError.__init__(self, f"all {len(rejections)} preregistered salt epochs were rejected")
+        self.reason, self.kinds = "salt_epochs_exhausted", []
 
 
 def _sha(raw):
     return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def derivation_sources():
+    """The code, outside the pinned generator, that decides which batch a salt yields."""
+    return {"lab/holdout/derivation.py": _sha(Path(__file__).read_bytes()),
+            "lab/dataset/verify.py": _sha(Path(_dataset_verify.__file__).read_bytes())}
 
 
 def pilot_plan():
@@ -42,44 +109,61 @@ def pilot_plan():
 
 
 def freeze_plan(plan):
-    """Normalize stratum order, pin the exact public inputs, and verify existing pins on replay."""
-    if not isinstance(plan, dict) or not PLAN_FIELDS <= plan.keys() or plan["schema"] != PLAN:
-        raise ValueError("invalid holdout plan")
+    """Normalize stratum order, pin the exact public inputs and code, and verify existing pins on replay."""
+    if (not isinstance(plan, dict) or not PLAN_FIELDS <= plan.keys() or plan["schema"] != PLAN):
+        raise DerivationError("invalid holdout plan")
     hraw = (HOLD / "holdout_spec.json").read_bytes()
     spec = json.loads(hraw)
     gen = json.loads((HOLD / "generator_spec.json").read_bytes())
     if (canonical_digest(gen) != spec["generator_spec_digest"]
             or build_holdout_spec_v1(GeneratorSpecV1.from_dict(gen)) != spec
             or gen["transport"]["scope"] != "per_instance"
+            or spec["anti_leakage_requirements"]["on_collision_action"] !=
+            "reject_batch_and_increment_salt_epoch_before_unblinding"
             or spec["anti_leakage_requirements"]["screen_against_partitions"] !=
             [str((GEN / p).relative_to(ROOT)) for p in PUBLIC]):
-        raise ValueError("unexpected holdout generator or screening specification")
+        raise DerivationError("unexpected holdout generator or screening specification")
     rule_id = plan["rules_id"]
     if not isinstance(rule_id, str) or rule_id not in RULES:
-        raise ValueError("unknown holdout rules")
+        raise DerivationError("unknown holdout rules")
+    epochs = plan.get("max_salt_epochs", DEFAULT_MAX_SALT_EPOCHS)
+    if type(epochs) is not int or not 1 <= epochs <= MAX_SALT_EPOCHS:
+        raise DerivationError(f"max_salt_epochs must be an integer in 1..{MAX_SALT_EPOCHS}")
     allowed = {(v["n"], v["m"], v["L"]) for v in spec["strata"]}
     strata = plan["strata"]
     if not isinstance(strata, list) or not strata:
-        raise ValueError("select at least one holdout stratum")
+        raise DerivationError("select at least one holdout stratum")
     counts = {}
     for row in strata:
         if not isinstance(row, dict) or set(row) != {"n", "m", "L", "count"} or any(type(x) is not int for x in row.values()):
-            raise ValueError("each stratum requires integer n, m, L, count")
+            raise DerivationError("each stratum requires integer n, m, L, count")
         key = row["n"], row["m"], row["L"]
         if key not in allowed or key in counts or not 1 <= row["count"] <= 2**53 - 1:
-            raise ValueError("unknown or duplicate stratum, or invalid replicate count")
+            raise DerivationError("unknown or duplicate stratum, or invalid replicate count")
         counts[key] = row["count"]
     frozen = {
         "schema": PLAN, "rules_id": rule_id,
         "strata": [{"n": n, "m": m, "L": loops, "count": counts[(n, m, loops)]} for n, m, loops in sorted(counts)],
+        "max_salt_epochs": epochs,
         "holdout_spec": _sha(hraw), "generator_spec": spec["generator_spec_digest"],
         "generator_sources": {p: _sha((GEN / p).read_bytes()) for p in GENERATOR_FILES},
+        "derivation_sources": derivation_sources(),
         "screen_catalogs": {p: _sha((GEN / p / "catalog.json").read_bytes()) for p in PUBLIC},
-        "derived_seed_domain": SEED_DOMAIN, "screen_policy": "lab/holdout-screen@1",
+        "derivation_protocol": PROTOCOL, "derived_seed_domain": SEED_DOMAIN,
+        "salt_epoch_domain": EPOCH_DOMAIN, "screen_policy": SCREEN,
     }
-    if set(plan) != PLAN_FIELDS and plan != frozen:
-        raise ValueError("holdout plan fields or pinned public inputs differ")
+    if not set(plan) <= PLAN_FIELDS | OPTIONAL_FIELDS and plan != frozen:
+        raise DerivationError("holdout plan fields or pinned public inputs or code differ")
     return frozen
+
+
+def epoch_salt(salt, epoch):
+    """E(e): the per-epoch secret, domain-separated from the committed salt."""
+    if type(salt) is not bytes or len(salt) != 32:
+        raise DerivationError("expected exactly 32 salt bytes")
+    if type(epoch) is not int or not 0 <= epoch < MAX_SALT_EPOCHS:
+        raise DerivationError("invalid salt epoch")
+    return hmac.digest(salt, canonical_jcs([EPOCH_DOMAIN, epoch]), "sha256")
 
 
 def _signatures(instance, stream_seeds):
@@ -115,28 +199,33 @@ def _public_signatures(pins):
             path = f"instances/{expected[7:]}.json"
             data = pinned(base, {"path": entry["path"], "sha256": expected}, path)
             if entry["namespace"] == "holdout":
-                raise ValueError("invalid namespace in public comparison catalog")
+                raise DerivationError("invalid namespace in public comparison catalog")
             signatures.update(_signatures(json.loads(data), entry["substream_seeds_sha256"]))
     return signatures
 
 
-def derive_batch(frozen_plan, salt):
-    """Return (private manifest, digest->canonical instance bytes, rules). No writes or rerolls."""
+def _context(frozen_plan, salt):
     if type(salt) is not bytes or len(salt) != 32:
-        raise ValueError("expected exactly 32 salt bytes")
+        raise DerivationError("expected exactly 32 salt bytes")
     if freeze_plan(frozen_plan) != frozen_plan:
-        raise ValueError("derive requires a frozen holdout plan")
+        raise DerivationError("derive requires a frozen holdout plan whose pins match the current sources")
     spec = GeneratorSpecV1.from_dict(json.loads((HOLD / "generator_spec.json").read_bytes()))
     hspec = json.loads((HOLD / "holdout_spec.json").read_bytes())
     rule_id = frozen_plan["rules_id"]
     timing, unload = RULES[rule_id]
     rules = make_ding_m0_rules(rules_id=rule_id, transport_time=timing, virtual_unload=unload)
-    rule_digest = canonical_digest(rules)
-    if hspec["compatible_ding_m0_rules_digests"][rule_id] != rule_digest:
-        raise ValueError("holdout rule digest changed")
-    plan_digest = canonical_digest(frozen_plan)
-    seen = _public_signatures(frozen_plan["screen_catalogs"])
-    salt_text = salt.hex()
+    if hspec["compatible_ding_m0_rules_digests"][rule_id] != canonical_digest(rules):
+        raise DerivationError("holdout rule digest changed")
+    return {"spec": spec, "hspec": hspec, "rules": rules, "plan_digest": canonical_digest(frozen_plan),
+            "public": _public_signatures(frozen_plan["screen_catalogs"])}
+
+
+def _derive_epoch(frozen_plan, ctx, salt, epoch):
+    """Draw one epoch. Returns (entries, objects) or raises CollisionError; writes nothing."""
+    key = epoch_salt(salt, epoch)
+    salt_text = key.hex()
+    spec, hspec = ctx["spec"], ctx["hspec"]
+    public, members = ctx["public"], set()
     entries, objects = [], {}
     for row in frozen_plan["strata"]:
         cfg = InstanceConfig(row["n"], row["m"], row["L"])
@@ -144,8 +233,8 @@ def derive_batch(frozen_plan, salt):
             # The published substream protocol takes a non-negative derived_seed.
             # Here its deterministic mapping is fixed before drawing. A 48-bit
             # unsigned value is also exactly representable as an M0 JSON integer.
-            msg = canonical_jcs([SEED_DOMAIN, plan_digest, cfg.key, replicate])
-            seed = int.from_bytes(hmac.digest(salt, msg, "sha256")[:6], "big")
+            msg = canonical_jcs([SEED_DOMAIN, ctx["plan_digest"], cfg.key, replicate])
+            seed = int.from_bytes(hmac.digest(key, msg, "sha256")[:6], "big")
             draw = generate_instance_v1(spec, cfg, seed, namespace="holdout", salt=salt_text)
             # Validate the published domain/namespace formula for all six streams;
             # the generator also returns private provenance, which stays in memory.
@@ -154,17 +243,39 @@ def derive_batch(frozen_plan, salt):
                 for name in spec.seed_strategy.substreams
             }
             if draw.namespace != "holdout" or draw.provenance["substream_seeds_sha256"] != expected_streams:
-                raise ValueError("holdout generator domain separation failed")
+                raise DerivationError("holdout generator domain separation failed")
             markers = set(_signatures(draw.instance, draw.provenance["substream_seeds_sha256"]))
-            overlap = seen & markers
-            if overlap:
-                raise CollisionError("holdout batch rejected: " + ", ".join(sorted({kind for kind, _ in overlap})))
-            seen.update(markers)
+            leaked = public & markers
+            if leaked:
+                raise CollisionError("screen_collision", {kind for kind, _ in leaked})
+            repeated = {m for m in markers if m[0] in DUPLICATE_KINDS} & members
+            if repeated:
+                raise CollisionError("duplicate_member", {kind for kind, _ in repeated})
+            members.update(m for m in markers if m[0] in DUPLICATE_KINDS)
             if _sha(draw.raw_bytes) != draw.digest:
-                raise ValueError("generator emitted inconsistent instance bytes")
+                raise DerivationError("generator emitted inconsistent instance bytes")
             objects[draw.digest] = draw.raw_bytes
             entries.append({"index": len(entries), "stratum": cfg.to_dict(), "replicate": replicate,
                             "instance": draw.digest})
-    manifest = {"schema": "lab/holdout-batch@1", "namespace": "holdout", "plan": plan_digest,
-                "commitment": _sha(salt), "rules": rule_digest, "entries": entries}
-    return manifest, objects, rules
+    return entries, objects
+
+
+def derive_batch(frozen_plan, salt):
+    """Return (private manifest, digest->canonical instance bytes, rules). No writes.
+
+    Rejected epochs are discarded in order (salt epoch policy); raises EpochsExhausted
+    when all ``max_salt_epochs`` epochs are rejected.
+    """
+    ctx = _context(frozen_plan, salt)
+    rejections = []
+    for epoch in range(frozen_plan["max_salt_epochs"]):
+        try:
+            entries, objects = _derive_epoch(frozen_plan, ctx, salt, epoch)
+        except CollisionError as exc:
+            rejections.append({"salt_epoch": epoch, "reason": exc.reason, "kinds": exc.kinds})
+            continue
+        manifest = {"schema": BATCH, "namespace": "holdout", "plan": ctx["plan_digest"],
+                    "commitment": _sha(salt), "rules": canonical_digest(ctx["rules"]),
+                    "salt_epoch": epoch, "rejected_epochs": rejections, "entries": entries}
+        return manifest, objects, ctx["rules"]
+    raise EpochsExhausted(rejections)
