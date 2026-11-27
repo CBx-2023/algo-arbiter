@@ -43,8 +43,8 @@ if [ -z "$SEAT_DEPS" ]; then
     --only-binary :all: jsonschema==4.26.0 psutil==7.2.2
   chmod 755 "$SEAT_DEPS"
 fi
-MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_seat_phase lab.agents.lite.tests.test_docker_pilot
-printf "     %-20s %s\n" "MVP seat (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
+MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_seat_phase lab.agents.lite.tests.test_docker_pilot lab.mvp.tests.test_e2e_fake
+printf "     %-20s %s\n" "MVP seat + e2e (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
 # MVP-B: the loop above already runs lab/mvp/tests (holdout evaluation via Runner + DockerBackend).
 # Fail closed if its suites are missing or import nothing, rather than running them twice.
 for t in test_holdout_eval_unit test_holdout_eval_docker; do
