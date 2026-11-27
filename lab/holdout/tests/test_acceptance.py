@@ -41,31 +41,39 @@ class HoldoutAcceptanceTest(SocketFixture):
         self.assertFalse(self.authority.resolve().is_relative_to(ROOT.resolve()))
         self.command_log = self.base / "holdout-command.log"
 
-    def check_seat(self, hidden_catalog, instance_ids):
-        # Give this actual socket client an authorized development input, and
-        # check both the positive control and its boundaries on known hidden IDs.
+    def check_seat(self, hidden_catalog, instance_ids, rules):
+        # R21-S8: the card binds the holdout batch digest, a member and its rules next to an
+        # authorized development catalog, so every refusal below is the daemon's closed
+        # public-catalog allowlist at work, not merely "this digest is not on the card".
         self.bootstrap()
         package = ROOT / "packages/scheduling"
         catalog = json.loads((package / "releases.lock.json").read_bytes())["releases"]["tiny-v1.1"]["catalog"]
-        card = self.work(inputs=[{"kind": "dataset", "digest": catalog["sha256"]}])
+        inputs = [{"kind": "dataset", "digest": catalog["sha256"]},
+                  {"kind": "dataset", "digest": hidden_catalog},
+                  {"kind": "artifact", "digest": instance_ids[0]},
+                  {"kind": "rules", "digest": rules}]
+        card = self.work(inputs=inputs)
         self.issue(card)
         self.advance(card)
         listed = self.success(self.do(card, "input.list"))
-        self.assertEqual(len(listed["catalogs"]), 1)
+        self.assertEqual([c["catalog"] for c in listed["catalogs"]], [catalog["sha256"]])
         self.assertEqual(len(listed["catalogs"][0]["instances"]), 6)
-        visible = json.dumps(listed)
-        self.assertFalse(any(value in visible for value in [hidden_catalog, *instance_ids]),
+        projected = json.dumps(listed["catalogs"])
+        self.assertFalse(any(value in projected for value in [hidden_catalog, *instance_ids]),
                          "holdout identifiers in seat projection")
+        unbound = json.dumps(listed)
+        self.assertFalse(any(value in unbound for value in instance_ids[1:]), "unbound holdout member listed")
         self.success(self.do(card, "input.path", kind="dataset", digest=catalog["sha256"]))
-        self.assertFalse(self.do(card, "input.path", kind="dataset", digest=hidden_catalog)["ok"])
-        self.assertFalse(self.do(card, "input.path", kind="artifact", digest=instance_ids[0])["ok"])
         sid = card["seat_id"]
         self.assertFalse(self.invoke(sid, "holdout.derive", study="Pilot")["ok"])
         self.assertFalse(self.invoke(sid, "holdout.reveal", study="Pilot")["ok"])
-        for selected in (catalog["sha256"], hidden_catalog):
-            reply = self.do(card, "dev.run", catalog=selected, instance=instance_ids[0],
-                            entry=["python3", "solver.py"], request_key="check-partition")
+        for n, (selected, member) in enumerate([(hidden_catalog, instance_ids[0]),
+                                                (catalog["sha256"], instance_ids[0]),
+                                                (hidden_catalog, instance_ids[1])]):
+            reply = self.do(card, "dev.run", catalog=selected, instance=member,
+                            entry=["python3", "solver.py"], request_key=f"check-partition-{n}")
             self.assertEqual(reply.get("error"), "denied")
+            self.assertFalse(any(m in json.dumps(reply) for m in instance_ids[1:]), "unbound holdout member echoed")
         self.assertEqual(len(self.records("dev-admissions")), 0)
 
     def crash_after_one_runner_registration(self, derive_argv):
@@ -191,7 +199,7 @@ runpy.run_module('lab.holdout', run_name='__main__')
         self.assertEqual(service.ledger.verify(), closed_heads)
         self.assertEqual(runner.verify(), registered_heads)
 
-        self.check_seat(derived["batch"], list(instances))
+        self.check_seat(derived["batch"], list(instances), pairs[0]["rules"])
         # Only the salt file is permitted to contain the salt. Also cover CAS
         # objects, binary SQLite files, indexes, daemon stderr and captured CLI output.
         def check_secrecy():

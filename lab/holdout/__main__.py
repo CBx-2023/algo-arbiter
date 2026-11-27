@@ -1,7 +1,13 @@
-"""Trusted local holdout operator. Only retire writes an approved disclosure; stdout is metadata."""
+"""Trusted local holdout operator. Only retire writes an approved disclosure; stdout is metadata.
+
+`show` prints exactly the public object that `approve --target <digest>` commits to
+(preregistration: study, claim, frozen plan with every pin, commitment; closure), its
+digest and the approvals already recorded for it. It never prints a salt.
+"""
 import argparse
 import json
 from pathlib import Path
+import resource
 import sys
 
 from .derivation import pilot_plan
@@ -9,10 +15,12 @@ from .service import Holdout, verify_release
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    # A core dump of a process that holds a salt would be a copy outside its 0600 file.
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--l0", type=Path, help="private authority directory outside the repository and cloud storage")
     commands = parser.add_subparsers(dest="command", required=True)
-    for cmd in ("preregister","approve","derive","close","retire"):
+    for cmd in ("preregister", "show", "approve", "derive", "close", "retire"):
         sub = commands.add_parser(cmd)
         sub.add_argument("study")
         if cmd == "preregister":
@@ -20,8 +28,11 @@ def main(argv=None):
             group = sub.add_mutually_exclusive_group(required=True)
             group.add_argument("--plan", type=Path)
             group.add_argument("--nine-case-pilot", action="store_true")
+        elif cmd == "show":
+            sub.add_argument("--stage", choices=("preregistration", "closure"), required=True,
+                             help="preregistration is what a derive approval names; closure is what a reveal approval names")
         elif cmd == "approve":
-            sub.add_argument("--action", choices=("derive","reveal"), required=True)
+            sub.add_argument("--action", choices=("derive", "reveal"), required=True)
             sub.add_argument("--target", required=True)
             sub.add_argument("--id", required=True)
             sub.add_argument("--expires-ms", type=int, required=True, help="absolute UTC Unix milliseconds")
@@ -41,6 +52,8 @@ def main(argv=None):
             if args.command == "preregister":
                 plan = pilot_plan() if args.nine_case_pilot else json.loads(args.plan.read_bytes())
                 result = service.preregister(args.study, args.claim, plan)
+            elif args.command == "show":
+                result = service.show(args.study, args.stage)
             elif args.command == "approve":
                 result = service.approve(args.study, args.action, args.target, args.id, args.expires_ms)
             elif args.command == "retire":
