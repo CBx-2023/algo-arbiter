@@ -1,0 +1,10 @@
+{
+  "name": "sapper-lab-pi-seat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned pi coding agent for the sapper-lab container seat (docs/design/pi-seat.md)",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.2"
+  }
+}

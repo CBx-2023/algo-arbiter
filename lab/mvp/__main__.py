@@ -27,6 +27,8 @@ def main(argv=None) -> int:
     r.add_argument("--linux-deps", type=Path, default=os.environ.get("SEAT_LINUX_DEPS"),
                    help="Linux site-packages for the seat containers (see ops/seat/WORKSPACE.md)")
     r.add_argument("--concurrency", type=int, default=4)
+    r.add_argument("--harness", choices=("pi", "lite"), default="pi",
+                   help="seat agent: pi (open-source pi coding agent, default) or lite (lab-lite-agent)")
     v = sub.add_parser("verify")
     v.add_argument("--release", type=Path, required=True)
     v.add_argument("--preregistration", required=True)
@@ -41,7 +43,8 @@ def main(argv=None) -> int:
     mode_name = "real" if args.real else "fake"
     study = args.study or time.strftime(f"mvp-{mode_name}-%Y%m%dT%H%M%SZ", time.gmtime())
     root = args.root or default_root(study)
-    out = run_study(root, study=study, mode=mode_name, linux_deps=args.linux_deps, concurrency=args.concurrency)
+    out = run_study(root, study=study, mode=mode_name, linux_deps=args.linux_deps, concurrency=args.concurrency,
+                    harness=args.harness)
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["conclusion"] in ("supported", "not_supported", "no_candidate", "inconclusive") else 1
 

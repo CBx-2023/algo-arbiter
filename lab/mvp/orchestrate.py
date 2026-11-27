@@ -56,21 +56,23 @@ def _approve(sr: StudyRoot, hold: Holdout, study: str, action: str, target: str)
 
 def run_study(root: Path, *, study: str, mode: str, linux_deps: Path | None = None,
               seat_fn: Callable | None = None, eval_fn: Callable | None = None, decide_fn: Callable | None = None,
-              rule: dict | None = None, dev_cases=None, concurrency: int = 4, log=print) -> dict:
+              rule: dict | None = None, dev_cases=None, concurrency: int = 4, harness: str = "pi",
+              log=print) -> dict:
     sr = StudyRoot(root)
     hold = Holdout(sr.holdout)
 
     # 1. preregister: the study document is immutable and its digest is the holdout claim.
     pre = sr.stage("preregistered")
     if pre is None:
-        doc = build_study(study, mode, rule if rule is not None else _default_rule(), dev_cases=dev_cases)
+        doc = build_study(study, mode, rule if rule is not None else _default_rule(), dev_cases=dev_cases,
+                          harness=harness)
         doc_digest = sr.write_study(doc)
         reg = hold.preregister(study, CLAIM_PREFIX + doc_digest, doc["holdout_plan"])
         pre = sr.record("preregistered", study=study, study_doc=doc_digest,
                         holdout_preregistration=reg["preregistration"], commitment=reg["commitment"])
     doc = sr.load_study()
-    if doc["study"] != study or doc["mode"] != mode:
-        raise StudyError("this root holds a different study or mode")
+    if doc["study"] != study or doc["mode"] != mode or doc["seat"].get("harness", "lite") != harness:
+        raise StudyError("this root holds a different study, mode or seat harness")
     log(f"[mvp] preregistered {study}: study {pre['study_doc'][:19]}… commitment {pre['commitment'][:19]}…")
 
     # 2. seat phase: only an accepted frozen bundle becomes the candidate; its bytes are copied into the study ledger
@@ -79,7 +81,8 @@ def run_study(root: Path, *, study: str, mode: str, linux_deps: Path | None = No
     if seat is None:
         out = (seat_fn or _default_seat())(sr.seat, real=(mode == "real"), linux_deps=linux_deps,
                                            dev_cases=doc["seat"]["dev_cases"],
-                                           token_budget=doc["seat"]["token_budget"])
+                                           token_budget=doc["seat"]["token_budget"],
+                                           harness=doc["seat"].get("harness", "lite"))
         accepted = bool(out.get("accepted")) and bool((out.get("artifact") or {}).get("files"))
         seat = sr.record("seat", accepted=accepted,
                          files=sr.put_files(out["artifact"]["files"]) if accepted else {},
