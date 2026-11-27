@@ -1,22 +1,18 @@
-"""CI entry for the R21 holdout suite (ci/check.sh). Added with the fix; the reviewer's files are unchanged.
+"""CI entry for the R21 holdout suite (ci/check.sh).
 
-Every test must pass, except the two reviewer tests in SPEC_CONFLICTS. Their expectation
-contradicts holdout_spec.json (on_collision_action = reject_batch_and_increment_salt_epoch_
-before_unblinding, screening against the public partitions); docs/reports/M2-0b.md explains
-each one, and test_salt_epochs.py tests the behaviour the spec requires instead. They still run
-here and must fail in exactly the documented way, so any change in that behaviour stops CI
-and forces the decision to be revisited.
+Every test must pass, except the open RED counterexamples in KNOWN_RED (new findings of the
+R21 re-verification, docs/discussion/r21-holdout-review.md section 6). They still run here and
+must fail in exactly the documented way; when a fix makes one pass (or fail differently), CI
+stops so the entry is removed deliberately. The two collision tests that M2-0b listed as spec
+conflicts were revised by the reviewer to the spec's expectation and now simply must pass.
 """
 from pathlib import Path
 import sys
 import unittest
 
 HERE = Path(__file__).resolve().parent
-SPEC_CONFLICTS = {
-    # Fixture salt collides only on an in-batch parent_skeleton pair, which no longer rejects.
-    "test_crash_determinism.CollisionPolicy.test_collision_follows_spec_salt_epoch_policy": "HoldoutError not raised",
-    # Expects a first collision to end the study; the spec requires the next salt epoch.
-    "test_crash_determinism.CollisionPolicy.test_natural_collision_is_terminal_without_redraw": "HoldoutError not raised",
+KNOWN_RED = {
+    # R21-N1..N3 were fixed by Claude (lab/holdout/service.py); their counterexamples now must pass.
 }
 
 
@@ -31,24 +27,24 @@ def flatten(suite):
 def main():
     tests = list(flatten(unittest.defaultTestLoader.discover(str(HERE), pattern="test*.py")))
     ids = {t.id() for t in tests}
-    missing = set(SPEC_CONFLICTS) - ids
+    missing = set(KNOWN_RED) - ids
     if missing or any(t.id().startswith("unittest.loader") for t in tests):
         print(f"review-holdout: discovery failed or known test missing: {sorted(missing)}", file=sys.stderr)
         return 1
-    main_suite = unittest.TestSuite(t for t in tests if t.id() not in SPEC_CONFLICTS)
+    main_suite = unittest.TestSuite(t for t in tests if t.id() not in KNOWN_RED)
     result = unittest.TextTestRunner(verbosity=1).run(main_suite)
     ok = result.wasSuccessful()
-    for test in (t for t in tests if t.id() in SPEC_CONFLICTS):
+    for test in (t for t in tests if t.id() in KNOWN_RED):
         outcome = unittest.TestResult()
         test.run(outcome)
         reasons = [text for _, text in outcome.failures]
-        expected = SPEC_CONFLICTS[test.id()]
-        if outcome.errors or len(reasons) != 1 or f"AssertionError: {expected}" not in reasons[0]:
+        expected = KNOWN_RED[test.id()]
+        if outcome.errors or len(reasons) != 1 or expected not in reasons[0]:
             print(f"review-holdout: {test.id()} no longer fails as documented ({expected!r}); "
-                  "revisit docs/reports/M2-0b.md", file=sys.stderr)
+                  "update KNOWN_RED and docs/discussion/r21-holdout-review.md section 6", file=sys.stderr)
             ok = False
     print(f"review-holdout: {main_suite.countTestCases()} passed, "
-          f"{len(SPEC_CONFLICTS)} spec-conflicting reviewer tests fail as documented" if ok else "review-holdout: FAILED")
+          f"{len(KNOWN_RED)} open RED counterexamples fail as documented" if ok else "review-holdout: FAILED")
     return 0 if ok else 1
 
 
