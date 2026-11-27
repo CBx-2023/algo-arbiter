@@ -83,6 +83,10 @@ def judge_run(l0, run_id, attempt=1):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["mvp"]:                     # MVP study runner (docs/design/MVP.md); its own parser
+        from lab.mvp.__main__ import main as mvp_main
+        return mvp_main(argv[1:])
     p = argparse.ArgumentParser(prog="lab", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     ds = sub.add_parser("dataset").add_subparsers(dest="sub", required=True)

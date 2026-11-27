@@ -41,9 +41,12 @@ def request(uid, gid, endpoint, sid, gen, token, task):
 
 def main():
     tokens = {name:(Path("/run/operator")/(name+".token")).read_text().strip() for name in ("seat","peer","peer-old")}
-    generation, peer_generation = map(int, sys.argv[1:])
-    seats = [(21001,22001,"seat-lite-1",generation,tokens["seat"],"M1-10a-work"),
-             (21004,22004,"seat-lite-check",peer_generation,tokens["peer"],"M1-10a-peer")]
+    generation, peer_generation = map(int, sys.argv[1:3])
+    # Defaults are the M1-10a pilot; the MVP passes its own seat id and (work, peer) tasks.
+    seat_id, task, peer_task = (sys.argv[3:6] if len(sys.argv) > 3
+                                else ("seat-lite-1", "M1-10a-work", "M1-10a-peer"))
+    seats = [(21001,22001,seat_id,generation,tokens["seat"],task),
+             (21004,22004,"seat-lite-check",peer_generation,tokens["peer"],peer_task)]
     checks = {}
     for me,other in (seats,seats[::-1]):
         uid,gid,sid,g,token,task = me
