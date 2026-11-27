@@ -8,12 +8,16 @@ from __future__ import annotations
 
 import http.client
 import json
+import time
 import os
 import socket
 import struct
 import urllib.parse
 from pathlib import Path
 from typing import Any
+
+
+GET_RETRY_DELAYS = (0.25, 0.5, 1.0)   # seconds; at most 1.75 s added to an idempotent GET
 
 
 class DockerError(RuntimeError):
@@ -108,16 +112,27 @@ class DockerClient:
             headers["Content-Type"] = "application/json"
             headers["Content-Length"] = str(len(body_bytes))
 
-        conn = _UnixHTTPConnection(self.socket_path, timeout=timeout or self.timeout)
-        try:
-            conn.request(method, url, body=body_bytes, headers=headers)
-            resp = conn.getresponse()
-            data = resp.read()
-            status = resp.status
-        except OSError as exc:
-            raise DockerError(f"Docker socket I/O error on {method} {url}: {exc}") from exc
-        finally:
-            conn.close()
+        # Docker Desktop's containerd image store intermittently answers 5xx under concurrent container churn
+        # (MVP real-1/real-2, D-017). Only idempotent GETs are retried, briefly and boundedly.
+        delays = GET_RETRY_DELAYS if method == "GET" else ()
+        for attempt in range(len(delays) + 1):
+            conn = _UnixHTTPConnection(self.socket_path, timeout=timeout or self.timeout)
+            try:
+                conn.request(method, url, body=body_bytes, headers=headers)
+                resp = conn.getresponse()
+                data = resp.read()
+                status = resp.status
+            except OSError as exc:
+                if attempt < len(delays):
+                    time.sleep(delays[attempt])
+                    continue
+                raise DockerError(f"Docker socket I/O error on {method} {url}: {exc}") from exc
+            finally:
+                conn.close()
+            if status >= 500 and status not in expected and attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            break
 
         if status not in expected:
             text = data.decode("utf-8", "replace")[:500]

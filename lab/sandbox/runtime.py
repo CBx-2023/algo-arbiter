@@ -189,6 +189,7 @@ def build_solver_image(tag: str = DEFAULT_SOLVER_IMAGE, dockerfile_dir: Path | N
 
 
 _BUILD_LOCK = threading.Lock()
+_IMAGE_IDS: dict[str, str] = {}   # tag or id -> id, for the default client only
 
 
 def ensure_solver_image(tag: str = DEFAULT_SOLVER_IMAGE, client: DockerClient | None = None) -> str:
@@ -198,9 +199,14 @@ def ensure_solver_image(tag: str = DEFAULT_SOLVER_IMAGE, client: DockerClient | 
     never rebuild and so mutate the evaluation environment in the middle of a study (MVP real-1, D-015). An image ID
     (``sha256:...``) is never "built". Builds are serialized within the process.
     """
+    if client is None and tag in _IMAGE_IDS:     # resolved once per process: no inspect after the seal (D-017)
+        return _IMAGE_IDS[tag]
     cli = client or DockerClient()
     try:
-        return str(cli.inspect_image(tag)["Id"])
+        image_id = str(cli.inspect_image(tag)["Id"])
+        if client is None:
+            _IMAGE_IDS[tag] = _IMAGE_IDS[image_id] = image_id
+        return image_id
     except DockerError as exc:
         if exc.status != 404 or tag.startswith("sha256:"):
             raise

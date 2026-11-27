@@ -114,3 +114,12 @@
 - **预算**：pi 每轮都会重发完整上下文。真实运行的卡上限为 1,500,000 token，`max_turns` 为 150；全局上限从 1,000,000 提到 5,000,000（此前已用 179,822）。用户此前明确表示"不用考虑额度问题"。
 - **会话时长**：网关令牌的 15 分钟窗口保持不变（D-014），pi 会话的墙钟上限为 780 秒。
 - **已知不稳定**：`lab/runner/tests/test_execution.py::test_runner_sigkill_after_live_receipt` 在机器负载高时偶尔失败（崩溃时序断言）。单独连续跑 3 次都通过，它不涉及 Docker，也不涉及 D-015 的改动。
+
+## D-017 · Docker 镜像查询的瞬时 500（2026-11-27，Claude）
+- **事实**：mvp-real-1 与 mvp-real-2 的评测期间，Docker Desktop（containerd 镜像存储）在容器频繁创建、删除时，对 `GET /images/.../json` 间歇返回 500；空闲时测得 0/120 失败。real-2 因此有 7 对受影响，按预登记判为 `inconclusive`，结论保留。
+- **决定**：
+  - 镜像 ID 在进程内只解析一次；
+  - 只读 GET 请求有界重试 3 次（最多 1.75 秒），非幂等请求不重试；
+  - 不降低 D-009 的并发档位。
+  
+  下一次真实研究使用新 ID mvp-real-3，研究文件不变（席位 pi、模型 deepseek-flash、规则 `mvp-paired-signflip@1`）。
