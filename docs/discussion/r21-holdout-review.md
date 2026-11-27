@@ -1,0 +1,170 @@
+# R21 · holdout 服务（`lab/holdout/`）独立复审（M2 正式研究之前）
+
+- **复审者**：Claude（独立复审身份，未参与 `lab/holdout/` 的实现与收尾）
+- **复审对象**：`lab/holdout/`（`service.py`、`derivation.py`、`storage.py`、`__main__.py` 及其测试），以及与它衔接的 `lab/daemon/`（`input.list` / `input.path` / `dev.run` 的输入解析）、`lab/runner/`、`lab/ledger/store.py`
+- **对照文件**：`docs/tasks/codex-batch20.md`、`packages/scheduling/generator/v1/holdout/holdout_spec.json`、DESIGN-v1.0 §6.5、D3 §10、`docs/design/MVP.md`
+- **基线提交**：`review-holdout@46aa627`（`lab/holdout/` 最后改动于 `36cb7c2`）
+- **对抗测试**：`conformance/review-holdout/`，共 27 项：**17 GREEN**（性质成立），**10 RED**（对当前代码失败，对应下文的缺陷）。全部在 `mktemp` 临时 L0 中运行，未读 `~/.sapper-lab/`，未联网，未用 Docker。
+
+```sh
+PY=/Users/hihi/Projects/Search/sapper-lab/.venv/bin/python
+"$PY" -B -m unittest discover -s conformance/review-holdout -p 'test_*.py' -v   # 约 55 秒
+```
+
+---
+
+## 0. 结论
+
+主体设计是可靠的：承诺方案（32 字节随机盐的 `sha256`）同时具备隐藏性和绑定性；批准记录绑定"对象摘要 + 动作 + 研究 + 有效期"，并在发布批次之前复查一次；派生在 SIGKILL、ENOSPC 和并发下都收敛到盐值唯一决定的那一批；席位侧经守护进程**结构上**碰不到 holdout（输入解析是两个公开 catalog 的封闭白名单）；`verify` 拒绝一切语义篡改。
+
+但有 3 项必须在正式研究之前修：碰撞之后没有符合规格、可审计的恢复路径；派生代码本身没有被预登记钉住；holdout 私有 Runner 默认用不隔离的本地后端，且与所有研究的盐放在同一棵目录树下。
+
+### 必须在正式研究前修（共 3 项）
+
+| 编号 | 问题 | 位置 | RED 测试 |
+|---|---|---|---|
+| **R21-M1** | 筛查碰撞后整个研究永久终止，规格要求的"递增盐纪元"没有实现。唯一出路是换一个新的研究 ID，新 ID 与被拒的那次没有任何关联，等于一次不留痕迹的重抽。按正式研究的规模，碰撞概率不可忽略（实测见下） | `derivation.py:158-162`、`service.py:126-127,138-143`；规格 `holdout_spec.json` `on_collision_action` | `test_crash_determinism.CollisionPolicy.test_collision_follows_spec_salt_epoch_policy` |
+| **R21-M2** | 冻结计划钉住了生成器源码，却没有钉住 `lab/holdout/derivation.py`。种子映射（HMAC 截断、消息格式）和筛查都在这个文件里。它一改，同一份预登记和批准就会派生出另一批，旧代码与新代码各自"复核通过" | `derivation.py:25,72-79`（钉住的范围）；`derivation.py:147-148`（未钉住的映射） | `test_crash_determinism.UnpinnedDerivationCode.test_changed_seed_mapping_is_refused` |
+| **R21-M3** | holdout 私有 Runner 用默认的 `LocalProcessBackend` 构造（"仅供可信开发，无文件系统隔离"），根目录又在存放全部研究盐值的同一个 L0 之下。MVP 第 5 步正要在这个 Runner 里跑候选代码。实测：候选进程读到了本研究的盐，也读到了 L0 中另一个尚未公开的研究的盐 | `service.py:41-44,133`、`storage.py:85-86`、`lab/runner/core.py:113-120`、`lab/runner/backend.py:291-292` | `test_secrecy_gate.PrivateRunnerBackend.test_candidate_in_private_runner_cannot_read_salts` |
+
+**数量**：必须改 3（即上表 3 项）· 建议改 8 · 可以保留 10 · 未证实 6。
+
+---
+
+## 1. 必须改
+
+### R21-M1 · 碰撞即终止，与规格的"递增盐纪元"不符，正式规模下概率不可忽略
+
+- **位置**：`lab/holdout/derivation.py:158-162`（批内与对公开分区的 `seen & markers`）、`lab/holdout/service.py:138-143`（写 `holdout-rejections`）、`service.py:126-127`（此后永远拒绝）。规格 `holdout_spec.json`：`"on_collision_action": "reject_batch_and_increment_salt_epoch_before_unblinding"`。
+- **失败场景**：
+  1. 正式研究预登记 27 层、每层 N 个实例。派生时 `n6_m3_L1` 层的两个 holdout 实例恰好共享 `parent_skeleton`。这个签名忽略全部时间，只看机器形状和 `(qty, 路线)` 多重集；该层的骨架空间很小。
+  2. 整个研究被永久拒绝，`preregister` 返回同一个承诺，`derive` 永远拒绝。
+  3. 要继续，只能新开一个研究 ID，得到新盐、新承诺、新批准。账本里没有任何字段把新研究和被拒的旧研究联系起来。批准人只看到摘要（见 R21-S7），无法察觉这是同一主张的第二次抽样。于是"不重抽"只在单个研究 ID 内成立。
+  4. 另外，批内两个**独立**的 holdout 抽样共享骨架，算不上泄漏（规格的 `same_parent_near_neighbor_screening` 针对的是 holdout 对公开分区的亲缘）。把批内筛查也作为拒绝条件，抬高了拒绝率。
+- **实测拒绝率**（随机盐，`derive_batch` 原样运行）：
+
+  | 计划 | 拒绝 / 试验 | 主要原因 |
+  |---|---|---|
+  | 仅 `n6_m3_L1`，每层 20 | 0 / 400 | — |
+  | 仅 `n6_m3_L1`，每层 50 | 5 / 400（另一轮 5 / 200） | `parent_skeleton` |
+  | 仅 `n6_m3_L1`，每层 100 | 32 / 400（8%） | `parent_skeleton` |
+  | 仅 `n6_m3_L1`，每层 200 | 112 / 400（28%） | `parent_skeleton` |
+  | 全部 27 层，每层 5 | 0 / 100 | — |
+  | 全部 27 层，每层 50 | 2 / 150（另一轮 5 / 50；合计 7 / 200 ≈ 3.5%） | 全部为 `n6_m3_L1` 的 `parent_skeleton`（批内与对公开分区各有） |
+  | 全部 27 层，每层 20 | 3 / 200（1.5%） | `n6_m3_L1` 的 `parent_skeleton`：2 次批内、1 次对公开分区 |
+
+  （以上都是几百次试验的小样本，只用来说明数量级：每层几十个实例时约为百分之几，每层上百个时达到两位数百分比。全量计划在每层 20 时仍有拒绝，而单层 `n6_m3_L1×20` 的 400 次为 0，差别在抽样噪声之内。）
+
+  对 `n6_m3_L1` 单独抽 20000 个实例：只有 17509 种骨架，碰撞对 2792 个；其他层（如 `n6_m3_L2`、`n10_m3_L1`）只有约 12–66 对。
+- **复现**：`COLLIDING_SALT`（测试内硬编码，离线搜到，仅供测试）配 `n6_m3_L1×50` 计划，用 `plant_salt` 预置后走 `preregister → approve → derive`：GREEN 测试 `test_natural_collision_is_terminal_without_redraw` 证实被拒且不重抽；RED 测试 `test_collision_follows_spec_salt_epoch_policy` 证实拒绝记录中没有任何纪元信息。
+- **修复要点**：二选一，并写进 holdout_spec 和 DESIGN。(a) 按规格实现盐纪元：同一研究的 `salt_epoch` 递增，新纪元的承诺写入一条引用被拒记录的新预登记，需要单独批准，全部纪元在退役时一并公开；(b) 或者修改规格，明确"拒绝即终止"，并让新研究必须引用被拒的研究。此外，批内的 `parent_skeleton`（以及 `parent_one_job`）是否算拒绝条件要重新定义，或者按层的骨架熵给出预算上限。
+
+### R21-M2 · `derivation.py` 不在冻结计划的钉住范围内
+
+- **位置**：`derivation.py:25`（`GENERATOR_FILES` 只列生成器的 6 个文件）、`derivation.py:72-79`（`frozen` 钉住的字段）。未被钉住的协议部分：`derivation.py:147-148`（`canonical_jcs([SEED_DOMAIN, plan_digest, cfg.key, replicate])` 和 `[:6]` 截断），`derivation.py:85-120`（筛查签名），`lab/dataset/verify.py`（`pinned`）。`holdout_spec.json` 只公开了子流公式，派生种子 `derived_seed` 怎样从盐算出，只写在这个未钉住的文件里。
+- **失败场景**：
+  1. 研究预登记并获批之后，仓库合入了一次 `derivation.py` 的改动（重构 HMAC 消息格式、改截断位数、改层的遍历顺序）。
+  2. `derive` 的自检 `freeze_plan(frozen_plan) == frozen_plan` 照样通过，因为钉住的输入一个都没变，但派生出另一批实例。
+  3. 退役后，第三方用当时的代码复核，"通过"的是新的那一批；用退役时的 HEAD 复核旧批次，则失败，而发布文件里没有记录需要检出哪个提交。批准所绑定的对象不能唯一决定批次。
+- **复现**：RED `test_changed_seed_mapping_is_refused`。在影子目录里放一份生成器的完整副本，把 `derivation.py` 中的 `[:6]` 改为 `[:7]` 后加载。结果：同一份冻结计划被接受（`manifest["plan"]` 相同），`entries` 不同。
+- **修复要点**：把 `lab/holdout/derivation.py`、`lab/dataset/verify.py` 和 `canonical_jcs` 所在文件加入 `generator_sources`（或另设 `derivation_sources`）；同时把 `derived_seed` 的映射写进 `holdout_spec.json` 的公开协议；发布文件附上派生时的 git tree 摘要。
+
+### R21-M3 · 私有 Runner 默认不隔离，且与所有盐同处一个 L0（潜在问题，正式评测接入时即成为现实）
+
+- **位置**：`service.py:41-44`（`runner_path` 位于 `self.root` 下）、`service.py:133`（`Runner(self.runner_path(study))`，未指定 backend）、`storage.py:85-86`（`<L0>/holdout-secrets/<key>/salt`）、`lab/runner/core.py:120`（默认 `LocalProcessBackend()`）、`lab/runner/backend.py:291-292`（"Trusted development only: no filesystem/network isolation"）。`docs/design/MVP.md` 第 5 步："在 holdout 的私有 Runner 中，候选与 BGA 基线逐个配对运行"。
+- **失败场景**：正式评测接入时，有人照 `derive` 的写法构造 `Runner(service.runner_path(study))`，提交候选（即席位写的求解器代码）。候选以操作员 UID 运行，从工作目录向上找到 `holdout-secrets/`，读出**同一 L0 中所有研究**的盐，包括别的、尚未公开的研究，再写到任何可写位置或混进输出。盐一旦泄露，对应研究的整批 holdout 都能被离线重算。
+- **复现**：RED `test_candidate_in_private_runner_cannot_read_salts`。derive 之后另预登记一个研究 `Unrelated`，再在私有 Runner 中提交一个 20 行的 `solver.py`。结果：两份盐都被读出（断言信息只打印个数）。
+- **说明**：当前 `derive` 本身不执行任何代码，所以今天还不可利用。但这个默认值和目录布局正好落在下一步要接的路径上。`DockerBackend` 只挂载 `/input`、`/solver`、`/output`（`docker_backend.py:3-4`），用它就能挡住。
+- **修复要点**：(a) holdout 的 Runner 构造集中到一个工厂里，拒绝 `LocalProcessBackend` 这类非容器后端；(b) 盐放到与 Runner 状态不相交的目录（例如 L0 的兄弟目录），各研究的盐分目录存放；(c) 加一条验收：候选进程在私有 Runner 中读不到 `holdout-secrets`。
+
+---
+
+## 2. 建议改
+
+### R21-S1 · 孤立的盐会被重新绑定到另一份计划上
+- **位置**：`service.py:70-76`（先写 intent，再 `read_salt(create=True)`）、`storage.py:127-136`（只要盐文件存在就直接采用）。
+- **场景**：L0 的 `ledger/` 丢失或被回滚到较早的备份，盐文件还在。操作员（或脚本）对同一研究 ID 用另一份主张或计划重新预登记，服务沿用旧盐。结果，已经公开的承诺同时能打开两份不同的预登记。只持有承诺值的第三方无法区分这两份。
+- **复现**：RED `test_crash_determinism.SaltBinding.test_orphaned_salt_is_not_rebound_to_another_plan`（删掉 `l0/ledger` 后重新预登记，两次承诺相同）。
+- **修复**：盐文件旁边写一个绑定 intent 摘要的标记（或把 intent 摘要并进盐目录名）；遇到没有对应账本记录的已有盐，拒绝并要求人工处理。
+
+### R21-S2 · 导出失败也会消耗揭盲闸门，此后导出不再需要有效批准
+- **位置**：`service.py:200-207`。退役回执先追加，之后才在 `export_release` 中校验目标路径（`storage.py:162-168`）。只要 `prior` 存在，`service.py:191-192` 就不再检查批准。
+- **场景**：揭盲批准的有效期很短；第一次 `retire --out` 写错目录，失败，盐并没有公开，但回执已经落账。批准过期后，任何人用 L0 都能把盐导出到任意位置任意多次，没有一条有效的批准记录对应这次实际的公开。
+- **复现**：RED `test_retire_verify.RevealGateConsumedByFailedExport.test_failed_export_then_expired_approval`。
+- **修复**：先 `release_path()` 预检，或者在导出成功后才追加回执；对 `prior` 存在时的再导出，也要求一条在有效期内的揭盲批准（或者把导出路径绑定进回执）。
+
+### R21-S3 · `verify` 接受非规范的发布字节（重复键、额外字段）
+- **位置**：`service.py:213`（`json.loads` 默认后键覆盖前键）、`service.py:211-227`（从不比较 `encode(doc) == raw`，也不检查字段集合）。
+- **场景**：有人转发一份"发布文件"，把第一个 `"manifest"` 键改成只含 1 个实例的假清单，真清单作为第二个同名键留着。Python 的 `verify` 只看到后一个键，判为通过。用先到先得的 JSON 解析器（不少语言的默认行为）或人工阅读，看到的却是假清单。额外的顶层字段（例如附带的"实例说明"）同样会随着一份"已复核"的文件一起被信任。
+- **复现**：RED `test_duplicate_manifest_key_is_rejected`、`test_extra_top_level_fields_are_rejected`。
+- **修复**：要求 `raw == canonical_jcs(doc)`，并要求顶层键集合恰为 `{schema, preregistration, manifest, salt_hex}`。同时考虑在 `verify` 的输出中给出 `sha256(raw)`，与退役回执中的 `release_digest` 对照。
+
+### R21-S4 · Python API 的异常信息带有隐藏的 holdout 实例摘要
+- **位置**：`lab/ledger/store.py:164,166`（`missing object {digest}` / `corrupted object {digest}`），经 `service.py:157,163` 抛出；`lab/runner/core.py:146`（`registration rejected: {errors}`）同理。`HoldoutError` 的文档字符串承诺"不含隐藏标识"，但其他异常类型没有这一层保护。
+- **场景**：CLI 只打印异常类型（GREEN 测试已证实），但 MVP 将由编排代码直接调用 `Holdout`。只要它把 `str(exc)` 写进日志、报告或事件流，未揭盲的实例摘要就会进入席位可能读到的位置（holdout_spec 的 `forbidden_in_repo` 包含 `unblinded_holdout_instance_digests`）。
+- **复现**：RED `test_secrecy_gate.HiddenIdentifiersInExceptions`（删掉一个 Runner CAS 对象，`derive` 的异常文本中含该实例摘要）。
+- **修复**：`Holdout` 的公开方法统一把非 `HoldoutError` 包成无内容的 `IntegrityError("holdout integrity check failed")`，原始异常只留在调用栈中，且 `from None`。
+
+### R21-S5 · 暂存的盐被逐字节采信，全零也照收
+- **位置**：`storage.py:145-157`。"崩溃前已写的前缀保留，补齐剩余字节"。
+- **场景**：断电后，部分文件系统会出现文件长度已经更新、数据块却没落盘的情况，读出来是零。盐此时还没有承诺，保留前缀没有任何好处；但如果保留下来的是 32 个零字节，承诺就成了 `sha256(0^32)`，人人可算，整批 holdout 可被任何人重算。
+- **复现**：RED `test_zero_filled_staged_salt_is_not_adopted`（预置 32 字节全零的 `salt.preparing`，`read_salt(create=True)` 直接返回全零）。代码行为已证实；APFS 上断电能否真的留下全零文件，**未证实**（见 U2）。
+- **修复**：未承诺的暂存文件一律丢弃，重新抽 32 字节；只有已经 `rename` 成 `salt` 的文件才算数。
+
+### R21-S6 · 导出过程中被 SIGKILL，会留下一份 0644、含盐值的暂存文件，重试也不清理
+- **位置**：`storage.py:176-194`。`.retirement-*` 先 `fchmod 0644` 再 `link`，只有进程活着时 `finally` 才会删除它。
+- **场景**：在 `retire` 的 fsync 处被杀（实测在 9 个持久化点中的第 8 个），发布目录里留下 `.retirement-XXXX`（0644，含 `salt_hex`）。重试会成功写出正式文件，但不删除旧的暂存文件。揭盲已经获批，所以危害有限；问题在于这份副本不在任何回执里，操作员如果改主意换目录发布，它也不会被清掉。
+- **复现**：RED `test_crash_determinism.KillSeries.test_killed_export_leaves_no_salt_copy`（`[(8, '0o644', True)]`）。
+- **修复**：暂存文件保持 0600，`link` 之后再给正式文件 `chmod 0644`；`export_release` 开头清理同一目录下属于本操作员的 `.retirement-*`。
+
+### R21-S7 · 批准人只能看到摘要，看不到它承诺的内容；批准主体是写死的
+- **位置**：`__main__.py:15`（命令只有 preregister/approve/derive/close/retire/verify，没有显示预登记或关闭记录公开内容的命令）、`service.py:92`（`subject` 写死为"Claude，依 D-006"）。
+- **场景**：D3 §10 要求批准"被批准对象的摘要一变，原批准作废"。这一点做到了，但批准人拿到的只是一个 `sha256:`，CLI 无法据此列出主张、计划和承诺来复算。若要识别 R21-M1 中"同一主张换研究 ID 重抽"，也需要能看到内容。不论实际是谁运行了 `approve`，记录都写成同一个主体。
+- **复现**：`$PY -B -m lab.holdout -h`；`approve` 的调用者与记录内容无关（阅读 `service.py:92-94` 即可确认）。
+- **修复**：增加 `show <study> --stage preregistration|closure`，输出不含盐的规范 JSON 和摘要；批准时可选附上 D-006 决定文档的摘要或会话引用。
+
+### R21-S8 · 原验收测试中的席位侧检查是空检查；守护进程没有 holdout 拒绝表
+- **位置**：`lab/holdout/tests/test_acceptance.py:59-68`；`lab/daemon/workflow.py:464-473`。
+- **场景**：验收测试用 `input.path` / `dev.run` 去探测 holdout 摘要时，卡上根本没有绑定这些摘要，所以拒绝来自"不在卡上"，与 holdout 无关。真正的保护是 `lab/daemon/catalogs.py:14-20` 的两个公开 catalog 白名单。我的 GREEN 测试 `test_seat_visibility` 让卡**绑定** holdout 批次摘要和实例摘要后再探测：`catalogs` 不投影，`dev.run` 拒绝，也不写准入记录，所以隔离成立。但 `input.list` 会把 `card["inputs"]` 原样回显，`input.path` 也会为任何已绑定的摘要返回路径。一旦操作员误把 holdout 摘要写进卡，守护进程不会拦。
+- **修复**：用绑定了 holdout 摘要的卡替换原验收测试中的空检查；签发卡时，守护进程可以对照 holdout 的已发布批次摘要做拒绝（由操作员侧注入一个只含摘要的拒绝表，不需要读 L0）。
+
+---
+
+## 3. 可以保留
+
+| 编号 | 性质 | 证据 |
+|---|---|---|
+| K1 | 承诺 `sha256(32 字节随机盐)` 有隐藏性和绑定性；盐文件 0600，所在目录 0700，`O_NOFOLLOW`、链接数为 1、按属主校验；L0 拒绝 git、云盘、符号链接和不可信的父目录 | `storage.py:20-59,96-124`；原 `test_storage` |
+| K2 | 派生闸门：批准绑定对象摘要、`holdout.<action>`、研究和有效期；伪造的、过期的、尚未生效的、属于他研究的、动作不符的、ID 已被占用的批准都被拒；批准在派生中途过期时不发布批次；批准后再改主张、计划或钉住的生成器源码都被拒 | `service.py:81-115,170-174`；GREEN `DerivationGate` 5 项 |
+| K3 | 不重抽、确定性：preregister、derive、retire 的每个持久化点（每次 `os.fsync` 和账本的故障注入点）SIGKILL 后重试，派生在每次 fsync 处注入 ENOSPC 后重试，6 个 CLI 进程并发派生，结果都与离线 `derive_batch(plan, salt)` 完全一致；承诺落账之后盐从不改变；重放不追加记录 | GREEN `KillSeries` 3 项、`FaultsAndConcurrency` 2 项 |
+| K4 | 盐不进入 WP1 对象和账本，不进 argv、环境变量、stdout；CLI 拒绝时只输出异常类型名；各类拒绝消息（含碰撞消息、盐被篡改后的完整性错误）都不含盐的任何编码 | GREEN `RefusalMessages` 2 项；原验收测试扫描全部文件 |
+| K5 | 席位侧：守护进程的输入解析是封闭白名单，holdout 数据对它完全不可达，所以没有成员关系的预言机，也没有可测的时间侧信道 | `catalogs.py:14-59`；GREEN `test_seat_visibility` |
+| K6 | `verify` 绑定预登记摘要、承诺开启（仅接受小写 64 位十六进制）和逐项重算出的清单；11 种语义篡改和错误的预登记锚点全部被拒 | GREEN `VerifyRejectsAlterations` 3 项 |
+| K7 | 批准时间用墙钟，时钟回拨可使过期的批准重新生效 | `service.py:29-30,113`；属于可信主机的时钟假设 |
+| K8 | 没有设置 `RLIMIT_CORE=0`。本机 `ulimit -c` 为 0，`/cores` 为 `root:wheel 0755`，普通进程写不了 core。建议 CLI 启动时顺手设为 0，成本为零 | `__main__.py`；`sysctl kern.coredump=1`，`ulimit -c → 0` |
+| K9 | L0 内部有 0644/0755 的条目（账本流、`catalog.sqlite3`、Runner 的 `registered.jsonl`，后者含实例摘要），完全依赖 L0 根目录的 0700；对象目录和盐都是私有的。备份或复制 L0 时要保留根目录权限 | 实测 9 个条目带组/其他位 |
+| K10 | 批准有效期没有上限（可到 2^53−1 毫秒）；`count` 没有上限；试点与正式研究只靠各自的盐区分命名空间；没有强制 `default_min_seeds_per_stratum` | `service.py:85`、`derivation.py:69`；都在可信操作员的职责之内 |
+
+---
+
+## 4. 未证实（没有实际复现，不计入上面三档）
+
+- **U1** macOS 上 `os.fsync` 不等于 `F_FULLFSYNC`（`storage.py:156`，账本的 `_replace` 也一样）。断电时，盐是否可能晚于随后写入的预登记落盘？随后 SQLite 的 `fullfsync=ON` 大概率会顺带冲刷驱动器缓存，但这个顺序是偶然成立的。无法做断电测试。
+- **U2** APFS 断电后能否留下长度正确、内容全零的 `salt.preparing`（R21-S5 的触发条件）。
+- **U3** 如果 holdout L0 放在一个被 bind-mount 进 container 席位的、操作员属主的目录（例如某个工作区）之下，Docker Desktop 的文件共享是否绕过宿主的 0700。`_local_path` 对这种位置不加拒绝。按规则没有运行 Docker。
+- **U4** 在 `ulimit -c unlimited` 且 `/cores` 可写的主机上，core 文件中是否含盐（几乎可以肯定含）。为了不写出多 GB 的文件，没有测。
+- **U5** 时间侧信道：席位面没有任何代码路径接触 holdout，所以没有可测的对象，也没有做测量。
+- **U6** 正式评测（MVP 第 5 步）尚未实现：候选拿到 holdout 实例之后，能否经输出、日志或判分结果把实例内容带回席位侧，不在本次范围内，应在评测接入时单独复审。
+
+---
+
+## 5. 测试清单
+
+| 文件 | GREEN | RED（失败原因） |
+|---|---|---|
+| `test_secrecy_gate.py` | `DerivationGate`×5、`RefusalMessages`×2 | `test_candidate_in_private_runner_cannot_read_salts`（R21-M3：候选读到 2 份盐）；`test_integrity_errors_do_not_name_holdout_instances`（R21-S4：异常含实例摘要） |
+| `test_crash_determinism.py` | `test_preregister_killed_at_every_step`、`test_derive_killed_at_every_step`、`test_retire_killed_at_every_step`、`test_enospc_at_every_fsync_then_retry`、`test_concurrent_cli_derivers_agree`、`test_natural_collision_is_terminal_without_redraw` | `test_collision_follows_spec_salt_epoch_policy`（R21-M1：拒绝记录无纪元）；`test_changed_seed_mapping_is_refused`（R21-M2：改了映射也被接受，批次不同）；`test_orphaned_salt_is_not_rebound_to_another_plan`（R21-S1：同一承诺）；`test_zero_filled_staged_salt_is_not_adopted`（R21-S5：返回全零）；`test_killed_export_leaves_no_salt_copy`（R21-S6：留下 0644 副本） |
+| `test_retire_verify.py` | `test_genuine_release_verifies`、`test_semantic_tampering_is_rejected`（12 个子用例）、`test_reveal_needs_its_own_approval` | `test_duplicate_manifest_key_is_rejected`、`test_extra_top_level_fields_are_rejected`（R21-S3）；`test_failed_export_then_expired_approval`（R21-S2：过期后仍导出） |
+| `test_seat_visibility.py` | `test_bound_holdout_digests_are_still_unreachable`（真实守护进程 socket） | — |
+
+套件有 RED 项，所以暂不接入 `ci/check.sh`。修复后，RED 项应全部转为 GREEN，再接入 CI。本次复审没有修改 `lab/holdout/` 或其他生产代码，也没有修改 `spec/`。
