@@ -46,7 +46,7 @@ bin/lab mvp verify --release <公开的 release 文件> --preregistration <报�
 ## 当前状态
 - **M0（本地微型闭环）：已完成并签字**，见 `docs/M0-SIGNOFF.md`（agy 签整体，Codex 签沙箱部分与裁判服务）。`bin/lab m0 accept` 7/7，已纳入 CI。
 - **M1**：计划见 `docs/design/PLAN-M1.md`。除复现趋势（M1-11，判定进行中）、rules@4 提案和 host_restricted 席位外均已完成。
-- **MVP-0.1**：`bin/lab mvp run` 跑通预登记 → 席位改代码 → holdout 配对评测 → 公开复核的完整闭环，见上一节。
+- **MVP-0.1（标签 `mvp-0.1`）**：`bin/lab mvp run` 跑通预登记 → 席位改代码 → holdout 配对评测 → 公开复核的完整闭环，见上一节。默认席位是开源 pi coding agent 驱动 DeepSeek（`--harness pi`，D-016）。第一个干净的真实结论是 mvp-real-5：`supported`，27 对中 20 胜 7 负，p ≈ 0.0064。全部 5 次真实研究见 `docs/reports/MVP-real-5.md`。
 - 所有决定及其依据：`docs/design/decisions.md`。
 
 ## 目录

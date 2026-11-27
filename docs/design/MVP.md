@@ -100,3 +100,20 @@ rules@4 提案（M1-3）、host_restricted 席位、Colab、commander 集成、�
   - holdout 被永久拒绝（`StudyRejected`）时，研究结论记为 `inconclusive`，绝不换 ID 重抽。
 - **holdout 复审 R21**：首轮 3 项必须改、8 项建议改，由修复子代理修完。原复审者复核：必须改项全部修好，没有新的必须改项。2 个有争议的测试按 `holdout_spec` 判修复方正确，已改正。复核新发现的 N1–N3 由 Claude 修复。`conformance/review-holdout` 40/40 通过，已纳入 CI。holdout 格式随之升级为 `lab/holdout-plan@2`、`lab/holdout-batch@2`，引入盐纪元；用旧代码建的研究根目录需要重建。
 - **已知限制**（D-014）：网关令牌 15 分钟窗口；守护进程侧的 holdout 拒绝名单（S8 的后半部分）；`lab/compare/dispatch` 的线程局部变量隐患（批 21）。
+
+## 8. 验收结果（2026-11-27）
+1. **`--fake` 全绿并纳入 CI**：pi 与 lite 两种 harness 各跑一次完整研究，另有一次 pi 研究在派生后被 SIGKILL、续跑完成；每次研究约 1–3 分钟。✅
+2. **真实运行**：共 5 次。mvp-real-5 得到第一个干净结论 `supported`（27 对，20 胜 7 负，p ≈ 0.0064，零 infra 故障）；前 4 次的结论和原因都如实留档，见 `docs/reports/MVP-real-{1..5}.md`。✅
+3. **对抗测试**：
+   - 席位看不到 holdout；
+   - 派生之后候选不能再改；
+   - 研究文件不能再改；
+   - 写文件工具不能越出工作区；
+   - SIGKILL 后续跑结果一致；
+   - 令牌脱敏并做扫描。
+   
+   以上都有测试。✅
+4. **公开与复核**：任何人拿到公开文件，就能离线复核承诺并重派生出同一批实例。✅
+5. **独立复审**：holdout 服务经 R21 复审，必须改的项全部清零，复审套件 40/40 纳入 CI。✅
+
+MVP-0.1 达成，打标签 `mvp-0.1`。
