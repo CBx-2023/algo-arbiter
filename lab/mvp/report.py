@@ -48,7 +48,7 @@ def build(sr: StudyRoot, doc: dict, pre: dict) -> dict:
         "study": doc["study"], "mode": doc["mode"], "claim": doc["claim"],
         "study_doc": pre["study_doc"], "holdout_preregistration": pre["holdout_preregistration"],
         "commitment": pre["commitment"], "rule": doc["rule"],
-        "seat": {k: seat.get(k) for k in ("accepted", "usage", "base_digest", "freeze", "events")},
+        "seat": {k: seat.get(k) for k in ("accepted", "usage", "base_digest", "freeze", "events", "seat_error")},
         "code_change": stats, "code_diff": diff,
         "holdout": sr.stage("derived"),
         "evaluation": result,
@@ -68,6 +68,8 @@ def render(rep: dict) -> str:
            f"- 判定规则：`{rep['rule'].get('id', '—')}`", "",
            "## 席位开发"]
     seat = rep["seat"]
+    if seat.get("seat_error"):
+        out.append(f"- 席位阶段出错（按预登记的 no_candidate 条款收尾，holdout 未派生）：`{seat['seat_error']}`")
     out += [f"- 交付被验收：{seat.get('accepted')}", f"- 用量：`{json.dumps(seat.get('usage'), ensure_ascii=False)}`",
             f"- 起始 BGA bundle：`{_short(seat.get('base_digest'))}`；冻结回执：`{_short(seat.get('freeze'))}`"]
     if rep["code_change"]:
