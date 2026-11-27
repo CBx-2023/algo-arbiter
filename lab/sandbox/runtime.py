@@ -188,12 +188,28 @@ def build_solver_image(tag: str = DEFAULT_SOLVER_IMAGE, dockerfile_dir: Path | N
     return str(client.inspect_image(tag)["Id"])
 
 
+_BUILD_LOCK = threading.Lock()
+
+
 def ensure_solver_image(tag: str = DEFAULT_SOLVER_IMAGE, client: DockerClient | None = None) -> str:
-    """Return existing image ID, or build the default solver image if absent."""
+    """Return the existing image ID; build the solver image only if the tag is genuinely absent (HTTP 404).
+
+    Any other Docker error (a transient 500, a timeout) propagates and becomes the attempt's infra_failure: it must
+    never rebuild and so mutate the evaluation environment in the middle of a study (MVP real-1, D-015). An image ID
+    (``sha256:...``) is never "built". Builds are serialized within the process.
+    """
     cli = client or DockerClient()
     try:
         return str(cli.inspect_image(tag)["Id"])
-    except DockerError:
+    except DockerError as exc:
+        if exc.status != 404 or tag.startswith("sha256:"):
+            raise
+    with _BUILD_LOCK:
+        try:                                    # another worker may have built it while we waited
+            return str(cli.inspect_image(tag)["Id"])
+        except DockerError as exc:
+            if exc.status != 404:
+                raise
         return build_solver_image(tag=tag)
 
 
