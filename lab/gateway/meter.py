@@ -13,7 +13,7 @@ import time
 from lab.ledger import Ledger
 from lab.ledger.store import FORMAT
 
-GLOBAL_LIMIT = 1_000_000
+GLOBAL_LIMIT = 5_000_000  # D-016
 MODEL = "deepseek-flash"
 ACTIVE = {"issued", "acknowledged", "in_progress"}
 
