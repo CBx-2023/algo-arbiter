@@ -89,3 +89,14 @@ def decide(result: dict, rule: dict) -> dict   # -> {"conclusion", "p_value", "m
 
 ## 6. 不在 MVP 范围内
 rules@4 提案（M1-3）、host_restricted 席位、Colab、commander 集成、多席位并行、账本性能修复（批 21）、M3。M1-11 的判分在后台继续，不阻塞 MVP。
+
+## 7. 实现与复审结果（2026-11-27）
+- **三条并行线**：A 席位改代码（`lab/agents/lite` 的有界写工具、脚本化假上游、`lab/mvp/seat_phase.py`），B holdout 配对评测（`lab/mvp/holdout_eval.py`，规则 `mvp-paired-signflip@1`：同一实例内做精确符号秩翻转检验，失败一方计为 ±∞），C 编排、报告与 CLI（`lab/mvp/{study,orchestrate,report,__main__}.py`）。A、B 由 Opus 5.5 high 子代理实现，C 由 Claude 实现。
+- **与第 4 节的差异**：
+  - 评测协议用 oneshot，由 B 向两条线的参数中注入 `mode`；
+  - 席位一侧的 D3 L0 留在 Docker 卷中，结束时导出为 `seat/seat-l0.tar`；
+  - 席位卡的输入是整个 v1/dev 目录，因为守护进程的白名单只认这个目录，所以冻结时机检摘要显示为 `missing`，另由操作员复核每个指定 case 都有签名的合法判定；
+  - 每条评测 Runner 都经 `Holdout.runner()` 创建，只接受 Docker 后端；
+  - holdout 被永久拒绝（`StudyRejected`）时，研究结论记为 `inconclusive`，绝不换 ID 重抽。
+- **holdout 复审 R21**：首轮 3 项必须改、8 项建议改，由修复子代理修完。原复审者复核：必须改项全部修好，没有新的必须改项。2 个有争议的测试按 `holdout_spec` 判修复方正确，已改正。复核新发现的 N1–N3 由 Claude 修复。`conformance/review-holdout` 40/40 通过，已纳入 CI。holdout 格式随之升级为 `lab/holdout-plan@2`、`lab/holdout-batch@2`，引入盐纪元；用旧代码建的研究根目录需要重建。
+- **已知限制**（D-014）：网关令牌 15 分钟窗口；守护进程侧的 holdout 拒绝名单（S8 的后半部分）；`lab/compare/dispatch` 的线程局部变量隐患（批 21）。
