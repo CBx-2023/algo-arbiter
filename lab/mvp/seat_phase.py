@@ -35,6 +35,8 @@ import re
 import subprocess
 import time
 
+from lab.gateway.meter import GLOBAL_LIMIT  # D-016: the shared global token limit
+
 REPO = Path(__file__).resolve().parents[2]
 BGA_FILES = ("solvers/bga/__init__.py", "solvers/bga/__main__.py", "solvers/bga/model.py",
              "solvers/bga/decoder.py", "solvers/bga/bga.py", "solvers/bga/cli.py")
@@ -56,7 +58,6 @@ PI_MODES = {False: {"max_turns": 40, "deliver_by_s": 600}, True: {"max_turns": 1
 PI_CAP_S = 780            # D-014/D-016: the gateway credential expires 15 min after the seat lease began
 TOKEN_LIFETIME_S = 900
 PI_FAKE_POLICY = "ops.seat.pi.fake_policy:respond"
-GLOBAL_LIMIT = 5_000_000  # D-016
 RESULT, EVIDENCE, STARTED, EXPORT = "result.json", "evidence.json", "started.json", "seat-l0.tar"
 PI_EVENTS = "pi-events.jsonl"
 PI_EVENT_BYTES = 16 * 1024 * 1024

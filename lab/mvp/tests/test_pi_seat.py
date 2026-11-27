@@ -333,6 +333,8 @@ class Launcher(unittest.TestCase):
             settings = json.loads((agent / "settings.json").read_text())
             self.assertEqual((settings["defaultProjectTrust"], settings["cacheWarming"], settings["enableInstallTelemetry"]),
                              ("never", "off", False))
+            # Each pi retry is a new gateway admission; an upstream 502 is charged at the full reservation.
+            self.assertEqual((settings["retry"]["enabled"], settings["retry"]["provider"]["maxRetries"]), (False, 0))
 
     def test_forwarded_stream_is_bounded_and_drops_deltas(self):
         out, counts = io.BytesIO(), {"forwarded": 0, "dropped": 0, "truncated": 0, "over_cap": 0}
@@ -362,6 +364,20 @@ class Launcher(unittest.TestCase):
             time.sleep(.2)
             with self.assertRaises(ProcessLookupError):
                 os.kill(child, 0)
+
+    def test_pi_gets_an_empty_stdin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = "import json,sys; print(json.dumps({'type': 'stdin', 'read': sys.stdin.read()}), flush=True)"
+            out = io.BytesIO()
+            code, reason, counts, _ = launch.run_pi([sys.executable, "-c", script], dict(os.environ), 20,
+                                                    time.monotonic(), out=out, cwd=tmp)
+            self.assertEqual((code, reason), (0, "exit"))
+            self.assertEqual(json.loads(out.getvalue()), {"type": "stdin", "read": ""})
+
+    def test_global_limit_is_the_gateway_constant(self):
+        from lab.gateway.meter import GLOBAL_LIMIT
+        self.assertIs(seat_phase.GLOBAL_LIMIT, GLOBAL_LIMIT)
+        self.assertEqual(GLOBAL_LIMIT, 5_000_000)
 
     def test_stray_kill_is_a_noop_outside_the_seat_user(self):
         self.assertNotEqual(os.getuid(), launch.SEAT_UID)
