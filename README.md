@@ -133,3 +133,9 @@ bin/lab mvp verify --release <公开文件> --preregistration <报告里的预�
 - Fig.8 条块坐标（由像素分割得到，附误差界）：`packages/scheduling/derived/fig8/fig8_bars.json`。
 
 需要读取论文原文的工具，通过环境变量 `LAB_PAPER_PDF` 指向你本地的副本。
+
+## 许可证
+本项目的代码与文档以 [MIT 许可证](LICENSE) 发布。它**不覆盖**：
+- 论文本身及其衍生数据的权利（见上一节）；
+- `deps/sapper` 子模块：以其自身的 MIT 许可证为准；
+- 运行时从 npm 安装的 pi coding agent：MIT，以其自身许可证为准。
