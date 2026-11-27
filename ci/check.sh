@@ -45,6 +45,13 @@ if [ -z "$SEAT_DEPS" ]; then
 fi
 MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_seat_phase lab.agents.lite.tests.test_docker_pilot
 printf "     %-20s %s\n" "MVP seat (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
+# MVP-B: the loop above already runs lab/mvp/tests (holdout evaluation via Runner + DockerBackend).
+# Fail closed if its suites are missing or import nothing, rather than running them twice.
+for t in test_holdout_eval_unit test_holdout_eval_docker; do
+  [ -f "$ROOT/lab/mvp/tests/$t.py" ] || { echo "ci: FAILED: MVP-B suite lab/mvp/tests/$t.py missing" >&2; exit 1; }
+done
+run "$PY" -B -c 'import unittest, sys; s = unittest.defaultTestLoader.loadTestsFromNames(["lab.mvp.tests.test_holdout_eval_unit", "lab.mvp.tests.test_holdout_eval_docker"]); sys.exit(0 if s.countTestCases() >= 15 else 1)'
+echo "     MVP-B holdout eval: unit + Docker suites present and run with lab/mvp/tests above"
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
 run "$PY" -B -m unittest conformance.mip.test_model
