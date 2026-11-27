@@ -108,3 +108,9 @@
 - **结论保留**：mvp-real-1 按预登记判为 `inconclusive`（4 对 infra），报告见 `docs/reports/MVP-real-1.md`；同一研究不重跑，新研究用新 ID（mvp-real-2）。
 - **镜像在研究中途被重新标记**：`ensure_solver_image` 把任何 Docker 错误都当作"镜像不存在"，在 Docker 抖动时由多个 worker 并发重建。已改为只在 404 时构建、按 ID 引用时从不构建、构建串行。镜像内容未变（创建时间同一纳秒），但索引摘要变了，因此 **M1-11 身份文件中的 `image_id` 应取运行时的 `sha256:9c5875fdf3af047b214e3b933c270abc427f71766fea6d8fa93a3cdea50eaed5`**：该值由 Claude 于 11-27 续跑开始前查得，创建时间相同。续跑脚本在结束时读到的会是新的索引摘要，写报告时需要更正。
 - **真实模型只读不改**：智能体的历史截断让模型反复重读同一文件。已加入工作步骤和"只读不改"提示。是否"必须改了代码才算候选"，作为后续研究预登记条款的候选，MVP-0.1 不加。
+
+## D-016 · 席位智能体换成开源 pi，并提高预算（2026-11-27，Claude，依用户指示）
+- **用户决定**：容器席位换用成熟的开源 pi coding agent（`@earendil-works/pi-coding-agent` 1.5.2，MIT 许可）来驱动 DeepSeek。契约见 `docs/design/pi-seat.md`。网关、计量、隔离、守护进程、holdout 与评测都不变；lite agent 保留为另一种 harness。
+- **预算**：pi 每轮都会重发完整上下文。真实运行的卡上限为 1,500,000 token，`max_turns` 为 150；全局上限从 1,000,000 提到 5,000,000（此前已用 179,822）。用户此前明确表示"不用考虑额度问题"。
+- **会话时长**：网关令牌的 15 分钟窗口保持不变（D-014），pi 会话的墙钟上限为 780 秒。
+- **已知不稳定**：`lab/runner/tests/test_execution.py::test_runner_sigkill_after_live_receipt` 在机器负载高时偶尔失败（崩溃时序断言）。单独连续跑 3 次都通过，它不涉及 Docker，也不涉及 D-015 的改动。
