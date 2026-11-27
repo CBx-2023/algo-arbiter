@@ -1,0 +1,16 @@
+{
+ "defaultProvider": "gateway",
+ "defaultModel": "deepseek-flash",
+ "defaultThinkingLevel": "off",
+ "defaultProjectTrust": "never",
+ "enableInstallTelemetry": false,
+ "enableAnalytics": false,
+ "cacheWarming": "off",
+ "quietStartup": true,
+ "shellPath": "/bin/bash",
+ "compaction": {"enabled": true, "reserveTokens": 83072, "keepRecentTokens": 20000},
+ "retry": {"enabled": true, "maxRetries": 2, "baseDelayMs": 2000, "maxAgentDelayMs": 10000,
+           "provider": {"timeoutMs": 180000, "maxRetries": 0}},
+ "httpIdleTimeoutMs": 180000,
+ "images": {"blockImages": true}
+}

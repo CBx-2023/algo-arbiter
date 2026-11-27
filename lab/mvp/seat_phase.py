@@ -8,7 +8,10 @@ One call runs, in this order and on a fresh D3 authority:
 2. the seat workspace is seeded with exactly the six BGA source files;
 3. the operator registers the seats and issues one ``freeze_receipt`` card whose input is the
    generator v1 dev catalog (rules ``ding-m0-per-unit-at-batch-none``, the holdout family);
-4. lab-lite-agent in ``--code`` mode reads, edits, dev.runs, freezes and calls task.done;
+4. the seat harness reads, edits, dev.runs, freezes and calls task.done: ``harness="lite"`` runs
+   lab-lite-agent in ``--code`` mode; ``harness="pi"`` runs the pinned pi coding agent
+   (docs/design/pi-seat.md, ops/seat/pi) under a hard 780 s wall cap, and only the card state
+   decides delivery;
 5. operator machine review (production Referee signatures for every assigned case on exactly
    the frozen bundle), acceptance card, and the independent auditor's deliverable.read and
    task.accept;
@@ -16,8 +19,9 @@ One call runs, in this order and on a fresh D3 authority:
    manifest digest and returned.
 
 ``root`` receives result.json (the return value, files base64), evidence.json (trace, meter,
-isolation and key-scan proofs, event history) and seat-l0.tar (an export of the D3 L0 and dev-run
-Referee ledgers). The live L0 is a Docker volume, so ownership and modes inside it are those the
+isolation and key-scan proofs, event history), seat-l0.tar (an export of the D3 L0 and dev-run
+Referee ledgers) and, for pi, pi-events.jsonl (its bounded JSONL event stream with both seat
+credentials redacted). The live L0 is a Docker volume, so ownership and modes inside it are those the
 daemon checked; see docs/reports/MVP-A.md.
 """
 from __future__ import annotations
@@ -47,7 +51,16 @@ MODES = {
     True: {"params": {"pop_size": 40, "max_iter": 100, "decoder": "faithful"}, "run_seconds": 60,
            "max_turns": 60, "deadline_minutes": 55, "agent_timeout": 1800, "soft_seconds": 540},
 }
+# pi (D-016): every turn resends the whole context, so the card gets far more tokens and turns.
+PI_MODES = {False: {"max_turns": 40, "deliver_by_s": 600}, True: {"max_turns": 150, "deliver_by_s": 600}}
+PI_CAP_S = 780            # D-014/D-016: the gateway credential expires 15 min after the seat lease began
+TOKEN_LIFETIME_S = 900
+PI_FAKE_POLICY = "ops.seat.pi.fake_policy:respond"
+GLOBAL_LIMIT = 5_000_000  # D-016
 RESULT, EVIDENCE, STARTED, EXPORT = "result.json", "evidence.json", "started.json", "seat-l0.tar"
+PI_EVENTS = "pi-events.jsonl"
+PI_EVENT_BYTES = 16 * 1024 * 1024
+PI_EVIDENCE_EVENTS = 1_500
 
 
 class SeatPhaseError(RuntimeError):
@@ -129,7 +142,7 @@ def _prepare_root(root: Path, real: bool) -> None:
             raise SeatPhaseError(f"{root} is not a directory")
         present = {p.name for p in root.iterdir()}
         if present:
-            if present - {STARTED, EVIDENCE, EXPORT, "." + EVIDENCE + ".tmp", "." + RESULT + ".tmp"}:
+            if present - {STARTED, EVIDENCE, EXPORT, PI_EVENTS, "." + EVIDENCE + ".tmp", "." + RESULT + ".tmp"}:
                 raise SeatPhaseError(f"{root} holds files that are not from a seat phase")
             started = json.loads((root / STARTED).read_bytes()) if STARTED in present else {}
             if real or started.get("real"):
@@ -158,48 +171,145 @@ def _export_l0(box, path: Path) -> None:
     os.chmod(path, 0o600)
 
 
+def _compact(value, limit=2000, items=60):
+    """A bounded copy of one JSON event: long strings and lists are cut, with their size noted."""
+    if isinstance(value, str):
+        return value if len(value) <= limit else value[:limit] + f"…[{len(value)} chars]"
+    if isinstance(value, list):
+        out = [_compact(v, limit, items) for v in value[:items]]
+        return out + ([f"…[{len(value)} items]"] if len(value) > items else [])
+    if isinstance(value, dict):
+        return {k: _compact(v, limit, items) for k, v in value.items()}
+    return value
+
+
+def pi_summary(lines):
+    """Bounded evidence from pi's JSONL stream (already redacted): events, turns, tool calls, final text."""
+    events, turns, tools, counts, harness, unparsed = [], [], [], {}, [], 0
+    final = None
+    for line in lines:
+        try:
+            event = json.loads(line)
+            kind = event["type"]
+        except (ValueError, KeyError, TypeError):
+            unparsed += 1
+            continue
+        counts[kind] = counts.get(kind, 0) + 1
+        if kind == "seat_harness":
+            harness.append(_compact(event, 4000))
+        elif kind == "message_end" and (event.get("message") or {}).get("role") == "assistant":
+            msg = event["message"]
+            usage = msg.get("usage") or {}
+            content = msg.get("content") or []
+            turns.append({"stop": msg.get("stopReason"), "error": _compact(msg.get("errorMessage"), 300),
+                          "usage": {k: usage.get(k) for k in ("input", "output", "totalTokens")},
+                          "tools": [c.get("name") for c in content if c.get("type") == "toolCall"]})
+            texts = [c.get("text", "") for c in content if c.get("type") == "text"]
+            if texts:
+                final = _compact("".join(texts), 1000)
+        elif kind == "tool_execution_end":
+            result = event.get("result") or {}
+            text = "".join(c.get("text", "") for c in result.get("content") or [] if isinstance(c, dict))
+            tools.append({"tool": event.get("toolName"), "is_error": bool(event.get("isError")),
+                          "ms": event.get("durationMs"), "result": _compact(text, 600)})
+        elif kind == "tool_execution_start":
+            args = event.get("args") or {}
+            if isinstance(args, dict):
+                args = {k: _compact(v, 300, 8) for k, v in args.items()}
+            tools.append({"tool": event.get("toolName"), "start": True, "args": args})
+        if kind == "agent_end":
+            event = {"type": kind, "messages": len(event.get("messages") or []), "willRetry": event.get("willRetry")}
+        if len(events) < PI_EVIDENCE_EVENTS:
+            events.append(_compact(event, 1500, 20))
+    return {"events": events, "turns": turns, "tools": tools, "counts": counts, "harness": harness,
+            "final_text": final, "unparsed": unparsed}
+
+
+def _settled_meter(box, task_id, wait_s=240):
+    """The gateway report once no admitted request is still in flight (a cut pi may leave one)."""
+    until = time.monotonic() + wait_s
+    while True:
+        meter = json.loads(box.gateway([*GATEWAY, "report", "--state", "/meter"]))
+        if meter["reserved_unconfirmed"] == 0 or time.monotonic() > until:
+            return meter
+        time.sleep(2)
+
+
+def task_prompt(cfg, cases, params, deliver_by_s):
+    return ("Card " + cfg["task_id"] + ". " + cfg["goal"] + "\n\nDev cases: " + ", ".join(cases)
+            + ". Solver params (fixed): " + json.dumps(params, separators=(",", ":")) + ". The unmodified code was "
+            "already started on every case for you; `seat cases` shows the base objectives when they finish.\n"
+            "Start now: grep and read the part of solvers/bga/ you want to change, make one small edit, then "
+            "`seat run --all`, `seat result --wait`, `seat freeze`, `seat done`. Deliver before "
+            f"{deliver_by_s} s; the session is killed at the cap.")
+
+
 def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases: list[str] | None,
-                   token_budget: int = 200_000) -> dict:
-    """Run (or reload) the seat phase under ``root``. See the module docstring and MVP.md §4A."""
+                   token_budget: int = 200_000, harness: str = "lite", pi_cap_s: int = PI_CAP_S,
+                   pi_fake_policy: str = PI_FAKE_POLICY) -> dict:
+    """Run (or reload) the seat phase under ``root``. See the module docstring and MVP.md §4A.
+
+    ``harness`` selects the seat agent ("lite" stays the default). For "pi", ``pi_cap_s`` (at most 780)
+    and ``pi_fake_policy`` (fake mode only) exist for tests; a study passes neither.
+    """
     from lab.daemon.catalogs import GEN_CATALOG, GEN_DEV
     from ops.seat.container_seat import SeatContainers
 
     root = Path(root)
     if (root / RESULT).exists():
         return _load(root)
+    if harness not in ("lite", "pi"):
+        raise ValueError("harness is 'lite' or 'pi'")
     cases = list(DEFAULT_DEV_CASES if dev_cases is None else dev_cases)
     if not 1 <= len(cases) <= 8 or len(set(cases)) != len(cases):
         raise ValueError("expected 1-8 distinct dev case names")
-    if type(token_budget) is not int or not 1_000 <= token_budget <= 1_000_000:
+    if type(token_budget) is not int or not 1_000 <= token_budget <= GLOBAL_LIMIT:
         raise ValueError("token_budget must be an integer within the global limit")
+    if type(pi_cap_s) is not int or not 10 <= pi_cap_s <= PI_CAP_S or (real and pi_fake_policy != PI_FAKE_POLICY):
+        raise ValueError("pi_cap_s is 10-780 s; the fake pi policy applies only in fake mode")
     deps = Path(linux_deps) if linux_deps is not None else DEFAULT_LINUX_DEPS
     if not (deps / "jsonschema").is_dir() or not (deps / "psutil").is_dir():
         raise SeatPhaseError(f"Linux seat dependencies not found at {deps}; build them as ops/seat/WORKSPACE.md shows")
-    mode = MODES[bool(real)]
+    pi_image = None
+    if harness == "pi":
+        from ops.seat.pi.build import PI_IMAGE, PiImageError, ensure_pi_image
+        try:
+            pi_image = ensure_pi_image(PI_IMAGE)
+        except PiImageError as exc:
+            raise SeatPhaseError(str(exc)) from None
+    mode = dict(MODES[bool(real)], **(PI_MODES[bool(real)] if harness == "pi" else {}))
     params = mode["params"]
     ids = identities(root)
     base = base_files()
     base_digest = bundle_digest(base)
     _prepare_root(root, bool(real))
     _write_json(root / STARTED, {"real": bool(real), "started_ms": time.time_ns() // 1_000_000,
-                                 "state_volume": ids["state_volume"] if real else None, **ids})
+                                 "state_volume": ids["state_volume"] if real else None, "harness": harness, **ids})
     runs = 5 * len(cases)
     budget = {"dev_runs": runs, "cpu_seconds": runs * mode["run_seconds"], "wall_seconds": runs * mode["run_seconds"],
               "max_turns": mode["max_turns"], "tokens": {"limit": token_budget, "enforcement": "hard"}}
     cfg = {**{k: ids[k] for k in ("task_id", "peer_task", "review_id", "seat_id")}, "cases": cases,
            "catalog": GEN_CATALOG, "goal": goal(cases, params), "budget": budget,
            "deadline_minutes": mode["deadline_minutes"], "required_files": ["solvers/bga/__main__.py"]}
-    evidence = {"phase": "real" if real else "fake", "model": MODEL, "thinking": "disabled", **ids,
-                "config": cfg, "base_digest": base_digest}
+    evidence = {"phase": "real" if real else "fake", "model": MODEL, "thinking": "disabled", "harness": harness,
+                **ids, "config": cfg, "base_digest": base_digest}
+    if harness == "pi":
+        from ops.seat.pi.build import PI_VERSION
+        evidence["pi"] = {"version": PI_VERSION, "image": pi_image}
 
     def save():
         _write_json(root / EVIDENCE, evidence)
 
     kwargs = ({"phase": "real", "state_volume": ids["state_volume"],
                "key_file": Path.home() / ".sapper-lab/secrets/deepseek.key"} if real else {"phase": "fake"})
+    if harness == "pi":
+        kwargs.update(harness="pi", pi_image=pi_image,
+                      **({} if real else {"fake_scenario": "tools", "fake_policy": pi_fake_policy}))
+    else:
+        kwargs.setdefault("fake_scenario", "code")
     with SeatContainers(REPO, deps, seat_id=ids["seat_id"], seed_files=[Path(f).name for f in BGA_FILES],
-                        dataset=GEN_DEV / "catalog.json", fake_scenario="code",
-                        tasks=(ids["task_id"], ids["peer_task"]), prefix="mvp", **kwargs) as box:
+                        dataset=GEN_DEV / "catalog.json", tasks=(ids["task_id"], ids["peer_task"]), prefix="mvp",
+                        **kwargs) as box:
         evidence.update(state_volume=box.state_volume, meter_volume=box.gateway_state_volume)
         save()
         if real:
@@ -207,6 +317,7 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
             if any(row["task_id"] == ids["task_id"] or row["seat_id"] == ids["seat_id"] for row in prior["requests"]):
                 raise SeatPhaseError("the global meter already holds requests for this seat or card")
             evidence["global_before"] = prior["global_committed"]
+        leased = time.monotonic()  # the seat lease, and so the gateway credential's lifetime, starts here
         versions = json.loads(box.operator([*OPERATOR, "prepare"], data=json.dumps(cfg)))
         box.generation, box.peer_generation = versions[ids["seat_id"]], versions["seat-lite-check"]
         evidence["same_role_checks"] = box.check_peers()
@@ -215,40 +326,90 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
                      "--seat-id", box.seat_id, "--generation", str(box.generation), "--task-id", ids["task_id"],
                      "--token-file", "/run/operator/gateway.token"])
         save()
-        agent_args = ["--code", "--cases", *cases, "--catalog", GEN_CATALOG,
-                      "--params", json.dumps(params, separators=(",", ":")),
-                      "--cpu-seconds", str(mode["run_seconds"]), "--wall-seconds", str(mode["run_seconds"]),
-                      "--soft-seconds", str(mode["soft_seconds"])]
-        execution = box.agent(ids["task_id"], model=MODEL, max_turns=mode["max_turns"],
-                              foreign_task_id=ids["peer_task"], extra_args=agent_args,
-                              timeout=mode["agent_timeout"],
-                              on_preflight=lambda o: (evidence.setdefault("preflight", []).append(o), save()))
-        trace = []
-        for line in execution["output"].splitlines():
-            try:
-                trace.append(json.loads(line))
-            except ValueError:
-                trace.append({"event": "unparsed_output"})
-        evidence.update(trace=trace, isolation=execution["isolation"], exit_code=execution["exit_code"])
-        meter = json.loads(box.gateway([*GATEWAY, "report", "--state", "/meter"]))
+        preflight = lambda o: (evidence.setdefault("preflight", []).append(o), save())  # noqa: E731
+        if harness == "lite":
+            agent_args = ["--code", "--cases", *cases, "--catalog", GEN_CATALOG,
+                          "--params", json.dumps(params, separators=(",", ":")),
+                          "--cpu-seconds", str(mode["run_seconds"]), "--wall-seconds", str(mode["run_seconds"]),
+                          "--soft-seconds", str(mode["soft_seconds"])]
+            execution = box.agent(ids["task_id"], model=MODEL, max_turns=mode["max_turns"],
+                                  foreign_task_id=ids["peer_task"], extra_args=agent_args,
+                                  timeout=mode["agent_timeout"], on_preflight=preflight)
+            trace = []
+            for line in execution["output"].splitlines():
+                try:
+                    trace.append(json.loads(line))
+                except ValueError:
+                    trace.append({"event": "unparsed_output"})
+            evidence.update(trace=trace, isolation=execution["isolation"], exit_code=execution["exit_code"])
+            meter = json.loads(box.gateway([*GATEWAY, "report", "--state", "/meter"]))
+        else:
+            isolation = box.preflight(ids["task_id"], ids["peer_task"], preflight)
+            evidence["isolation"] = isolation
+            cap = min(pi_cap_s, int(TOKEN_LIFETIME_S - (time.monotonic() - leased)) - 60)
+            if cap < 60:
+                raise SeatPhaseError("too little of the gateway credential's lifetime is left to start pi")
+            card = {"task_id": ids["task_id"], "cases": cases, "catalog": GEN_CATALOG, "entry": ENTRY,
+                    "params": params, "seed": 1, "cpu_seconds": mode["run_seconds"],
+                    "wall_seconds": mode["run_seconds"], "deliver_by_s": min(mode["deliver_by_s"], cap - 60),
+                    "result_wait_s": min(240, mode["run_seconds"] + 120)}
+            spec = {"card": card, "prompt": task_prompt(cfg, cases, params, card["deliver_by_s"]), "base_run": True}
+            evidence["pi"].update(cap_s=cap, card=card, prompt=spec["prompt"])
+            save()
+            execution = box.pi_session(spec, cap)
+            meter = _settled_meter(box, ids["task_id"])
+            scan = box.token_scan({"stream": execution["output"], "stderr": execution["stderr"]},
+                                  redact=True, work=True)
+            stream = scan["redacted"]["stream"][:PI_EVENT_BYTES]
+            fd = os.open(root / PI_EVENTS, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "wb") as out:
+                out.write(stream)
+            summary = pi_summary(stream.decode("utf-8", "replace").splitlines())
+            trace = summary["turns"]
+            evidence["pi"].update(
+                exit_code=execution["exit_code"], host_cut=execution["host_cut"], wall_s=execution["wall_s"],
+                stderr=scan["redacted"]["stderr"].decode("utf-8", "replace")[-4000:],
+                stream_bytes=len(execution["output"]), summary=summary,
+                token_scan={"stream": scan["hits"]["stream"], "stderr": scan["hits"]["stderr"],
+                            "workspace": scan["work"]})
+            evidence.update(trace=trace, exit_code=execution["exit_code"])
+            save()
+            if scan["work"]["hits"]:
+                raise SeatPhaseError("a seat or gateway credential was written into the workspace")
         rows = [r for r in meter["requests"] if r["task_id"] == ids["task_id"]]
         evidence["meter"] = {"rows": rows, "global_committed": meter["global_committed"],
                              "reserved_unconfirmed": meter["reserved_unconfirmed"], "denials": meter.get("denials")}
         evidence["key_audit"] = box.audit_logs()
         save()
-        turns = [r for r in trace if r.get("event") == "turn"]
-        if (len(turns) != len(rows) or len(rows) > mode["max_turns"] or meter["reserved_unconfirmed"] != 0
-                or meter["global_committed"] > 1_000_000 or sum(r["total_tokens"] for r in rows) > token_budget
-                or any(r["status"] != "reported" or r["seat_id"] != ids["seat_id"] for r in rows)
-                or any([t["usage"][f] for t in turns] != [r[f] for r in rows]
-                       for f in ("prompt_tokens", "completion_tokens", "total_tokens"))):
+        limit = meter.get("global_limit", GLOBAL_LIMIT)
+        if (len(rows) > mode["max_turns"] or meter["reserved_unconfirmed"] != 0
+                or meter["global_committed"] > limit or sum(r["total_tokens"] for r in rows) > token_budget
+                or any(r["status"] != "reported" or r["seat_id"] != ids["seat_id"] for r in rows)):
             raise SeatPhaseError("model turns, provider usage and budget ledger disagree")
+        if harness == "lite":
+            turns = [r for r in trace if r.get("event") == "turn"]
+            if len(turns) != len(rows) or any([t["usage"][f] for t in turns] != [r[f] for r in rows]
+                                              for f in ("prompt_tokens", "completion_tokens", "total_tokens")):
+                raise SeatPhaseError("model turns, provider usage and budget ledger disagree")
+        else:
+            # pi's own usage per assistant response must be the gateway's; a session cut at the cap may
+            # leave one admitted request pi never saw, and real pi may retry or compact.
+            seen = [(t["usage"]["input"], t["usage"]["output"], t["usage"]["totalTokens"]) for t in trace
+                    if t["usage"].get("totalTokens")]
+            metered = [(r["prompt_tokens"], r["completion_tokens"], r["total_tokens"]) for r in rows]
+            agree = seen == metered or (len(metered) == len(seen) + 1 and metered[:len(seen)] == seen)
+            evidence["pi"]["usage_agreement"] = agree
+            if not real and not agree:
+                raise SeatPhaseError("pi turns, provider usage and budget ledger disagree")
         if any(r.get("provider_secret_scan") != "passed" for r in evidence["key_audit"].values()):
             raise SeatPhaseError("provider secret scan did not pass")
         usage = {"turns": len(rows), "input_tokens": sum(r["prompt_tokens"] for r in rows),
                  "output_tokens": sum(r["completion_tokens"] for r in rows)}
+        history = json.loads(box.operator([*OPERATOR, "history"], data=json.dumps(cfg)))
+        own = [e for e in history if e["task_id"] == ids["task_id"]]
+        delivered = bool(own) and own[-1]["to"] == "delivered"
         accepted, files, freeze, verified, decision = False, {}, {}, None, None
-        if execution["exit_code"] == 0 and turns:
+        if (delivered if harness == "pi" else execution["exit_code"] == 0 and trace):
             verified = json.loads(box.operator([*OPERATOR, "review"], data=json.dumps(cfg)))
             reply = json.loads(box.operator([*OPERATOR, "accept"], uid=(21003, 22003),
                                             data=json.dumps({"config": cfg, "expected": verified})))
@@ -259,19 +420,39 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
             _check_artifact(files, reply["manifest"], verified["frozen"])
             accepted = (decision["state"], decision["task_id"]) == ("accepted", ids["task_id"])
             freeze = verified["freeze"]
-        history = json.loads(box.operator([*OPERATOR, "history"], data=json.dumps(cfg)))
+            history = json.loads(box.operator([*OPERATOR, "history"], data=json.dumps(cfg)))
         evidence.update(verified=verified, decision=decision, history=history)
+        if harness == "pi":
+            leaks = box.token_scan({"artifact/" + k: v for k, v in files.items()})["hits"]
+            evidence["pi"]["token_scan"]["artifact"] = {k: v for k, v in leaks.items() if any(v.values())}
+            save()
+            final = box.token_scan({"evidence": (root / EVIDENCE).read_bytes(), "events": (root / PI_EVENTS).read_bytes()})
+            evidence["pi"]["token_scan"]["files"] = final["hits"]
+            if evidence["pi"]["token_scan"]["artifact"] or any(any(v.values()) for v in final["hits"].values()):
+                save()
+                raise SeatPhaseError("a seat or gateway credential reached the artifact or the evidence")
         save()
         _export_l0(box, root / EXPORT)
     events = [{"task_id": e["task_id"], "attempt": e["attempt"], "seq": e["seq"], "from": e["from"], "to": e["to"],
                "actor": e["actor"]["id"]} for e in history]
-    stop = next((r for r in reversed(trace) if r.get("event") == "stop"), {})
+    if harness == "lite":
+        stop = next((r for r in reversed(trace) if r.get("event") == "stop"), {})
+        stop = {k: stop.get(k) for k in ("status", "turns", "errors", "error")}
+    else:
+        exit_rec = next((h for h in reversed(summary["harness"]) if h.get("event") == "exit"), {})
+        errors = sum(1 for t in summary["tools"] if t.get("is_error"))
+        status = ("delivered" if delivered else "host_cut" if execution["host_cut"]
+                  else "cap" if exit_rec.get("reason") == "cap" else "exited")
+        stop = {"status": status, "turns": len(trace), "errors": errors,
+                "error": next((t["error"] for t in reversed(trace) if t.get("error")), None)}
     out = {"freeze": freeze, "accepted": accepted,
            "artifact": {"files": files, "entry": ENTRY, "params": params, "bundle": freeze.get("artifact")},
            "base_digest": base_digest, "usage": usage, "events": events,
-           "task_id": ids["task_id"], "stop": {k: stop.get(k) for k in ("status", "turns", "errors", "error")},
+           "task_id": ids["task_id"], "stop": stop, "harness": harness,
            "dev_results": (verified or {}).get("cases", []),
            "changed_files": sorted(k for k in files if base.get(k) != files[k]) if accepted else []}
+    if harness == "pi":
+        out["pi"] = {"version": evidence["pi"]["version"], "image": pi_image, "cap_s": evidence["pi"]["cap_s"]}
     _write_json(root / RESULT, dict(out, artifact=dict(out["artifact"], files={
         k: base64.b64encode(v).decode("ascii") for k, v in files.items()})))
     (root / STARTED).unlink()

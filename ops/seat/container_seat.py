@@ -1,9 +1,11 @@
 """One D3 seat on an isolated Docker bridge. Only its model gateway has an egress network."""
+import base64
 from contextlib import ExitStack
 import hashlib
 import json
 import os
 from pathlib import Path
+import selectors
 import socket
 import stat
 import sys
@@ -17,6 +19,12 @@ MODEL = "deepseek-flash"
 GLOBAL_VOLUME = "sapper-lab-d010-model-budget"
 HARDEN = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
           "--pids-limit", "96", "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=64m"]
+# The pi seat (docs/design/pi-seat.md): node needs more threads and memory than the lite loop; its private
+# HOME (pi agent dir, seat card and state) is a tmpfs owned by the seat user, never part of /work.
+PI_HARDEN = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+             "--pids-limit", "256", "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=256m",
+             "--tmpfs", "/home/seat:rw,nosuid,nodev,noexec,mode=0700,uid=21001,gid=22001,size=64m"]
+LITE_FILES = ("__init__.py", "__main__.py", "agent.py", "tools.py")
 PROXY_FREE = [arg for name in ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
               for arg in ("-e", name + "=")] + ["-e", "NO_PROXY=*", "-e", "no_proxy=*"]
 
@@ -79,10 +87,17 @@ class SeatContainers:
     def __init__(self, repo, linux_deps, *, phase="fake", state_volume=None,
                  gateway_state_volume=None, key_file=None, resume_preflight=False, seat_id=None,
                  seed_files=None, dataset=None, fake_scenario="pilot", tasks=("M1-10a-work", "M1-10a-peer"),
-                 prefix="sl10a"):
+                 prefix="sl10a", harness="lite", pi_image=None, fake_policy=None):
         """Defaults reproduce the M1-10a pilot. The MVP code card passes its own seat id, the
         exact BGA seed files (basenames under solvers/bga), the dev catalog file to mount,
-        the fake scenario and its (work, peer) task ids."""
+        the fake scenario and its (work, peer) task ids. ``harness="pi"`` runs the agent
+        container from ``pi_image`` (ops/seat/pi) instead of the lite loop; its fake upstream
+        uses the ``tools`` scenario with ``fake_policy`` (module:function)."""
+        if harness not in ("lite", "pi") or (harness == "pi") != bool(pi_image):
+            raise ValueError("harness is lite, or pi with its seat image")
+        if (fake_scenario == "tools") != bool(fake_policy) or (fake_scenario == "tools" and phase != "fake"):
+            raise ValueError("the tools fake scenario takes a policy, and only in the fake phase")
+        self.harness, self.pi_image, self.fake_policy = harness, pi_image, fake_policy
         if phase not in ("fake", "real") or (phase == "fake" and key_file is not None):
             raise ValueError("fake seats use an offline fake upstream without a key-file")
         if resume_preflight and (phase != "real" or not state_volume):
@@ -95,7 +110,7 @@ class SeatContainers:
                                                for f in self.seed_files):
             raise ValueError("seed files are basenames of Python modules under solvers/bga")
         self.dataset = Path(dataset) if dataset else None
-        if fake_scenario not in ("pilot", "code"):
+        if fake_scenario not in ("pilot", "code", "tools"):
             raise ValueError("unknown fake upstream scenario")
         self.fake_scenario = fake_scenario
         self.tasks = tuple(tasks)
@@ -237,7 +252,8 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
             self._container(self.prefix + "-upstream", [
                 "--network", self.outside, "--network-alias", "fake-upstream", "--user", self.op_user,
                 *HARDEN, *PROXY_FREE, *bind(self.repo/"ops/seat", "/app/ops/seat"), "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
-                "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001", "--scenario", self.fake_scenario])
+                "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001", "--scenario", self.fake_scenario,
+                *(["--policy", self.fake_policy] if self.fake_policy else [])])
             self._wait(self.prefix + "-upstream", "import socket;socket.create_connection(('127.0.0.1',8001),timeout=1).close()")
             gw_mode = ["serve-fake", "--upstream", "http://fake-upstream:8001/v1/chat/completions"]
             secret = []
@@ -318,15 +334,20 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
                *vol(self._authvol, "/tokens", False), *vol(self._issuevol, "/issuer", False), IMAGE, "python", "-B", "-c", chown_tokens)
         release = self.dataset or self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
         label = "sha256:" + hashlib.sha256(release.read_bytes()).hexdigest()
-        lite_files = [arg for source in ("__init__.py", "__main__.py", "agent.py", "tools.py")
-                      for arg in bind(self.repo/"lab/agents/lite"/source, "/app/lab/agents/lite/"+source)]
+        if self.harness == "pi":
+            # pi, seat and its launcher are baked into the pinned image; only the lab client is mounted.
+            harden, memory, image, harness_files = PI_HARDEN, "1g", self.pi_image, []
+        else:
+            harden, memory, image = HARDEN, "256m", IMAGE
+            harness_files = [arg for source in LITE_FILES
+                             for arg in bind(self.repo/"lab/agents/lite"/source, "/app/lab/agents/lite/"+source)]
         # The agent sees precisely one socket inode, two personal credentials,
         # its work volume, published code and the data assigned to the seat.
         self._container(self.agent_name, [
             "--network", self.inside, "--dns", "127.0.0.1", "--dns-option", "attempts:1",
-            "--dns-option", "timeout:1", "--user", f"{self.seat_uid}:{self.seat_gid}", *HARDEN, *PROXY_FREE,
-            "--memory", "256m", "--cpus", "1", *vol(self._workvol, "/work", False),
-            *lite_files,
+            "--dns-option", "timeout:1", "--user", f"{self.seat_uid}:{self.seat_gid}", *harden, *PROXY_FREE,
+            "--memory", memory, "--cpus", "1", *vol(self._workvol, "/work", False),
+            *harness_files,
             *bind(self.repo/"lab/daemon/client.py", "/app/lab/daemon/client.py"),
             *bind(release, "/inputs/dataset/"+label),
             *bind(self.repo/"packages/scheduling/releases.lock.json", "/package/releases.lock.json"),
@@ -336,7 +357,7 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
             "-e", "PYTHONPATH=/app", "-e", "LAB_SEAT_SOCKET=/run/seat.sock", "-e", "LAB_SEAT_ID="+self.seat_id,
             "-e", "LAB_SEAT_GENERATION="+str(self.generation), "-e", "LAB_SEAT_TOKEN_FILE=/run/seat.token",
             "-e", "LAB_GATEWAY_URL=http://gateway:8000/v1", "-e", "LAB_GATEWAY_TOKEN_FILE=/run/gateway.token",
-            "-w", "/work", IMAGE, "python", "-B", "-c", "import time;time.sleep(3600)"])
+            "-w", "/work", image, "python", "-B", "-c", "import time;time.sleep(3600)"])
 
     def isolation(self, task_id, foreign_task_id=None):
         cfg = json.loads(stdout(docker("inspect", self.agent_name)))[0]
@@ -352,10 +373,14 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         mounts = sorted((m["Destination"], bool(m["RW"])) for m in cfg["Mounts"])
         expected = {"/work", "/package/releases.lock.json", "/app/lab/daemon/client.py", "/run/seat.sock",
                     "/run/seat.token", "/run/gateway.token"}
-        expected.update("/app/lab/agents/lite/"+f for f in ("__init__.py","__main__.py","agent.py","tools.py"))
+        if self.harness == "lite":
+            expected.update("/app/lab/agents/lite/"+f for f in LITE_FILES)
         if set(dest for dest,_ in mounts if not dest.startswith("/inputs/dataset/")) != expected or any(
                 rw for dest,rw in mounts if dest != "/work") or not cfg["HostConfig"]["ReadonlyRootfs"]:
             raise IsolationError("agent_mount_configuration")
+        if self.harness == "pi" and (set(cfg["HostConfig"].get("Tmpfs") or {}) != {"/tmp", "/home/seat"}
+                                     or cfg["Image"] != self.pi_image):
+            raise IsolationError("agent_pi_container_configuration")
         if self.phase == "real":
             check_provider_bind(gw, cfg, self.key_file)
             # Resolve on the operator host. The seat checks the actual address even when its own DNS is restricted.
@@ -365,6 +390,11 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         probe = (self.repo/"ops/seat/inspect_lite_container.py").read_bytes()
         facts = json.loads(stdout(docker("exec","-i",self.agent_name,"python","-B","-",self.phase,self.control_state,task_id,
                                       foreign_task_id or "Unassigned-pilot-task",*addresses,data=probe)))
+        if self.harness == "pi":
+            # pi itself (node) can reach the gateway and nothing else: no DNS, no registry, no pi.dev.
+            pi_probe = (self.repo/"ops/seat/pi/inspect_pi_container.py").read_bytes()
+            facts["pi"] = json.loads(stdout(docker("exec", "-i", self.agent_name, "python3", "-B", "-", *addresses,
+                                                   data=pi_probe, timeout=180)))
         return {**facts, "internal_network": True, "internal_members": ["agent","gateway"], "mounts": mounts}
 
     def audit_logs(self):
@@ -389,6 +419,15 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
 
     def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None, on_preflight=None,
               extra_args=(), timeout=1800):
+        proof = self.preflight(task_id, foreign_task_id, on_preflight)
+        cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
+                    "--task-id", task_id, "--model", model, "--max-turns", max_turns, *extra_args,
+                    timeout=timeout, check=False)
+        self._exec_log = cp.stdout + cp.stderr
+        return {"exit_code": cp.returncode, "output": stdout(cp), "isolation": proof}
+
+    def preflight(self, task_id, foreign_task_id=None, on_preflight=None):
+        """Deliver the credentials, start the agent container and prove its isolation."""
         def report(stage, status, **extra):
             if on_preflight:
                 on_preflight({"stage": stage, "status": status, **extra})
@@ -404,8 +443,76 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
             code = str(exc) if isinstance(exc, IsolationError) else type(exc).__name__
             report(stage, "failed", code=code)
             raise
-        cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
-                    "--task-id", task_id, "--model", model, "--max-turns", max_turns, *extra_args,
-                    timeout=timeout, check=False)
-        self._exec_log = cp.stdout + cp.stderr
-        return {"exit_code": cp.returncode, "output": stdout(cp), "isolation": proof}
+        return proof
+
+    def seat_kill_all(self):
+        """Kill every seat-user process in the agent container except its PID 1 (kill(-1) from a seat exec)."""
+        return docker("exec", "--user", f"{self.seat_uid}:{self.seat_gid}", self.agent_name, "python3", "-B", "-c",
+                      "import os,signal\ntry: os.kill(-1, signal.SIGKILL)\nexcept ProcessLookupError: pass",
+                      check=False, timeout=60).returncode
+
+    def seat_processes(self):
+        """Command names of the agent container's processes other than PID 1 and the probe itself."""
+        code = ("import os\nfor p in os.listdir('/proc'):\n"
+                "    if p.isdigit() and int(p) not in (1, os.getpid()):\n"
+                "        try: print(open('/proc/'+p+'/comm').read().strip())\n"
+                "        except OSError: pass")
+        return stdout(docker("exec", self.agent_name, "python3", "-B", "-c", code, timeout=60)).split()
+
+    def pi_session(self, spec, cap_s, *, grace_s=30, max_bytes=16 * 1024 * 1024):
+        """Run seat-pi once (spec: card, prompt, base_run) with a hard wall cap enforced here as well.
+
+        The launcher kills pi at ``cap_s``; independently, the host stops waiting at ``cap_s + grace_s`` and
+        in every case kills all remaining seat processes afterwards, so a model that kills its launcher
+        cannot outlive the cap. Output beyond ``max_bytes`` is discarded. Returns exit code, raw stdout
+        (bytes), stderr tail, wall seconds and whether the host had to cut the session.
+        """
+        body = json.dumps({**spec, "cap_s": int(cap_s)}).encode()
+        started = time.monotonic()
+        proc = subprocess.Popen(["docker", "exec", "-i", self.agent_name, "seat-pi"], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        proc.stdin.write(body)
+        proc.stdin.close()
+        chunks, size, err = [], 0, b""
+        host_cut = False
+        with selectors.DefaultSelector() as sel:
+            sel.register(proc.stdout, selectors.EVENT_READ, "out")
+            sel.register(proc.stderr, selectors.EVENT_READ, "err")
+            while sel.get_map():
+                if time.monotonic() > started + cap_s + grace_s:
+                    host_cut = True
+                    break
+                for key, _ in sel.select(1.0):
+                    chunk = os.read(key.fileobj.fileno(), 65536)
+                    if not chunk:
+                        sel.unregister(key.fileobj)
+                    elif key.data == "err":
+                        err = (err + chunk)[-65536:]
+                    elif size < max_bytes:
+                        chunks.append(chunk[:max_bytes - size])
+                        size += len(chunks[-1])
+        self.seat_kill_all()
+        if host_cut:
+            proc.kill()
+        try:
+            code = proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            code = proc.wait()
+        raw = b"".join(chunks)
+        self._exec_log = raw + err
+        return {"exit_code": None if host_cut else code, "output": raw, "stderr": err[-8192:],
+                "wall_s": round(time.monotonic() - started, 1), "host_cut": host_cut}
+
+    def token_scan(self, blobs, *, redact=False, work=False):
+        """Count (and optionally redact) the seat and gateway credentials in blobs, and in the workspace."""
+        payload = json.dumps({"blobs": {k: base64.b64encode(v).decode("ascii") for k, v in blobs.items()},
+                              "redact": redact})
+        cp = docker("run", "--rm", "-i", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
+                    "--cap-add", "DAC_OVERRIDE", "--read-only", *vol(self._authvol, "/tokens"),
+                    *vol(self._issuevol, "/issuer"), *(vol(self._workvol, "/work") if work else []),
+                    *bind(self.repo/"ops/seat/pi/token_scan.py", "/scan.py"), IMAGE,
+                    "python", "-B", "/scan.py", *(["--work"] if work else []), data=payload, timeout=300)
+        out = json.loads(stdout(cp))
+        out["redacted"] = {k: base64.b64decode(v) for k, v in out.get("redacted", {}).items()}
+        return out
