@@ -499,6 +499,8 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         except subprocess.TimeoutExpired:
             proc.kill()
             code = proc.wait()
+        proc.stdout.close()
+        proc.stderr.close()
         raw = b"".join(chunks)
         self._exec_log = raw + err
         return {"exit_code": None if host_cut else code, "output": raw, "stderr": err[-8192:],

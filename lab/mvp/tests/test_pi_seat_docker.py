@@ -181,7 +181,13 @@ class FakePiSeatPhase(unittest.TestCase):
         rows = self.evidence["meter"]["rows"]
         self.assertTrue(self.evidence["pi"]["usage_agreement"])
         self.assertEqual(self.out["usage"]["turns"], len(rows))
-        self.assertEqual(len(rows), 10)
+        # Nine tool-calling turns; the gateway refuses the tenth request because the card is delivered,
+        # which ends pi without spending anything.
+        self.assertEqual(len(rows), 9)
+        turns = self.evidence["pi"]["summary"]["turns"]
+        self.assertEqual((len(turns), turns[-1]["stop"]), (10, "error"))
+        self.assertIn("inactive_seat_or_card", turns[-1]["error"])
+        self.assertIsNone(self.out["stop"]["error"])
         self.assertLessEqual(sum(r["total_tokens"] for r in rows), 1_500_000)
         self.assertTrue(all(r["provider_secret_scan"] == "passed" for r in self.evidence["key_audit"].values()))
         self.assertEqual(self.evidence["config"]["budget"]["max_turns"], 40)

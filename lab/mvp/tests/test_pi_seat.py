@@ -278,6 +278,8 @@ class SeatCli(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertLessEqual(self.clock.now, 1_000 + 780)
         self.assertIn("still running", out["next"])
+        self.assertIn("freeze a version that is valid on every case now", out["hurry"])
+        self.assertLess(out["deliver_in_s"], 0)
 
 
 class Launcher(unittest.TestCase):

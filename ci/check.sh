@@ -45,6 +45,12 @@ if [ -z "$SEAT_DEPS" ]; then
 fi
 MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_seat_phase lab.agents.lite.tests.test_docker_pilot lab.mvp.tests.test_e2e_fake
 printf "     %-20s %s\n" "MVP seat + e2e (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
+# Line P2: the pi seat image is built explicitly here (cached when unchanged; never implicitly mid-run, D-015),
+# then real pi drives the fake tool-call upstream through the gateway, the card and acceptance.
+run "$PY" -B -m ops.seat.pi.build
+grep "^BUILT sapper-lab-pi-seat" "$LOG" | tail -1 | sed 's/^/     /'
+MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_pi_seat_docker
+printf "     %-20s %s\n" "pi seat (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
 # MVP-B: the loop above already runs lab/mvp/tests (holdout evaluation via Runner + DockerBackend).
 # Fail closed if its suites are missing or import nothing, rather than running them twice.
 for t in test_holdout_eval_unit test_holdout_eval_docker; do

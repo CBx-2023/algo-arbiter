@@ -10,7 +10,7 @@
  "shellPath": "/bin/bash",
  "compaction": {"enabled": true, "reserveTokens": 83072, "keepRecentTokens": 20000},
  "retry": {"enabled": true, "maxRetries": 2, "baseDelayMs": 2000, "maxAgentDelayMs": 10000,
-           "provider": {"timeoutMs": 180000, "maxRetries": 0}},
- "httpIdleTimeoutMs": 180000,
+           "provider": {"timeoutMs": 280000, "maxRetries": 0}},
+ "httpIdleTimeoutMs": 280000,
  "images": {"blockImages": true}
 }

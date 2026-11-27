@@ -465,6 +465,7 @@ def main(argv=None, make=from_env, out=sys.stdout):
     sub.add_parser("done", help="deliver the frozen workspace (task.done)")
     sub.add_parser("init", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+    seat = None
     try:
         seat = make()
         if args.command == "run":
@@ -479,6 +480,12 @@ def main(argv=None, make=from_env, out=sys.stdout):
     except (OSError, ValueError, KeyError) as exc:
         answer, code = {"ok": False, "error": "client_error",
                         "message": f"{type(exc).__name__}: {str(exc)[:200]}; retry the same command"}, 2
+    left = seat.seconds_left() if seat is not None else None
+    if left and args.command != "init":
+        answer.setdefault("deliver_in_s", left["deliver_in_s"])
+        if left["deliver_in_s"] < 150 and answer.get("state") != "delivered":
+            answer["hurry"] = ("Time is almost up: freeze a version that is valid on every case now "
+                               "(seat freeze, then seat done); an undelivered card counts for nothing.")
     out.write(json.dumps(answer, ensure_ascii=False, separators=(",", ":")) + "\n")
     out.flush()
     return code

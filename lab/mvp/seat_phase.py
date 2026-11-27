@@ -346,12 +346,13 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
         else:
             isolation = box.preflight(ids["task_id"], ids["peer_task"], preflight)
             evidence["isolation"] = isolation
-            cap = min(pi_cap_s, int(TOKEN_LIFETIME_S - (time.monotonic() - leased)) - 60)
-            if cap < 60:
+            left = int(TOKEN_LIFETIME_S - (time.monotonic() - leased)) - 60
+            if left < min(pi_cap_s, 120):
                 raise SeatPhaseError("too little of the gateway credential's lifetime is left to start pi")
+            cap = min(pi_cap_s, left)
             card = {"task_id": ids["task_id"], "cases": cases, "catalog": GEN_CATALOG, "entry": ENTRY,
                     "params": params, "seed": 1, "cpu_seconds": mode["run_seconds"],
-                    "wall_seconds": mode["run_seconds"], "deliver_by_s": min(mode["deliver_by_s"], cap - 60),
+                    "wall_seconds": mode["run_seconds"], "deliver_by_s": min(mode["deliver_by_s"], max(cap - 120, cap // 2)),
                     "result_wait_s": min(240, mode["run_seconds"] + 120)}
             spec = {"card": card, "prompt": task_prompt(cfg, cases, params, card["deliver_by_s"]), "base_run": True}
             evidence["pi"].update(cap_s=cap, card=card, prompt=spec["prompt"])
@@ -443,8 +444,9 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
         errors = sum(1 for t in summary["tools"] if t.get("is_error"))
         status = ("delivered" if delivered else "host_cut" if execution["host_cut"]
                   else "cap" if exit_rec.get("reason") == "cap" else "exited")
+        # After task.done the gateway refuses the next request (inactive card): that is how pi stops.
         stop = {"status": status, "turns": len(trace), "errors": errors,
-                "error": next((t["error"] for t in reversed(trace) if t.get("error")), None)}
+                "error": None if delivered else next((t["error"] for t in reversed(trace) if t.get("error")), None)}
     out = {"freeze": freeze, "accepted": accepted,
            "artifact": {"files": files, "entry": ENTRY, "params": params, "bundle": freeze.get("artifact")},
            "base_digest": base_digest, "usage": usage, "events": events,
