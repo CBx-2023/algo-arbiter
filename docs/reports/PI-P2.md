@@ -23,10 +23,10 @@
 
 ```sh
 python -B -m ops.seat.pi.build
-# BUILT sapper-lab-pi-seat:v1 sha256:ac2dac1ac3314cbaa6d2b44a88c1ebcf12cf6f227045623d2f1117bf14507ad8 sha256:ad961ad0a5b95e8f50f2a798bd5d857b99e72084d2c5a690d0d3cb72a880f030
+# BUILT sapper-lab-pi-seat:v1 sha256:2f3cc74e95af9223d629d99772e900c7b16e5339fdf9db63893cce078116de7e sha256:ad961ad0a5b95e8f50f2a798bd5d857b99e72084d2c5a690d0d3cb72a880f030
 ```
 
-基础镜像固定为 `node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb`。镜像 ID 与 pi 版本写入 evidence 和返回值。
+基础镜像固定为 `node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb`。镜像 ID 与 pi 版本写入 evidence 和返回值。同一上下文摘要重建时，镜像 ID 可能变化（apt 包未固定版本，层缓存也可能被清掉），所以身份以 evidence 里的镜像 ID 为准。席位容器按 ID 创建，研究进行中即使 CI 重新打了标签，也不影响正在运行的阶段。
 
 ## pi 的命令行与配置
 
@@ -102,7 +102,7 @@ evidence 和返回值记录 `harness`、`pi.version`、`pi.image`、`pi.cap_s`�
 
 ## 全量 CI
 
-`PY=… ci/check.sh`：结果见文末。
+`PY=… ci/check.sh`（合入 `09738c4` 后的 `563aa2a`）：**全绿**，`ci: OK (251 frozen files)`。其中 lab/mvp/tests 64 项（单元测试，Docker 部分跳过），MVP seat + e2e（Docker）13 项，pi seat（Docker）9 项，lab/runner/tests 61 项。此前有一轮在 `lab/runner/tests/test_cold_gate.py::test_adopt_prepared_lease_do_not_execute_early_or_twice` 失败：主机负载约 12，用 2 s 等待求解器启动。本分支没有改动 lab/runner，同一测试在 `pi-gateway` 工作树中连跑 3 次都通过，在本分支单独连跑，4 次中 3 次通过。这属于 P1 所说的 runner 负载抖动，重跑后通过。
 
 ## 偏差（均已采用最接近的稳妥做法）
 
@@ -133,4 +133,5 @@ evidence 和返回值记录 `harness`、`pi.version`、`pi.image`、`pi.cap_s`�
 - **令牌窗口**：cap 从席位登记时刻倒推，提前 60 s 结束。从登记到 pi 启动之间的步骤（对照检查、隔离探测，其中 node 探测约 30 s，以及 base 运行）约 1 分钟，cap 仍能达到 780 s。
 - 模型可以绕过 `seat`，直接用 `lab freeze` 冻结未验证的代码；这时 operator review 会抛异常，real 根目录停在 started 状态，需要人工处理（与 lite 相同）。
 - 模型可能在 `/work` 里留下临时文件：说明已要求放到 `/tmp`；点文件不进快照。
+- pi 重试已关闭：上游一次瞬时错误（502 等）就会结束会话，本次运行不交付。这是为了不重复计费而有意接受的取舍；若真实运行显示需要重试，再按实测打开。
 - 真实 DeepSeek 的工具调用细节（参数 JSON 的质量、finish_reason 等）只在 P1 的 fixture 上验证过，第一次真实运行时要查看 `pi-events.jsonl`。
