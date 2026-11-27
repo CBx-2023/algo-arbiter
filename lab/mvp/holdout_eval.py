@@ -225,6 +225,26 @@ def _attempt_state(runner):
     return plans, finished, outcomes
 
 
+RETRY_PAUSE_S = 5
+RETRY_WAIT_S = 30
+
+
+def await_docker(client=None, *, pause=RETRY_PAUSE_S, limit=RETRY_WAIT_S, sleep=time.sleep, clock=time.monotonic):
+    """Before an infra retry: pause, then wait (bounded) until the Docker API answers /_ping. Returns readiness."""
+    from lab.sandbox.docker_api import DockerClient, DockerError
+    cli = client or DockerClient()
+    sleep(pause)
+    end = clock() + limit
+    while True:
+        try:
+            cli._request("GET", "/_ping", expected=(200,), raw_response=True)
+            return True
+        except (DockerError, OSError):
+            if clock() >= end:
+                return False
+            sleep(1)
+
+
 def _execute(make, items, concurrency, wall_seconds):
     """Run every pair arm to a final attempt. Returns {run_id: retry refusal message}."""
     runner, run = _scheduled_runner(make, wall_seconds)
@@ -240,6 +260,8 @@ def _execute(make, items, concurrency, wall_seconds):
             return
         while n < MAX_ATTEMPTS:
             n += 1
+            if n > 1:
+                await_docker()          # D-019: retry after the daemon answers again, not inside the same glitch
             try:
                 out = run(rid, n)
             except RunnerError as exc:

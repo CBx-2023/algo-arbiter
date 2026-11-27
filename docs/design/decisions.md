@@ -131,3 +131,12 @@
   - 对账只核对本卡的请求，`upstream_unconfirmed` 按预留全额计入；
   - 编排器把 `SeatPhaseError` 视为 `no_candidate`，holdout 不派生；
   - mvp-real-3 以 `no_candidate` 收尾，下一次真实研究使用 mvp-real-4。
+
+## D-019 · 评测在 Docker 抖动下的稳健性（2026-11-27，Claude）
+- **事实**：mvp-real-4 中，候选在计分的 24 对里 18 胜 6 负（p ≈ 0.006），但 3 对受 infra 影响，按预登记判为 `inconclusive`。故障是 Docker Desktop API 的瞬时 500，涉及创建、启动、暂停、查询镜像和删除容器；重试要么被立刻发起，要么因为清理失败被拒绝。
+- **决定**：
+  - DELETE 与 GET 一样做有界重试；
+  - infra 重试前暂停 5 秒，再等 `/_ping` 恢复（最多 30 秒）；
+  - 真实研究的评测并发设为 2，总墙钟 420 秒，写入研究文件作为预登记内容；
+  - 判定规则不变：仍然是"任何一对的 infra 故障没有消除，结论就是 inconclusive"，不放宽，也不对已完成的研究重新解读；
+  - 汇报任何结论时，都把全部真实研究一并列出。

@@ -59,6 +59,11 @@ class Retry(unittest.TestCase):
             self.client.inspect_image("t:v1")
         self.assertEqual((ctx.exception.status, len(FakeConn.calls)), (404, 1))
 
+    def test_idempotent_delete_is_retried(self):
+        FakeConn.script = [(500, b""), (204, b"")]
+        self.client.remove_container("abc")
+        self.assertEqual(FakeConn.calls, ["DELETE", "DELETE"])
+
     def test_non_idempotent_post_is_never_retried(self):
         FakeConn.script = [(500, b"")]
         with self.assertRaises(DockerError):
