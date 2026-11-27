@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import sys
 
+from lab.gateway.meter import GLOBAL_LIMIT
+
 from .container_seat import SeatContainers
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +19,7 @@ def previous_attempt(meter):
     rows = meter["requests"]
     generations = {r["generation"] for r in rows}
     if (len(rows) != 24 or len(generations) != 1 or meter["admitted_turns"] != 24
-            or meter["global_limit"] != 1_000_000 or meter["global_committed"] != 11_805
+            or meter["global_limit"] != GLOBAL_LIMIT or meter["global_committed"] != 11_805
             or meter["total_tokens"] != 11_805 or meter["reserved_unconfirmed"] != 0
             or meter.get("denials")
             or any((r["task_id"], r["seat_id"], r["model"], r["revision"], r["attempt"], r["status"])
@@ -39,7 +41,7 @@ def run(*, deps, real=False, out, resume=False, attempt_two=False):
     with path.open("x") as f:
         f.write("{}\n")
     evidence = {"phase": "real" if real else "fake", "model": MODEL, "thinking": "disabled",
-                "task_id": TASK, "hard_limits": {"card":200_000, "global":1_000_000}}
+                "task_id": TASK, "hard_limits": {"card":200_000, "global":GLOBAL_LIMIT}}
     def save():
         tmp = path.with_suffix(path.suffix + ".tmp")
         tmp.write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
@@ -117,7 +119,7 @@ def run(*, deps, real=False, out, resume=False, attempt_two=False):
                 or any((r["task_id"], r["seat_id"], r["generation"], r["attempt"], r["status"])
                        != (TASK, box.seat_id, box.generation, attempt, "reported") for r in charges)
                 or len(all_charges) > (48 if attempt_two else 24)
-                or usage["reserved_unconfirmed"] != 0 or usage["global_committed"] > 1_000_000
+                or usage["reserved_unconfirmed"] != 0 or usage["global_committed"] > GLOBAL_LIMIT
                 or sum(r["total_tokens"] for r in all_charges) > 200_000
                 or any([r["usage"][field] for r in turns] != [r[field] for r in charges]
                        for field in ("prompt_tokens","completion_tokens","total_tokens"))):

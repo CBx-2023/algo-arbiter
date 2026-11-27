@@ -44,7 +44,8 @@ class FixtureUpstream(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-class GatewayTest(unittest.TestCase):
+class GatewayFixture(unittest.TestCase):
+    """A daemon L0, a meter and HTTP helpers; no tests of its own, so other modules can reuse it."""
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -108,6 +109,8 @@ class GatewayTest(unittest.TestCase):
         self.addCleanup(context.__exit__, None, None, None)
         return port
 
+
+class GatewayTest(GatewayFixture):
     def test_usage_and_no_content_in_storage(self):
         token = self.grant()
         fake, post = self.http_fixture()
@@ -168,7 +171,8 @@ class GatewayTest(unittest.TestCase):
         self.meter.reserve(t2, "balance", 1000, MODEL, "00000000")
         with self.assertRaisesRegex(Denied, "global_token_limit"):
             self.meter.reserve(t2, "beyond", 1, MODEL, "00000000")
-        self.assertEqual(self.meter.report()["global_committed"], 1_000_000)
+        self.assertEqual(self.meter.report()["global_committed"], GLOBAL_LIMIT)
+        self.assertEqual(GLOBAL_LIMIT, 5_000_000)  # D-016
 
     def test_distinct_seat_and_card_limits_across_token_rotation(self):
         token = self.grant(limit=2000, seat_limit=4000)
@@ -274,5 +278,5 @@ class GatewayTest(unittest.TestCase):
 
     def test_byte_bound_unicode_and_output(self):
         text = "图ﷺ🎓"
-        _, bound = payload(encode({"model":MODEL, "max_tokens":20, "messages":[{"role":"user","content":text}]}))
+        _, bound, _ = payload(encode({"model":MODEL, "max_tokens":20, "messages":[{"role":"user","content":text}]}))
         self.assertGreaterEqual(bound, len(text.encode()) + 20)
