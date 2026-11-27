@@ -27,7 +27,8 @@ class Calls:
         self.log, self.accepted, self.fail_eval_once = [], accepted, fail_eval_once
         self.seen_candidate = None
 
-    def seat(self, root, *, real, linux_deps, dev_cases, token_budget):
+    def seat(self, root, *, real, linux_deps, dev_cases, token_budget, harness="lite"):
+        self.harness = harness
         self.log.append("seat")
         files = dict(EDITED)
         out = {"accepted": self.accepted, "artifact": {"files": files, "entry": ["x"], "params": {"p": 1}},
@@ -61,9 +62,9 @@ class OrchestrationTests(unittest.TestCase):
         self.root = self.tmp / "study"
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def run_study(self, calls, study="mvp-test-1"):
+    def run_study(self, calls, study="mvp-test-1", harness="pi"):
         return run_study(self.root, study=study, mode="fake", seat_fn=calls.seat, eval_fn=calls.evaluate,
-                         decide_fn=calls.decide, rule=RULE, log=lambda *_: None)
+                         decide_fn=calls.decide, rule=RULE, harness=harness, log=lambda *_: None)
 
     def test_full_order_claim_binding_and_offline_verification(self):
         calls = Calls()
@@ -177,6 +178,16 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("holdout_rejected", sr.stage("concluded")["decision"]["reason"])
         self.assertIsNone(sr.stage("derived"))
         self.assertEqual(list((sr.root / "release").iterdir()), [])
+
+    def test_seat_harness_is_preregistered_passed_through_and_pinned(self):
+        calls = Calls(fail_eval_once=True)
+        with self.assertRaises(RuntimeError):
+            self.run_study(calls, harness="pi")
+        doc = json.loads(StudyRoot(self.root).study_path.read_bytes())
+        self.assertEqual((doc["seat"]["harness"], doc["seat"]["token_budget"]), ("pi", 1_500_000))
+        self.assertEqual(calls.harness, "pi")
+        with self.assertRaises(StudyError):            # a root preregistered for pi cannot be resumed as lite
+            self.run_study(calls, harness="lite")
 
 
 if __name__ == "__main__":

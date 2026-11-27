@@ -32,10 +32,10 @@ SEEDS = [1001, 1002, 1003]
 MODES = {
     "fake": {"bga_params": {"pop_size": 10, "max_iter": 10, "decoder": "faithful"}, "n": 6,
              "eval_budget": {"cpu_seconds": 60, "wall_seconds": 45, "total_wall_seconds": 60, "mem_mib": 512},
-             "seat_model": "scripted-fake", "token_budget": 200_000},
+             "seat_model": "scripted-fake", "token_budget": {"lite": 200_000, "pi": 1_500_000}},
     "real": {"bga_params": {"pop_size": 40, "max_iter": 100, "decoder": "faithful"}, "n": 10,
              "eval_budget": {"cpu_seconds": 240, "wall_seconds": 180, "total_wall_seconds": 210, "mem_mib": 512},
-             "seat_model": "deepseek-flash", "token_budget": 200_000},
+             "seat_model": "deepseek-flash", "token_budget": {"lite": 200_000, "pi": 1_500_000}},
 }
 
 
@@ -62,9 +62,14 @@ def baseline_files() -> dict[str, bytes]:
     return {rel: (REPO_ROOT / rel).read_bytes() for rel in BGA_FILES}
 
 
-def build_study(study: str, mode: str, rule: dict, *, dev_cases=None) -> dict:
+HARNESSES = ("pi", "lite")      # pi: open-source pi coding agent (D-016); lite: lab-lite-agent
+
+
+def build_study(study: str, mode: str, rule: dict, *, dev_cases=None, harness: str = "pi") -> dict:
     if mode not in MODES:
         raise StudyError(f"unknown mode {mode!r}")
+    if harness not in HARNESSES:
+        raise StudyError(f"unknown seat harness {harness!r}")
     cfg = MODES[mode]
     files = baseline_files()
     return {
@@ -82,8 +87,8 @@ def build_study(study: str, mode: str, rule: dict, *, dev_cases=None) -> dict:
         "seeds": SEEDS,
         "eval_budget": cfg["eval_budget"],
         "rule": rule,
-        "seat": {"model": cfg["seat_model"], "token_budget": cfg["token_budget"], "dev_cases": dev_cases,
-                 "may_edit_code": True},
+        "seat": {"harness": harness, "model": cfg["seat_model"], "token_budget": cfg["token_budget"][harness],
+                 "dev_cases": dev_cases, "may_edit_code": True},
         "no_candidate": "if the seat delivers no accepted artifact, the study ends as no_candidate; holdout is never derived",
     }
 
