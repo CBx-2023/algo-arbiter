@@ -32,9 +32,11 @@ SEEDS = [1001, 1002, 1003]
 MODES = {
     "fake": {"bga_params": {"pop_size": 10, "max_iter": 10, "decoder": "faithful"}, "n": 6,
              "eval_budget": {"cpu_seconds": 60, "wall_seconds": 45, "total_wall_seconds": 60, "mem_mib": 512},
+             "eval_concurrency": 4,
              "seat_model": "scripted-fake", "token_budget": {"lite": 200_000, "pi": 1_500_000}},
     "real": {"bga_params": {"pop_size": 40, "max_iter": 100, "decoder": "faithful"}, "n": 10,
-             "eval_budget": {"cpu_seconds": 240, "wall_seconds": 180, "total_wall_seconds": 210, "mem_mib": 512},
+             "eval_budget": {"cpu_seconds": 240, "wall_seconds": 180, "total_wall_seconds": 420, "mem_mib": 512},
+             "eval_concurrency": 2,      # D-019: halve concurrent Docker churn on the real evaluation
              "seat_model": "deepseek-flash", "token_budget": {"lite": 200_000, "pi": 1_500_000}},
 }
 
@@ -86,6 +88,7 @@ def build_study(study: str, mode: str, rule: dict, *, dev_cases=None, harness: s
         "holdout_plan": holdout_plan(cfg["n"]),
         "seeds": SEEDS,
         "eval_budget": cfg["eval_budget"],
+        "eval_concurrency": cfg["eval_concurrency"],
         "rule": rule,
         "seat": {"harness": harness, "model": cfg["seat_model"], "token_budget": cfg["token_budget"][harness],
                  "dev_cases": dev_cases, "may_edit_code": True},

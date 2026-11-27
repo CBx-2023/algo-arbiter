@@ -45,6 +45,7 @@ class Calls:
         assert batches, "evaluation ran before the holdout was derived"
         self.log.append("eval")
         self.seen_candidate = candidate
+        self.seen_concurrency = concurrency
         if self.fail_eval_once:
             self.fail_eval_once = False
             raise RuntimeError("simulated crash during evaluation")
@@ -78,6 +79,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(doc["rule"], RULE)
         self.assertEqual(calls.seen_candidate["files"], EDITED)          # the stored copy, not the mutated dict
         self.assertEqual(calls.seen_candidate["params"], doc["candidate"]["params"])   # study-fixed, not seat-chosen
+        self.assertEqual(calls.seen_concurrency, doc["eval_concurrency"])               # preregistered (D-019)
         retired = sr.stage("retired")
         self.assertEqual(retired["verify"]["count"], 9)
         report = Path(out["markdown"]).read_text()

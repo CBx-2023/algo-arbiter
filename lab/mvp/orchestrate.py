@@ -131,7 +131,7 @@ def run_study(root: Path, *, study: str, mode: str, linux_deps: Path | None = No
                      "params": doc["candidate"]["params"]}
         baseline = {"files": base, "entry": doc["baseline"]["entry"], "params": doc["baseline"]["params"]}
         result = run_eval(sr.holdout, study, candidate, baseline, seeds=tuple(doc["seeds"]),
-                          concurrency=concurrency, budget=doc["eval_budget"])
+                          concurrency=doc.get("eval_concurrency", concurrency), budget=doc["eval_budget"])
         decision = decide(result, doc["rule"])
         evaluated = sr.record("evaluated", result=_blob(sr, result), decision=decision)
     log(f"[mvp] evaluated: {evaluated['decision'].get('conclusion')}")

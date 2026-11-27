@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 
-GET_RETRY_DELAYS = (0.25, 0.5, 1.0)   # seconds; at most 1.75 s added to an idempotent GET
+GET_RETRY_DELAYS = (0.25, 0.5, 1.0)   # seconds; at most 1.75 s added to an idempotent GET or DELETE
 
 
 class DockerError(RuntimeError):
@@ -114,7 +114,7 @@ class DockerClient:
 
         # Docker Desktop's containerd image store intermittently answers 5xx under concurrent container churn
         # (MVP real-1/real-2, D-017). Only idempotent GETs are retried, briefly and boundedly.
-        delays = GET_RETRY_DELAYS if method == "GET" else ()
+        delays = GET_RETRY_DELAYS if method in ("GET", "DELETE") else ()   # DELETE /containers accepts 404: idempotent (D-019)
         for attempt in range(len(delays) + 1):
             conn = _UnixHTTPConnection(self.socket_path, timeout=timeout or self.timeout)
             try:
