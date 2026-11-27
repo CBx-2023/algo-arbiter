@@ -123,3 +123,11 @@
   - 不降低 D-009 的并发档位。
   
   下一次真实研究使用新 ID mvp-real-3，研究文件不变（席位 pi、模型 deepseek-flash、规则 `mvp-paired-signflip@1`）。
+
+## D-018 · pi 的会话续跑、按卡对账、席位失败按 no_candidate 收尾（2026-11-27，Claude）
+- **事实**：mvp-real-3 中，模型回复纯文字后 pi `--print` 就结束了，卡没有交付；退出时一个在途请求成了 `upstream_unconfirmed`；按全局范围做的对账检查把席位阶段判为失败，编排器随之崩溃。报告见 `docs/reports/MVP-real-3.md`。
+- **决定**：
+  - 启动器在卡未交付、剩余时间足够时续接同一会话，最多 6 次，仍受 780 秒总上限约束；
+  - 对账只核对本卡的请求，`upstream_unconfirmed` 按预留全额计入；
+  - 编排器把 `SeatPhaseError` 视为 `no_candidate`，holdout 不派生；
+  - mvp-real-3 以 `no_candidate` 收尾，下一次真实研究使用 mvp-real-4。

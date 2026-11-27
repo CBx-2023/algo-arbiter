@@ -64,6 +64,33 @@ PI_EVENT_BYTES = 16 * 1024 * 1024
 PI_EVIDENCE_EVENTS = 1_500
 
 
+def check_meter(rows, meter, *, seat_id, max_turns, token_budget, real):
+    """Reconcile THIS card's gateway rows (D-018). Returns a problem description, or None.
+
+    A request the gateway forwarded but could not confirm (status unknown, reason upstream_unconfirmed: the
+    upstream call failed or was cut, e.g. when pi exited mid-request) is charged at its full reservation; that
+    is accounted, not a disagreement, in real mode. Other cards' unconfirmed rows in the shared global meter
+    are none of this card's business. The fake upstream always answers, so fake mode admits no unconfirmed row.
+    """
+    limit = meter.get("global_limit", GLOBAL_LIMIT)
+    unconfirmed = [r for r in rows if r["status"] == "unknown" and r.get("reason") == "upstream_unconfirmed"]
+    other = [r for r in rows if r["status"] != "reported" and r not in unconfirmed]
+    charged = sum(r["total_tokens"] if r["status"] == "reported" else r["reserved_tokens"] for r in rows)
+    if len(rows) > max_turns:
+        return f"{len(rows)} admitted turns exceed the card's {max_turns}"
+    if meter["global_committed"] > limit:
+        return "global meter above its limit"
+    if charged > token_budget:
+        return f"{charged} charged tokens exceed the card budget {token_budget}"
+    if any(r["seat_id"] != seat_id for r in rows):
+        return "a row of this card belongs to another seat"
+    if other:
+        return "rows in state " + ",".join(sorted({f"{r['status']}/{r.get('reason')}" for r in other}))
+    if unconfirmed and not real:
+        return "the fake upstream left a request unconfirmed"
+    return None
+
+
 class SeatPhaseError(RuntimeError):
     pass
 
@@ -383,11 +410,12 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
                              "reserved_unconfirmed": meter["reserved_unconfirmed"], "denials": meter.get("denials")}
         evidence["key_audit"] = box.audit_logs()
         save()
-        limit = meter.get("global_limit", GLOBAL_LIMIT)
-        if (len(rows) > mode["max_turns"] or meter["reserved_unconfirmed"] != 0
-                or meter["global_committed"] > limit or sum(r["total_tokens"] for r in rows) > token_budget
-                or any(r["status"] != "reported" or r["seat_id"] != ids["seat_id"] for r in rows)):
-            raise SeatPhaseError("model turns, provider usage and budget ledger disagree")
+        problem = check_meter(rows, meter, seat_id=ids["seat_id"], max_turns=mode["max_turns"],
+                              token_budget=token_budget, real=real)
+        evidence["meter"]["unconfirmed"] = [r["reserved_tokens"] for r in rows if r["status"] != "reported"]
+        save()
+        if problem:
+            raise SeatPhaseError("model turns, provider usage and budget ledger disagree: " + problem)
         if harness == "lite":
             turns = [r for r in trace if r.get("event") == "turn"]
             if len(turns) != len(rows) or any([t["usage"][f] for t in turns] != [r[f] for r in rows]
@@ -398,15 +426,18 @@ def run_seat_phase(root: Path, *, real: bool, linux_deps: Path | None, dev_cases
             # leave one admitted request pi never saw, and real pi may retry or compact.
             seen = [(t["usage"]["input"], t["usage"]["output"], t["usage"]["totalTokens"]) for t in trace
                     if t["usage"].get("totalTokens")]
-            metered = [(r["prompt_tokens"], r["completion_tokens"], r["total_tokens"]) for r in rows]
+            metered = [(r["prompt_tokens"], r["completion_tokens"], r["total_tokens"]) for r in rows
+                       if r["status"] == "reported"]
             agree = seen == metered or (len(metered) == len(seen) + 1 and metered[:len(seen)] == seen)
             evidence["pi"]["usage_agreement"] = agree
             if not real and not agree:
                 raise SeatPhaseError("pi turns, provider usage and budget ledger disagree")
         if any(r.get("provider_secret_scan") != "passed" for r in evidence["key_audit"].values()):
             raise SeatPhaseError("provider secret scan did not pass")
-        usage = {"turns": len(rows), "input_tokens": sum(r["prompt_tokens"] for r in rows),
-                 "output_tokens": sum(r["completion_tokens"] for r in rows)}
+        usage = {"turns": len(rows), "input_tokens": sum(r["prompt_tokens"] or 0 for r in rows),
+                 "output_tokens": sum(r["completion_tokens"] or 0 for r in rows)}
+        if evidence["meter"]["unconfirmed"]:
+            usage["unconfirmed_reserved_tokens"] = sum(evidence["meter"]["unconfirmed"])
         history = json.loads(box.operator([*OPERATOR, "history"], data=json.dumps(cfg)))
         own = [e for e in history if e["task_id"] == ids["task_id"]]
         delivered = bool(own) and own[-1]["to"] == "delivered"

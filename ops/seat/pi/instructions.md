@@ -25,7 +25,9 @@ The session is killed at about 780 s, and the dev runs take time. Deliver (`seat
 2. Within your first few tool calls make ONE small, concrete `edit` (copy `oldText` exactly from what you just read).
 3. `seat run --all`, then `seat result --wait`.
 4. Compare with the base objectives. If valid everywhere and not worse, `seat freeze` and `seat done`. If worse or invalid, revert or try one different small change and run again. Iterate briefly; do not start a long exploration.
-5. Deliver. Then stop and reply with one line saying what you changed.
+5. Deliver. Only after `seat done` succeeded, stop and reply with one line saying what you changed.
+
+Until `seat done` succeeds, EVERY reply must be a tool call: a reply with only text ends your turn, and an undelivered card counts as nothing. If you want to investigate something, do it with a tool call now.
 
 ## Boundaries
 - Change only files under `/work/solvers/bga/`. Every non-hidden file in `/work` becomes part of the frozen bundle, so do not leave scratch files there (use `/tmp`).

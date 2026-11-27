@@ -222,5 +222,30 @@ class PiCapSeatPhase(unittest.TestCase):
             self.assertLess(time.monotonic() - started, 600)
 
 
+
+@unittest.skipUnless(DOCKER, "set MVP_SEAT_DOCKER=1 (and SEAT_LINUX_DEPS) for the Docker pi seat")
+class PiContinuationSeatPhase(unittest.TestCase):
+    """mvp-real-3: the model answered with text only and pi --print ended undelivered. The launcher must resume
+    the same session with the card's status and the seat must still deliver and be accepted (D-018)."""
+
+    def test_text_only_answer_is_resumed_and_the_card_is_delivered(self):
+        with tempfile.TemporaryDirectory(prefix="mvp-pi-cont-") as tmp:
+            parent = Path(tmp) / "ci-pi-cont"
+            parent.mkdir(mode=0o700)
+            root = parent / "seat"
+            out = run_seat_phase(root, real=False, linux_deps=deps(), dev_cases=None, token_budget=1_500_000,
+                                 harness="pi", pi_fake_policy="ops.seat.pi.fake_policy:quit_early")
+            evidence = json.loads((root / seat_phase.EVIDENCE).read_bytes())
+            harness = evidence["pi"]["summary"]["harness"]
+            resumed = [h for h in harness if h["event"] == "continue"]
+            self.assertEqual(len(resumed), 1, harness)
+            self.assertEqual(resumed[0]["state"], "in_progress")
+            [exit_rec] = [h for h in harness if h["event"] == "exit"]
+            self.assertEqual(exit_rec["continuations"], 1)
+            self.assertTrue(out["accepted"])
+            self.assertEqual(out["stop"]["status"], "delivered")
+            self.assertEqual(out["changed_files"], ["solvers/bga/bga.py"])
+
+
 if __name__ == "__main__":
     unittest.main()

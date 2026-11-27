@@ -120,3 +120,17 @@ def stall(request):
     if turn == 0:
         return bash("sleep 600")
     return {"content": "stall finished"}
+
+
+def quit_early(request):
+    """First answer is text only (pi --print then ends its run, as in mvp-real-3); after the launcher resumes the
+    session with a continuation prompt, the full ``respond`` path follows. Stateless like ``respond``: the first
+    assistant reply and the continuation prompt after it are removed before delegating."""
+    messages = request["messages"]
+    if sum(m["role"] == "assistant" for m in messages) == 0:
+        return {"content": "Let me first think about which operator to change."}
+    first = next(i for i, m in enumerate(messages) if m["role"] == "assistant")
+    if first + 1 >= len(messages) or messages[first + 1]["role"] != "user" or "NOT delivered" not in text(
+            messages[first + 1].get("content")):
+        return stop("expected the launcher's continuation prompt after the text-only answer")
+    return respond(dict(request, messages=messages[:first] + messages[first + 2:]))

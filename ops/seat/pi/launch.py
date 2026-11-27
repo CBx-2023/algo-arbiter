@@ -32,6 +32,15 @@ STDERR_BYTES = 64 * 1024
 DROPPED = ("message_update", "tool_execution_update")
 GRACE_S = 3
 SEAT_UID = 21001
+# pi --print ends its run when the model answers with text instead of a tool call (mvp-real-3 stopped after
+# 174 s that way, undelivered). The launcher then resumes the SAME session while time is left (D-018).
+MAX_CONTINUATIONS = 6
+MIN_CONTINUE_S = 45
+SESSION_ID = "seat"
+CONTINUE = ("The card is NOT delivered yet; you stopped without a tool call. seat status: {status}\n"
+            "Continue now. Every reply must be a tool call until `seat done` succeeds. If the current version is "
+            "valid on every case and not worse than base, run `seat freeze` and then `seat done` now; otherwise "
+            "fix or revert your edit, `seat run --all`, `seat result --wait`, then freeze and finish.")
 
 
 def emit(record):
@@ -39,9 +48,10 @@ def emit(record):
     sys.stdout.flush()
 
 
-def pi_argv(prompt, instructions=CONFIG / "instructions.md"):
+def pi_argv(prompt, instructions=CONFIG / "instructions.md", session_dir=None):
+    session = ["--no-session"] if session_dir is None else ["--session-dir", str(session_dir), "--session-id", SESSION_ID]
     return ["pi", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates",
-            "--no-themes", "--no-approve", "--no-session", "--offline", "--provider", "gateway",
+            "--no-themes", "--no-approve", *session, "--offline", "--provider", "gateway",
             "--model", "deepseek-flash", "--thinking", "off", "--tools", TOOLS, "--print", "--mode", "json",
             "--append-system-prompt", str(instructions), "--", prompt]
 
@@ -58,7 +68,7 @@ def configure(home, card, gateway_url):
         raise ValueError("unexpected gateway URL")
     agent = home / ".pi" / "agent"
     seat_dir = home / ".seat"
-    for d in (home / ".pi", agent, seat_dir):
+    for d in (home / ".pi", agent, home / ".pi" / "sessions", seat_dir):
         d.mkdir(mode=0o700)
     models = json.loads((CONFIG / "models.json").read_text())
     models["providers"]["gateway"]["baseUrl"] = gateway_url
@@ -87,6 +97,18 @@ def seat(env, *args):
         answer = {"ok": False, "error": "unparsed_output"}
     return {k: answer.get(k) for k in ("ok", "error", "message", "workspace", "base", "started")
             if k in answer}
+
+
+def seat_status(env):
+    """The fields of `seat status` that tell the model where it stands (no paths, no credentials)."""
+    cp = subprocess.run(["seat", "status"], env=env, cwd="/work", stdin=subprocess.DEVNULL,
+                        capture_output=True, timeout=60)
+    try:
+        answer = json.loads(cp.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"ok": False, "error": "unparsed_output"}
+    return {k: answer[k] for k in ("ok", "state", "workspace", "modified", "frozen_current", "dev_runs_left",
+                                   "deliver_in_s", "next", "error", "message") if k in answer}
 
 
 def kill_group(pid, sig):
@@ -195,10 +217,22 @@ def main():
     emit({"event": "seat_init", **seat(env, "init")})
     if spec.get("base_run"):
         emit({"event": "base_run", **seat(env, "run", "--all")})
-    code, reason, counts, err = run_pi(pi_argv(spec["prompt"]), env, cap_s, started)
+    sessions = Path(env["HOME"]) / ".pi" / "sessions"
+    code, reason, counts, err = run_pi(pi_argv(spec["prompt"], session_dir=sessions), env, cap_s, started)
+    continuations = 0
+    while reason == "exit" and continuations < MAX_CONTINUATIONS:
+        status = seat_status(env)
+        left = cap_s - (time.monotonic() - started)
+        if status.get("state") == "delivered" or left < MIN_CONTINUE_S:
+            break
+        continuations += 1
+        emit({"event": "continue", "n": continuations, "state": status.get("state"), "left_s": round(left)})
+        code, reason, more, err = run_pi(pi_argv(CONTINUE.format(status=json.dumps(status, separators=(",", ":"))),
+                                                 session_dir=sessions), env, cap_s, started)
+        counts = {k: counts[k] + more[k] for k in counts}
     kill_strays()
     emit({"event": "exit", "reason": reason, "pi_exit": code, "elapsed_s": round(time.monotonic() - started, 1),
-          "events": counts, "stderr_tail": err[-4096:].decode("utf-8", "replace")})
+          "continuations": continuations, "events": counts, "stderr_tail": err[-4096:].decode("utf-8", "replace")})
     return 124 if reason == "cap" else (code if code >= 0 else 128 - code)
 
 

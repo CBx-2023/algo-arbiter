@@ -189,6 +189,22 @@ class OrchestrationTests(unittest.TestCase):
         with self.assertRaises(StudyError):            # a root preregistered for pi cannot be resumed as lite
             self.run_study(calls, harness="lite")
 
+    def test_seat_phase_error_concludes_no_candidate_without_deriving(self):
+        from lab.mvp.seat_phase import SeatPhaseError
+        calls = Calls()
+        def failing(root, **kwargs):
+            calls.log.append("seat")
+            raise SeatPhaseError("model turns, provider usage and budget ledger disagree: test")
+        calls.seat = failing
+        out = self.run_study(calls)
+        self.assertEqual(out["conclusion"], "no_candidate")
+        sr = StudyRoot(self.root)
+        self.assertIn("ledger disagree", sr.stage("seat")["seat_error"])
+        self.assertEqual(Holdout(sr.holdout).ledger.records("holdout-batches"), [])
+        self.assertIn("席位阶段出错", Path(out["markdown"]).read_text())
+        self.run_study(calls)                                # rerun: recorded outcome, no second seat phase
+        self.assertEqual(calls.log, ["seat"])
+
 
 if __name__ == "__main__":
     unittest.main()

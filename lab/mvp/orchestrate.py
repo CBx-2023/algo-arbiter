@@ -79,17 +79,25 @@ def run_study(root: Path, *, study: str, mode: str, linux_deps: Path | None = No
     #    now, so nothing the seat does later can change what is evaluated.
     seat = sr.stage("seat")
     if seat is None:
-        out = (seat_fn or _default_seat())(sr.seat, real=(mode == "real"), linux_deps=linux_deps,
-                                           dev_cases=doc["seat"]["dev_cases"],
-                                           token_budget=doc["seat"]["token_budget"],
-                                           harness=doc["seat"].get("harness", "lite"))
+        from .seat_phase import SeatPhaseError
+        try:
+            out = (seat_fn or _default_seat())(sr.seat, real=(mode == "real"), linux_deps=linux_deps,
+                                               dev_cases=doc["seat"]["dev_cases"],
+                                               token_budget=doc["seat"]["token_budget"],
+                                               harness=doc["seat"].get("harness", "lite"))
+        except SeatPhaseError as exc:
+            # The seat phase ran (tokens may be spent) but produced no accepted delivery: the preregistered
+            # no_candidate clause applies. The holdout is never derived, so nothing is unblinded (D-018).
+            log(f"[mvp] seat phase failed: {exc}")
+            out = {"accepted": False, "artifact": {}, "seat_error": str(exc)[:500]}
         accepted = bool(out.get("accepted")) and bool((out.get("artifact") or {}).get("files"))
         seat = sr.record("seat", accepted=accepted,
                          files=sr.put_files(out["artifact"]["files"]) if accepted else {},
                          seat_entry=(out.get("artifact") or {}).get("entry"),
                          seat_params=(out.get("artifact") or {}).get("params"),
                          freeze=_blob(sr, out.get("freeze") or {}), base_digest=out.get("base_digest"),
-                         usage=out.get("usage") or {}, events=out.get("events") or [])
+                         usage=out.get("usage") or {}, events=out.get("events") or [],
+                         **({"seat_error": out["seat_error"]} if out.get("seat_error") else {}))
     log(f"[mvp] seat phase: accepted={seat['accepted']} files={len(seat['files'])} usage={seat['usage']}")
 
     if not seat["accepted"]:
