@@ -161,6 +161,23 @@ class OrchestrationTests(unittest.TestCase):
         with self.assertRaises(IntegrityError):
             self.run_study(calls)
 
+    def test_permanently_rejected_holdout_is_a_final_inconclusive_outcome(self):
+        from lab.holdout.service import StudyRejected
+        original = Holdout.derive
+        def rejected(self, study):
+            raise StudyRejected("every salt epoch collided")
+        Holdout.derive = rejected
+        self.addCleanup(setattr, Holdout, "derive", original)
+        calls = Calls()
+        for _ in range(2):                                   # a rerun reaches the same outcome, never a redraw
+            out = self.run_study(calls)
+            self.assertEqual(out["conclusion"], "inconclusive")
+        self.assertEqual(calls.log, ["seat"])               # nothing was evaluated
+        sr = StudyRoot(self.root)
+        self.assertIn("holdout_rejected", sr.stage("concluded")["decision"]["reason"])
+        self.assertIsNone(sr.stage("derived"))
+        self.assertEqual(list((sr.root / "release").iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

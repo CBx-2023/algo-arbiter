@@ -164,7 +164,7 @@ def _runspec(study, arm, package, rules, bundle, art, instances, seeds, budget):
             "protocol": dict(PROTOCOL), "budget": budget}
 
 
-def _scheduled_runner(root, wall_seconds):
+def _scheduled_runner(make, wall_seconds):
     """D-009 dispatch as in lab.compare.dispatch.retained_schedule, for any attempt number.
 
     One Runner is shared by all worker slots; manifest seals are serialized and each sealed
@@ -200,7 +200,7 @@ def _scheduled_runner(root, wall_seconds):
                     if delay > 0:
                         time.sleep(delay / 1000)
 
-    runner = ScheduledRunner(root, backend=DockerBackend())
+    runner = make(ScheduledRunner)    # Holdout.runner(): DockerBackend only (R21-M3)
 
     def run(rid, attempt):
         local.locked = False
@@ -225,9 +225,9 @@ def _attempt_state(runner):
     return plans, finished, outcomes
 
 
-def _execute(root, items, concurrency, wall_seconds):
+def _execute(make, items, concurrency, wall_seconds):
     """Run every pair arm to a final attempt. Returns {run_id: retry refusal message}."""
-    runner, run = _scheduled_runner(root, wall_seconds)
+    runner, run = _scheduled_runner(make, wall_seconds)
     plans, finished, outcomes = _attempt_state(runner)
     refusals = {}
 
@@ -356,7 +356,10 @@ def run_holdout_comparison(authority, study, candidate, baseline, *, seeds=SEEDS
     instances = [e["instance"] for e in entries]
 
     # Settle attempts orphaned by a killed driver before admitting or starting anything.
-    runner = Runner(root, backend=DockerBackend())
+    def make(runner_class=Runner):
+        return holdout.runner(study, DockerBackend(), runner_class=runner_class)
+
+    runner = make()
     runner.recover()
 
     specs, children = {}, []
@@ -377,7 +380,7 @@ def run_holdout_comparison(authority, study, candidate, baseline, *, seeds=SEEDS
                 children.append({"arm": arm, "instance": entry["instance"], "seed": seed,
                                  "run_id": frozen.child_run_id(spec, entry["instance"], seed)})
 
-    refusals = _execute(root, children, concurrency, runspec_budget["wall_seconds"])
+    refusals = _execute(make, children, concurrency, runspec_budget["wall_seconds"])
     _judge(root, [c["run_id"] for c in children])
 
     plans, _, outcomes = _attempt_state(runner)

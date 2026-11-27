@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 from typing import Callable
 
-from lab.holdout.service import Holdout, verify_release
+from lab.holdout.service import Holdout, StudyRejected, verify_release
 from lab.ledger import IntegrityError
 from .study import CLAIM_PREFIX, StudyError, StudyRoot, baseline_files, build_study, now_ms, sha256_hex
 
@@ -95,7 +95,18 @@ def run_study(root: Path, *, study: str, mode: str, linux_deps: Path | None = No
 
     # 3–4. derive the holdout only now, under an approval bound to the exact preregistration.
     _approve(sr, hold, study, "derive", pre["holdout_preregistration"])
-    derived = sr.stage("derived") or sr.record("derived", **hold.derive(study))
+    derived = sr.stage("derived")
+    if derived is None:
+        try:
+            derived = sr.record("derived", **hold.derive(study))
+        except StudyRejected:
+            # Every preregistered salt epoch collided with a public partition (holdout_spec policy). The study ends
+            # here; it is never redrawn under another study id.
+            sr.stage("concluded") or sr.record("concluded", conclusion="inconclusive", decision={
+                "conclusion": "inconclusive",
+                "reason": "holdout_rejected: every preregistered salt epoch collided with a public partition"})
+            log("[mvp] holdout rejected under the preregistered epoch policy: inconclusive, no redraw")
+            return _finish(sr, doc, pre, log)
     log(f"[mvp] holdout derived: {derived['count']} members, batch {derived['batch'][:19]}…")
 
     # 5–6. paired evaluation on the holdout, from the stored copies only.
