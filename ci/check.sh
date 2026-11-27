@@ -34,6 +34,17 @@ for d in $(find lab -name "test*.py" -not -path "*/__pycache__/*" -exec dirname 
   printf "     %-20s %s\n" "$d" "$(grep "^Ran " "$LOG" | tail -1)"
 done
 grep -E "^OK tiny-v1" "$LOG" | tail -2
+# MVP line A: in its container the seat edits BGA code, dev.runs it, freezes; the auditor accepts (fake upstream, Docker).
+SEAT_DEPS="${SEAT_LINUX_DEPS:-}"
+[ -n "$SEAT_DEPS" ] || { [ -d "$HOME/.sapper-lab/linux-deps/jsonschema" ] && SEAT_DEPS="$HOME/.sapper-lab/linux-deps"; } || true
+if [ -z "$SEAT_DEPS" ]; then
+  SEAT_DEPS="$(mktemp -d)"
+  run uv pip install --target "$SEAT_DEPS" --python-platform aarch64-unknown-linux-gnu --python-version 3.12 \
+    --only-binary :all: jsonschema==4.26.0 psutil==7.2.2
+  chmod 755 "$SEAT_DEPS"
+fi
+MVP_SEAT_DOCKER=1 SEAT_LINUX_DEPS="$SEAT_DEPS" run "$PY" -B -m unittest lab.mvp.tests.test_seat_phase lab.agents.lite.tests.test_docker_pilot
+printf "     %-20s %s\n" "MVP seat (Docker)" "$(grep "^Ran " "$LOG" | tail -1)"
 run "$PY" -B -m unittest discover -s conformance/enumerator -p "test_*.py"
 run "$PY" -B -m unittest conformance.cpsat.test_exact
 run "$PY" -B -m unittest conformance.mip.test_model

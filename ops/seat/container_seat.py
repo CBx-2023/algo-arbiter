@@ -77,18 +77,34 @@ class SeatContainers:
     gateway_port = 8000
 
     def __init__(self, repo, linux_deps, *, phase="fake", state_volume=None,
-                 gateway_state_volume=None, key_file=None, resume_preflight=False):
+                 gateway_state_volume=None, key_file=None, resume_preflight=False, seat_id=None,
+                 seed_files=None, dataset=None, fake_scenario="pilot", tasks=("M1-10a-work", "M1-10a-peer"),
+                 prefix="sl10a"):
+        """Defaults reproduce the M1-10a pilot. The MVP code card passes its own seat id, the
+        exact BGA seed files (basenames under solvers/bga), the dev catalog file to mount,
+        the fake scenario and its (work, peer) task ids."""
         if phase not in ("fake", "real") or (phase == "fake" and key_file is not None):
             raise ValueError("fake seats use an offline fake upstream without a key-file")
         if resume_preflight and (phase != "real" or not state_volume):
             raise ValueError("resume requires the existing real pilot state and meter")
         self.resume_preflight = resume_preflight
+        if seat_id is not None:
+            self.seat_id = seat_id
+        self.seed_files = None if seed_files is None else sorted(seed_files)
+        if self.seed_files is not None and any("/" in f or f.startswith(".") or not f.endswith(".py")
+                                               for f in self.seed_files):
+            raise ValueError("seed files are basenames of Python modules under solvers/bga")
+        self.dataset = Path(dataset) if dataset else None
+        if fake_scenario not in ("pilot", "code"):
+            raise ValueError("unknown fake upstream scenario")
+        self.fake_scenario = fake_scenario
+        self.tasks = tuple(tasks)
         self.generation, self.peer_generation = 1, 2
         self.repo = Path(repo).resolve()
         self.deps = Path(linux_deps).resolve()
         self.phase = phase
         self.key_file = Path(key_file) if key_file else None
-        self.prefix = "sl10a-" + uuid.uuid4().hex[:10]
+        self.prefix = prefix + "-" + uuid.uuid4().hex[:10]
         self.operator_uid = os.getuid() or 21000
         self.operator_gid = 21000
         if self.operator_uid in (21001, 21002, 21003, 21004):
@@ -176,9 +192,9 @@ class SeatContainers:
                    + vol(self._audvol, "/run/auditor", False))
         # A bounded, networkless ownership setup. It has neither a daemon socket nor the provider key.
         init = """
-import os, secrets, shutil, sys
+import json, os, secrets, shutil, sys
 from pathlib import Path
-uid, gid, state = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+uid, gid, state, seeds = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], json.loads(sys.argv[4])
 for path, mode in [(state,0o700),('/meter',0o700),('/run/operator',0o700),('/run/d3',0o711),('/issuer',0o700)]:
     if path in (state, '/meter') and any(Path(path).iterdir()):
         info = os.stat(path)
@@ -191,7 +207,7 @@ os.umask(0o027)
 work = Path('/seat-work')
 dst=work/'solvers/bga'
 dst.mkdir(parents=True)
-for f in Path('/seed').glob('*.py'):
+for f in (sorted(Path('/seed').glob('*.py')) if seeds is None else [Path('/seed')/n for n in seeds]):
     shutil.copyfile(f,dst/f.name)
 for p in [work,*work.rglob('*')]:
     os.chown(p,21001,22001); os.chmod(p,0o2750 if p.is_dir() else 0o640)
@@ -202,7 +218,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
                "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER", "--read-only",
                *volumes, *vol(self.gateway_state_volume, "/meter", False), *vol(self._issuevol,"/issuer",False),
                *bind(self.repo/"solvers/bga", "/seed"), IMAGE, "python", "-B", "-c", init,
-               self.operator_uid, self.operator_gid, self.control_state)
+               self.operator_uid, self.operator_gid, self.control_state, json.dumps(self.seed_files))
         docker_socket = "/var/run/docker.sock"
         socket_gid = stdout(docker("run", "--rm", "--network", "none", "--user", "0:0",
                                    "--cap-drop", "ALL", *bind(docker_socket, docker_socket), IMAGE,
@@ -221,7 +237,7 @@ p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); os.chown(p,uid,gid)
             self._container(self.prefix + "-upstream", [
                 "--network", self.outside, "--network-alias", "fake-upstream", "--user", self.op_user,
                 *HARDEN, *PROXY_FREE, *bind(self.repo/"ops/seat", "/app/ops/seat"), "-e", "PYTHONPATH=/app", "-w", "/app", IMAGE,
-                "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001"])
+                "python", "-B", "-m", "ops.seat.fake_model", "--port", "8001", "--scenario", self.fake_scenario])
             self._wait(self.prefix + "-upstream", "import socket;socket.create_connection(('127.0.0.1',8001),timeout=1).close()")
             gw_mode = ["serve-fake", "--upstream", "http://fake-upstream:8001/v1/chat/completions"]
             secret = []
@@ -281,7 +297,8 @@ dst.chmod(0o400);os.chown(dst,21003,22003);src.unlink()
                     "--cap-add", "SETUID", "--cap-add", "SETGID", "--cap-add", "DAC_OVERRIDE",
                     *vol(self._authvol,self.auth), *vol(self._sockvol,self.sockets),
                     *bind(self.repo/"lab/daemon/client.py","/app/lab/daemon/client.py"),
-                    "-e","PYTHONPATH=/app",IMAGE,"python","-B","-",self.generation,self.peer_generation,data=program)
+                    "-e","PYTHONPATH=/app",IMAGE,"python","-B","-",self.generation,self.peer_generation,
+                    self.seat_id,*self.tasks,data=program)
         return json.loads(stdout(cp))
 
     def _agent_setup(self):
@@ -299,7 +316,7 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         docker("run", "--rm", "--network", "none", "--user", "0:0", "--cap-drop", "ALL",
                "--cap-add", "DAC_OVERRIDE", "--cap-add", "CHOWN", "--cap-add", "FOWNER", "--read-only",
                *vol(self._authvol, "/tokens", False), *vol(self._issuevol, "/issuer", False), IMAGE, "python", "-B", "-c", chown_tokens)
-        release = self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
+        release = self.dataset or self.repo/"packages/scheduling/releases/tiny-v1.1/catalog.json"
         label = "sha256:" + hashlib.sha256(release.read_bytes()).hexdigest()
         lite_files = [arg for source in ("__init__.py", "__main__.py", "agent.py", "tools.py")
                       for arg in bind(self.repo/"lab/agents/lite"/source, "/app/lab/agents/lite/"+source)]
@@ -370,7 +387,8 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
         results["agent_exec"] = json.loads(audited)
         return results
 
-    def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None, on_preflight=None):
+    def agent(self, task_id, model=MODEL, max_turns=24, foreign_task_id=None, on_preflight=None,
+              extra_args=(), timeout=1800):
         def report(stage, status, **extra):
             if on_preflight:
                 on_preflight({"stage": stage, "status": status, **extra})
@@ -387,7 +405,7 @@ for p in (Path('/tokens/seat.token'), Path('/issuer/gateway.token')):
             report(stage, "failed", code=code)
             raise
         cp = docker("exec", self.agent_name, "python", "-B", "-m", "lab.agents.lite",
-                    "--task-id", task_id, "--model", model, "--max-turns", max_turns,
-                    timeout=1800, check=False)
+                    "--task-id", task_id, "--model", model, "--max-turns", max_turns, *extra_args,
+                    timeout=timeout, check=False)
         self._exec_log = cp.stdout + cp.stderr
         return {"exit_code": cp.returncode, "output": stdout(cp), "isolation": proof}
