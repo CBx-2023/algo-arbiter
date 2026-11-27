@@ -87,6 +87,9 @@ def main(argv=None):
     if argv[:1] == ["mvp"]:                     # MVP study runner (docs/design/MVP.md); its own parser
         from lab.mvp.__main__ import main as mvp_main
         return mvp_main(argv[1:])
+    if argv[:1] == ["images"]:                  # Docker images and seat site-packages (README "Docker 与镜像")
+        from lab.images.__main__ import main as images_main
+        return images_main(argv[1:])
     p = argparse.ArgumentParser(prog="lab", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     ds = sub.add_parser("dataset").add_subparsers(dest="sub", required=True)
