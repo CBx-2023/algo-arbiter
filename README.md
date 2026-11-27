@@ -18,9 +18,35 @@ PY=.venv/bin/python ci/check.sh                  # 完整 CI（含上一条）�
 ```
 `bin/lab --help` 列出全部命令。`bin/lab m0 accept --no-docker` 只用于没有 Docker 的机器上做局部检查：它会跳过 C3/C4 的 Docker 部分和 C6，**结果永远是不通过**。
 
+## MVP：一条命令跑通一次研究
+先完成上一节的安装，并确认 Docker 正在运行。席位容器需要一份 Linux 版的依赖包，只需准备一次：
+
+```sh
+uv pip install --target ~/.sapper-lab/linux-deps --python-platform aarch64-unknown-linux-gnu \
+  --python-version 3.12 --only-binary :all: jsonschema==4.26.0 psutil==7.2.2   # x86_64 主机把平台换成 x86_64-unknown-linux-gnu
+bin/lab mvp run --fake                       # 脚本化席位，约 1 分钟；进 CI
+bin/lab mvp run --real                       # DeepSeek 席位，经网关计量，卡预算 20 万 token（需 ~/.sapper-lab/secrets/deepseek.key）
+```
+
+一次研究按顺序做完下面这些（`docs/design/MVP.md`）：
+1. **预登记**研究文件（主张、比较对象、判定规则），只公布 holdout 种子的承诺值；
+2. **席位开发**：席位在 dev 实例上修改 BGA 代码，用 `dev.run` 试跑，然后冻结；
+3. **验收**：验收卡接受冻结的交付；
+4. **派生 holdout**：经批准后派生 9 个 holdout 实例，席位全程看不到；
+5. **配对评测**：候选与原版 BGA 用相同的入口、参数和预算，在 Docker 中按"实例 × 种子"配对运行 27 对，由裁判签名判分；
+6. **判定**：按预登记的规则得出结论，正、负结果都发布；
+7. **公开与复核**：公开种子，任何人都可以离线复核。
+
+每次研究的全部数据放在 `~/.sapper-lab/mvp/<study>/`（0700，不进 git），报告在其中的 `report/report.md`。中途被打断，用同一个 `--study <id>` 重跑即可从断点继续，不会重新抽样，也不会重复判分。复核公开结果：
+
+```sh
+bin/lab mvp verify --release <公开的 release 文件> --preregistration <报告中的 holdout 预登记摘要>
+```
+
 ## 当前状态
 - **M0（本地微型闭环）：已完成并签字**，见 `docs/M0-SIGNOFF.md`（agy 签整体，Codex 签沙箱部分与裁判服务）。`bin/lab m0 accept` 7/7，已纳入 CI。
-- **M1**：计划见 `docs/design/PLAN-M1.md`；生成器、BGA、CP-SAT 与下界、D3 接入规范等前置工作已经完成。
+- **M1**：计划见 `docs/design/PLAN-M1.md`。除复现趋势（M1-11，判定进行中）、rules@4 提案和 host_restricted 席位外均已完成。
+- **MVP-0.1**：`bin/lab mvp run` 跑通预登记 → 席位改代码 → holdout 配对评测 → 公开复核的完整闭环，见上一节。
 - 所有决定及其依据：`docs/design/decisions.md`。
 
 ## 目录
