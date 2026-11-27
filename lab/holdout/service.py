@@ -19,7 +19,7 @@ from lab.runner.docker_backend import DockerBackend
 from packages.scheduling.generator.spec import canonical_digest as digest, canonical_jcs as encode
 
 from .derivation import DerivationError, EpochsExhausted, derive_batch, freeze_plan
-from .storage import (StorageError, check_layout, export_release, private_root, published, read_salt,
+from .storage import (RUNNERS, StorageError, check_layout, export_release, private_root, published, read_salt,
                       release_path, runner_directory, runner_root, salt_path, study_lock)
 
 PREREG = "lab/holdout-preregistration@1"
@@ -112,21 +112,28 @@ class Holdout:
         root = self.runner_path(study)
         runner_directory(self.root, study)
         runner = runner_class(root, backend=backend)
-        self._check_isolation(runner)
+        if runner.backend is not backend or type(runner.backend) is not DockerBackend:     # R21-N3
+            raise HoldoutError("runner_class replaced the isolated backend")
+        self._check_isolation()
         return runner
 
-    @staticmethod
-    def _check_isolation(runner):
-        """Fail closed if any attempt in this Runner L0 ran outside an isolated backend."""
-        used = {r.get("backend") for stream in ("attempt-plans", "manifests")
-                for r in runner.ledger.records(stream)}
-        if not used <= set(ISOLATED_BACKENDS):
-            raise HoldoutIntegrityError("holdout Runner executed code without isolation; its salts must be treated as disclosed")
+    def _check_isolation(self):
+        """Fail closed if code ever ran outside an isolated backend in ANY Runner L0 of this authority (R21-N2):
+        such a process could read every study's salt in the L0, not only its own study's."""
+        base = self.root / RUNNERS
+        for folder in sorted(base.iterdir()) if base.is_dir() else []:
+            if not (folder / "ledger" / "FORMAT").is_file():
+                continue
+            ledger = Ledger(folder / "ledger")
+            used = {r.get("backend") for stream in ("attempt-plans", "manifests") for r in ledger.records(stream)}
+            if not used <= set(ISOLATED_BACKENDS):
+                raise HoldoutIntegrityError("a holdout Runner executed code without isolation; "
+                                            "every salt in this L0 must be treated as disclosed")
 
     def _registry(self, study):
         runner_directory(self.root, study)
         runner = Runner(self.runner_path(study), backend=_NoExecution())
-        self._check_isolation(runner)
+        self._check_isolation()
         return runner
 
     def _records(self, stream, study):
@@ -396,7 +403,7 @@ def _verify(raw, expected_prereg):
         manifest, objects, _ = derive_batch(prereg["plan"], secret)
     except EpochsExhausted:
         raise HoldoutError("every salt epoch is rejected on replay; a released batch cannot exist") from None
-    if manifest != doc["manifest"]:
+    if encode(manifest) != encode(doc["manifest"]):                                     # R21-N1: not Python ==
         raise HoldoutError("recomputed batch differs from the release")
     return {"study": prereg["study"], "count": len(objects), "batch": digest(manifest),
             "salt_epoch": manifest["salt_epoch"], "rejected_epochs": len(manifest["rejected_epochs"]),

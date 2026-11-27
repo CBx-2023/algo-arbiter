@@ -12,15 +12,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 KNOWN_RED = {
-    # R21-N1: verify_release compares manifests with ==, so JSON true/false pass for 1/0.
-    "test_fix_review.EpochReplayForgeries.test_bool_for_int_manifest_is_rejected":
-        "release whose manifest digest differs from the reported batch verified",
-    # R21-N2: an unisolated run poisons only its own study, not the other salts it could read.
-    "test_fix_review.IsolationAcrossStudies.test_unisolated_run_poisons_every_study_in_the_l0":
-        "a study whose salt an unisolated run read still derives as if undisclosed",
-    # R21-N3: Holdout.runner() does not check the backend of the Runner it returns.
-    "test_fix_review.FactoryReturnsIsolatedRunner.test_runner_class_cannot_swap_the_backend":
-        "Holdout.runner() returned a Runner whose backend is not DockerBackend",
+    # R21-N1..N3 were fixed by Claude (lab/holdout/service.py); their counterexamples now must pass.
 }
 
 

@@ -246,3 +246,10 @@ DESIGN §6.5 也把"完全重复、作业重编号同构、同父近邻"放在"�
 ### 6.5 未证实（补充）
 - **U7**：事后检查依据 Runner 记录的 `type(backend).__name__`。一个恰好也叫 `DockerBackend` 的类可以冒名；不隔离的候选也能以操作员身份改写它旁边的 Runner 账本，抹掉 attempt 记录。两者都需要可信代码出错，或者已经处在不隔离的状态，所以没有写测试。
 - **U8**：没有运行实现者的 Docker 探针（`lab/holdout/tests/test_isolation.py::DockerProbe`），以免在长时间判分任务运行期间增加 Docker 负载。M3 在 Docker 下的结论，引用的是实现者的实测，没有独立复现。
+
+## 7. N1–N3 的修复（2026-11-27，Claude）
+- **N1**：`verify_release` 改为比较重算 manifest 与发布 manifest 的规范编码（JCS 字节），JSON 的 `true/false` 不再能顶替 `1/0`。
+- **N2**：隔离检查从"本研究的 Runner L0"扩大到同一 holdout 权限目录下的**全部** Runner L0。只要有任何一个 Runner 曾在非隔离后端执行过代码，所有研究的 `derive` 和 `runner()` 都一律拒绝，因为该目录下的每份盐都必须视为已泄露。MVP 每个研究使用独立的根目录，评测只通过 `Holdout.runner()` 进行。
+- **N3**：`Holdout.runner()` 在构造之后检查返回的 Runner 实际使用的后端，必须正是传入的那个 `DockerBackend` 实例。`runner_class` 不能把后端换掉。
+- 复审者为这三项写的反例测试现在全部通过，`ci.py` 中的 `KNOWN_RED` 已清空。
+- 仍未解决的问题（建议改，不阻塞 MVP）：S3 中 bool/int 以外的部分已全部修复；S8 的守护进程侧 holdout 拒绝名单尚未实现（`lab/daemon`）；"类名相同的冒牌 `DockerBackend`"和"本地候选清理自己旁边的账本"两项仍属未证实。
