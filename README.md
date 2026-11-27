@@ -47,11 +47,11 @@ bin/lab doctor                                   # 逐项检查 Python、依赖�
 PY=.venv/bin/python ci/check.sh                  # 完整 CI，约 15 分钟
 ```
 
-**一条命令跑一次研究**。席位容器需要一份 Linux 版的依赖包，只需准备一次：
+**一条命令跑一次研究**。先准备 Docker 镜像，只需一次（见下文"Docker 与镜像"）：
 
 ```sh
-uv pip install --target ~/.sapper-lab/linux-deps --python-platform aarch64-unknown-linux-gnu \
-  --python-version 3.12 --only-binary :all: jsonschema==4.26.0 psutil==7.2.2   # x86_64 主机把平台换成 x86_64-unknown-linux-gnu
+bin/lab images build        # 构建两个镜像，并按 Docker 的 CPU（aarch64 或 x86_64）准备席位依赖包
+bin/lab images check        # 检查是否就绪；有问题会写明该执行哪条命令
 bin/lab mvp run --fake      # 脚本化的假模型驱动真实的 pi，1–3 分钟，不花钱；已纳入 CI
 bin/lab mvp run --real      # pi + DeepSeek，经网关计量（key 放在 ~/.sapper-lab/secrets/deepseek.key）
 bin/lab mvp verify --release <公开文件> --preregistration <报告里的预登记摘要>   # 任何人都能离线复核
@@ -77,6 +77,42 @@ bin/lab mvp verify --release <公开文件> --preregistration <报告里的预�
    - 一个主导者负责规划、验收和独立复核，实现交给其他智能体（Codex、agy、Opus 子代理），各自在独立的 worktree 里工作；
    - 复审者只拿到代码和威胁模型，不拿主导者的结论，避免先入为主；
    - 每一次交付都由主导者在合入后的目录上独立复验后才合并。
+
+## Docker 与镜像
+运行时不拉取任何外部镜像，只用本仓库构建的两个镜像。它们的基础镜像都按摘要固定，并且都是多架构 index，Apple Silicon 和 Intel / AMD 主机都能用：
+
+| 镜像 | Dockerfile | 内容 | 用途 |
+|---|---|---|---|
+| `sapper-lab-solver:v1` | `sandbox/Dockerfile` | Python 3.12，去掉 setuid，非 root 用户 10001 | 求解器沙箱；网关、守护进程控制端和假上游也用它 |
+| `sapper-lab-pi-seat:v1` | `ops/seat/pi/Dockerfile` | Node 22 + pi 1.5.2（`npm ci` 按锁文件安装）+ `seat` 命令，以席位用户运行 | pi 席位 |
+
+```sh
+bin/lab images build          # 显式构建（有缓存时很快）；另外在 ~/.sapper-lab/linux-deps 准备席位依赖包
+bin/lab images check          # 输出镜像 ID、基础镜像摘要、架构与依赖包状态；没就绪时退出码为 1
+bin/lab images deps --force   # 换了机器架构时，重建席位依赖包
+```
+
+镜像缺失时，第一次运行会自动构建；但研究进行中**绝不**重建镜像（D-015）：镜像 ID 在进程内只解析一次，同一次研究始终用同一个镜像。
+
+**运行时创建的容器**都由代码通过 Docker API 按需创建，用完即删，不是常驻服务：
+- **求解器容器**：每个 `dev.run`、每个评测 run 一个。
+  - 只挂载 `/input`（只读）、`/solver`（只读）和 `/output`；
+  - 无网络，根文件系统只读，去掉全部 capabilities，开启 `no-new-privileges`；
+  - 限制进程数、内存、CPU 和单文件大小；
+  - 带标签 `sapper_lab.managed=true`。
+- **席位容器组**：每次研究一组，包括 pi 席位、网关、守护进程控制端。
+  - 席位接在内部网络上，只能访问网关；网关是唯一能连到 DeepSeek 的容器，key 只挂载进网关；
+  - 每次研究的 D3 L0 放在卷 `sapper-lab-mvp-<study>-<id>-l0` 中；
+  - 全局 token 账本放在卷 `sapper-lab-d010-model-budget`。**不要删除这个卷**：它是全部真实花费的权威记录。
+
+**为什么没有 docker-compose**：容器数量和参数是每次运行动态决定的，隔离参数也由代码精确控制，compose 那种"拉起一组常驻服务"的模式不适用。操作员（`bin/lab`）直接在宿主机上运行。**不要**把操作员也放进容器再挂载 `docker.sock`：那样等于把宿主机的 root 权限交给了容器。
+
+**清理残留**：被中断的运行偶尔会留下容器。研究完成后可以这样清理：
+
+```sh
+docker ps -a --filter label=sapper_lab.managed=true          # 列出本项目创建的容器
+docker rm $(docker ps -aq --filter label=sapper_lab.managed=true --filter status=exited --filter status=created)
+```
 
 ## 架构
 ```
@@ -112,7 +148,7 @@ bin/lab mvp verify --release <公开文件> --preregistration <报告里的预�
 | 路径 | 内容 |
 |---|---|
 | `spec/` | **冻结基线** v3.1.1（规范、schema、参考判定器、判定样例、协议向量、签字清单 `FREEZE.sha256`） |
-| `lab/` | 生产组件：`ledger`（账本）、`sandbox`（Docker 沙箱）、`runner`、`referee`（裁判）、`holdout`、`daemon`（D3 席位守护进程）、`gateway`（模型网关）、`agents/lite`、`mvp`（研究编排）、`compare`、`notes`、`dataset`、`cli`（`bin/lab`）、`m0` |
+| `lab/` | 生产组件：`images`（镜像与席位依赖包）、`ledger`（账本）、`sandbox`（Docker 沙箱）、`runner`、`referee`（裁判）、`holdout`、`daemon`（D3 席位守护进程）、`gateway`（模型网关）、`agents/lite`、`mvp`（研究编排）、`compare`、`notes`、`dataset`、`cli`（`bin/lab`）、`m0` |
 | `ops/seat/` | 容器席位：pi 席位镜像与 `seat` 命令（`pi/`）、容器编排、操作员工具 |
 | `packages/scheduling/` | 问题包：数据集发布、参考值、下界、生成器、holdout 规格、论文衍生数据（`derived/`） |
 | `solvers/` | BGA（论文忠实版解码器为默认）与基线求解器 |
